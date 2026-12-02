@@ -2474,5 +2474,247 @@
       "read_at": null
     }
   ],
+  "todos": [
+    {
+      "id": "fd9964ec-2b3e-5fee-a121-92de5ba038b3",
+      "user_id": "9012cf5b-75ad-50c7-aa54-4964831835cf",
+      "title": "Riset pengguna aplikasi kasir",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "a9485ca6-b6e7-58d1-a58c-d626d3e1e599",
+      "user_id": "9012cf5b-75ad-50c7-aa54-4964831835cf",
+      "title": "Rapikan design system Creativo",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "e06698d7-8558-5f7f-ab71-3671e0621635",
+      "user_id": "9012cf5b-75ad-50c7-aa54-4964831835cf",
+      "title": "Unggah studi kasus onboarding",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "a588a3ac-5092-50b5-af76-8ff55eb5789f",
+      "user_id": "1dffb406-baca-5563-a28b-853a5d69ba59",
+      "title": "Perbaiki bug login biometrik",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "8bd6ef5d-59e3-537c-a687-0cb12aa6667b",
+      "user_id": "1dffb406-baca-5563-a28b-853a5d69ba59",
+      "title": "Tulis dokumentasi REST API",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "525833c1-f26e-5f7d-a022-2eeb48cd5537",
+      "user_id": "1dffb406-baca-5563-a28b-853a5d69ba59",
+      "title": "Review pull request tim",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "f27fb240-4cfc-53e0-a4a2-73949960a4d3",
+      "user_id": "578ffd38-4cf2-5a19-a147-db56506462d5",
+      "title": "Kirim invoice sesi foto produk",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "129f31bd-915d-53c0-a149-ad4e193fce26",
+      "user_id": "578ffd38-4cf2-5a19-a147-db56506462d5",
+      "title": "Edit foto prewedding Sari & Bima",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "b1abd4db-4a51-5f5d-abee-fde8ed9d06ac",
+      "user_id": "578ffd38-4cf2-5a19-a147-db56506462d5",
+      "title": "Unggah 3 foto terbaik minggu ini",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "877f9ae8-4983-5d78-a22c-290a279471a9",
+      "user_id": "e7970a3f-9d69-528c-a556-cc5e3648cc76",
+      "title": "Render 3D fasad rumah tropis",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "9c627307-3040-5f11-aef1-e6ba7381c11a",
+      "user_id": "e7970a3f-9d69-528c-a556-cc5e3648cc76",
+      "title": "Revisi denah lantai dua",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "10dc2814-b7a4-539e-ab0f-a51bba9e06fb",
+      "user_id": "e7970a3f-9d69-528c-a556-cc5e3648cc76",
+      "title": "Survei lokasi proyek Bandung",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "932f8a83-1497-50e0-ae59-869afd241437",
+      "user_id": "ca04ae29-9a4b-583e-aabd-9e3c78eeb05d",
+      "title": "Finalisasi logo kedai kopi",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "851ff412-0e21-5ace-ae5d-12fe5fb64c87",
+      "user_id": "ca04ae29-9a4b-583e-aabd-9e3c78eeb05d",
+      "title": "Desain feed Instagram klien",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "94b76262-b811-563a-a616-be52b5021c78",
+      "user_id": "ca04ae29-9a4b-583e-aabd-9e3c78eeb05d",
+      "title": "Cetak mockup kemasan",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "5570d26c-98cb-5516-a824-f62a98b5a6e6",
+      "user_id": "67048cdb-162e-5036-aee3-a4cc721dff7b",
+      "title": "Bersihkan dataset penjualan",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "96bbd3fe-dbaf-572c-a0cc-f2191f6b83cf",
+      "user_id": "67048cdb-162e-5036-aee3-a4cc721dff7b",
+      "title": "Buat dashboard churn pelanggan",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "82d623e9-c633-59e8-a1ef-4abcfc6a9b83",
+      "user_id": "67048cdb-162e-5036-aee3-a4cc721dff7b",
+      "title": "Presentasi hasil analisis",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "155162af-cd6c-5e56-a910-cc80da22dcd3",
+      "user_id": "9c117caa-213e-5b84-a11f-3f06aaeb0796",
+      "title": "Upload vlog behind the scene",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "f0b82bad-eda3-52a0-a11d-7cbedd039c94",
+      "user_id": "9c117caa-213e-5b84-a11f-3f06aaeb0796",
+      "title": "Tulis naskah video tutorial",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "01282ede-4b6f-5a19-afa9-9b9073917d32",
+      "user_id": "9c117caa-213e-5b84-a11f-3f06aaeb0796",
+      "title": "Rekam voice over",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "c9362513-d3c2-5ce8-a06b-4dd76801a73f",
+      "user_id": "f1ed8896-da4e-5c06-aa2e-47ce781ff57e",
+      "title": "Analisis performa iklan November",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "38dbe347-301a-5e19-a8f4-955132bc3431",
+      "user_id": "f1ed8896-da4e-5c06-aa2e-47ce781ff57e",
+      "title": "Susun kalender konten Desember",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "ce59989f-4593-5403-ab2f-955aa5f5dab9",
+      "user_id": "f1ed8896-da4e-5c06-aa2e-47ce781ff57e",
+      "title": "Brief kampanye akhir tahun",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "a1f1519c-e706-55de-a7bb-3ddb7aa55073",
+      "user_id": "cc465153-4a06-542b-a684-07675c5fcb40",
+      "title": "Belajar navigasi React Native",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "c2aadaed-3644-5cf6-a623-47d1c864ce45",
+      "user_id": "cc465153-4a06-542b-a684-07675c5fcb40",
+      "title": "Kerjakan Todo List Async",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "68945b80-9a8c-5a55-a570-5ea7263649c5",
+      "user_id": "cc465153-4a06-542b-a684-07675c5fcb40",
+      "title": "Push tugas ke GitHub",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    },
+    {
+      "id": "6db546f4-5f10-5621-ad78-c9b0a5eb9768",
+      "user_id": "aa347e79-2133-5d28-a4e6-feb965588c2e",
+      "title": "Backup footage ke hard disk",
+      "completed": true,
+      "created_at": "2026-10-18T02:00:00.000Z",
+      "updated_at": "2026-10-18T02:00:00.000Z"
+    },
+    {
+      "id": "b67f7c29-76c0-5073-a50a-f178dee62958",
+      "user_id": "aa347e79-2133-5d28-a4e6-feb965588c2e",
+      "title": "Color grading video prewedding",
+      "completed": false,
+      "created_at": "2026-10-19T02:00:00.000Z",
+      "updated_at": "2026-10-19T02:00:00.000Z"
+    },
+    {
+      "id": "64a44ef2-da5a-5dc9-a094-8facbf7d0028",
+      "user_id": "aa347e79-2133-5d28-a4e6-feb965588c2e",
+      "title": "Diskusi konsep video dengan Dewi",
+      "completed": false,
+      "created_at": "2026-10-20T02:00:00.000Z",
+      "updated_at": "2026-10-20T02:00:00.000Z"
+    }
+  ],
   "revoked_tokens": []
 }

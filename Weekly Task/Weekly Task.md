@@ -20,7 +20,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 87 tes Week 3–7, tanpa server dan tanpa internet
+npm test              # 108 tes Week 3–9, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -712,6 +712,175 @@ Tests:       87 passed, 87 total
 
 ---
 
+## Week 9 — Multi-Threading & Komputasi Asinkron (Todo List Async)
+
+> Slide: `Weekly Task/week9.pdf`. Judul di dalam slide tertulis "Week 8", tetapi materi ini adalah tugas sesudah Week 7 di repo ini.
+
+### Penjelasan: bagaimana prosesnya
+
+**Pertanyaan utama slide: bagaimana aplikasi tetap berjalan ketika sedang mengambil data dari internet?**
+
+Jawabannya ada pada cara React Native membagi pekerjaan ke beberapa **thread** dan cara JavaScript menjalankan kode **asinkron**:
+
+| Thread | Tugasnya | Di Creativo |
+|---|---|---|
+| **JavaScript thread** | Menjalankan logika aplikasi: state, event, dan memanggil API | Kode kita, misalnya `useTodos.ts` |
+| **UI thread (main thread)** | Menggambar dan memperbarui tampilan supaya tetap responsif | Animasi Reanimated (lingkaran di demo thread) |
+| **Native modules** | Fitur perangkat dan **jaringan**, di thread terpisah | `fetch()` dikirim oleh modul jaringan native, bukan oleh JS thread |
+
+JavaScript sendiri hanya punya **satu thread** (single-threaded), tetapi tidak perlu menunggu. Alurnya:
+
+```
+fetch('/todos') dipanggil          → request diserahkan ke modul jaringan native (thread lain)
+JS thread langsung bebas            → layar tetap bisa di-scroll, form tetap bisa diketik, spinner berputar
+response datang                     → callback masuk antrean (callback / microtask queue)
+Event Loop melihat JS thread kosong → menjalankan lanjutan setelah `await` → setTodos(data) → UI diperbarui
+```
+
+Inilah beda **synchronous** dan **asynchronous**:
+- **Synchronous**: proses berjalan berurutan dan menunggu selesai. Kalau prosesnya berat, seluruh JS thread ikut tertahan, dan ini bisa dicoba di demo "Blokir JS".
+- **Asynchronous**: proses yang lama (request, timer) dijalankan tanpa menunggu. Hasilnya diterima lewat **callback**, **Promise** (`.then()` / `.catch()`), atau **async/await** (`try` / `catch`). Creativo memakai async/await karena kodenya terbaca lurus dari atas ke bawah dan error-nya ditangani dengan satu blok `try/catch`.
+
+**Yang dibuat di Creativo:** tugas praktik slide adalah *Todo List Async*. Di Creativo, fitur ini menjadi **Daftar Tugas**, yaitu rencana karya dan proyek milik setiap pengguna (**Profil → Daftar Tugas**). Slide merekomendasikan JSONPlaceholder, tetapi JSONPlaceholder **tidak menyimpan** hasil POST/PATCH. Karena itu Creativo memakai API-nya sendiri (`server/app.js:806`), dengan endpoint yang sama bentuknya:
+
+| Endpoint | Fungsi | server/app.js |
+|---|---|---|
+| `GET /todos?_limit=50` | Daftar tugas milik akun yang login, terbaru di atas | baris 836 |
+| `POST /todos` `{ title }` | Tambah tugas → `201` + tugas baru | baris 843 |
+| `PATCH /todos/:id` `{ completed }` | Tandai selesai / belum | baris 853 |
+| `DELETE /todos/:id` | Hapus tugas | baris 871 |
+
+Semua endpoint dilindungi token (Week 5). Tugas milik akun lain dijawab `404`. Setiap akun dummy sudah punya 3 tugas contoh (`server/scripts/make-seed.js:356`).
+
+### Tugas praktik: 6 fitur wajib
+
+Slide Week 9 tidak membagi tugas menjadi Task 1–3, tetapi menjadi **6 fitur wajib**. Semuanya ada di halaman **Daftar Tugas** (`src/app/todos.tsx`) dengan state di `src/controllers/useTodos.ts`.
+
+**Fitur 01 · Tampilkan data API (GET + `useEffect`).** Saat halaman dibuka, `useEffect` (`useTodos.ts:51–67`) menjalankan fungsi async yang dideklarasikan **di dalam** effect: `loadTodos` memanggil `fetchTodos()` (`todos.service.ts:12`), yang memanggil `GET /todos?_limit=50` dengan token Bearer. Dependency array `[]` membuatnya jalan **sekali** saat layar dimuat, sehingga tidak terjadi infinite loop. Fungsi *cleanup* `controller.abort()` (baris 66) membatalkan request kalau halaman ditutup sebelum data datang.
+
+**Fitur 02 · Loading indicator.** Tri-state seperti di slide: `todos`, `loading`, dan `error` (`useTodos.ts:42–44`). Selama `loading` bernilai `true`, layar menampilkan `<LoadingState label="Memuat tugas…" />`, yaitu `ActivityIndicator size="large"` (`todos.tsx:136`). Saat memuat ulang, ikon refresh di kanan atas berganti menjadi spinner kecil.
+
+**Fitur 03 · Menambahkan todo (POST).** Form berisi input dan tombol **Tambah** (`todos.tsx:63–78`). `add()` (`useTodos.ts:91–110`) memvalidasi judul dulu (`todoTitleError`, tidak boleh kosong dan maksimal 120 karakter), lalu `await createTodo(title)` (POST). Setelah itu daftar diambil ulang dengan `await fetchTodos()`, sama seperti `await loadTodos(); // Refresh daftar` di slide, sehingga yang tampil adalah data terbaru dari server.
+
+**Fitur 04 · Ubah status tugas (PATCH).** Mencentang kotak (`TodoItem.tsx:23`) menjalankan `toggle()` (`useTodos.ts:116–126`). Centangnya langsung berubah di layar, lalu `PATCH /todos/:id { completed }` dikirim. Kalau server menolak, centangnya dikembalikan dan muncul Alert. Ditambah tombol hapus (DELETE, dengan konfirmasi) dan **Tandai semua selesai**: semua PATCH dikirim **paralel** dengan `Promise.allSettled` (`todos.service.ts:39–43`), sehingga satu yang gagal tidak membatalkan yang lain.
+
+**Fitur 05 · Error handling (`try/catch` + Alert).** Supaya bisa memakai `try/catch` seperti slide, request Week 9 memakai `apiOrThrow()` (`src/services/api.ts:149`), yang **melempar** `ApiRequestError` (baris 130) kalau gagal. Error ditangani dua cara:
+- Kalau gagal saat **pertama kali memuat**, layar menampilkan `ErrorState` dengan pesan sesuai jenis error dan tombol **Coba Lagi** (`todos.tsx:138`).
+- Kalau gagal saat **menambah, mencentang, menghapus, atau memuat ulang**, muncul `Alert.alert(judul, pesan)` (`useTodos.ts:34–38`), misalnya "Gagal menambah tugas · Tidak dapat terhubung ke server".
+
+**Fitur 06 · Refresh data.** Tombol ↻ di kanan atas (`todos.tsx:123`) atau tarik layar ke bawah (`RefreshControl`, baris 143) menjalankan `refresh()` (`useTodos.ts:70`), yang mengambil daftar terbaru dari server.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `const [data, setData] = useState([])` · `[loading, setLoading] = useState(true)` · `[error, setError] = useState(null)` | `useState<Todo[]>([])`, `useState(true)`, `useState<TodosProblem \| null>(null)` | `useTodos.ts:42–44` |
+| `useEffect(() => { const fetchData = async () => { ... }; fetchData(); }, [])` | `useEffect(() => { const loadTodos = async () => { ... }; loadTodos(); ... }, [])` | `useTodos.ts:51–67` |
+| `const ctrl = new AbortController(); ... return () => ctrl.abort()` | `const controller = new AbortController(); ... return () => controller.abort()` | `useTodos.ts:52, 66` |
+| `const res = await fetch(url); const data = await res.json(); setUsers(data)` | `const list = await fetchTodos(controller.signal); setTodos(list)`; `fetch` + `response.json()` di `requestJson` | `useTodos.ts:55–56`, `src/services/http.ts` |
+| `if (loading) return <ActivityIndicator size="large" />` | `loading ? <LoadingState label="Memuat tugas…" />` | `todos.tsx:136` |
+| `if (error) return <Text>Gagal: {error}</Text>` | `error ? <ErrorState message={error.message} onRetry={refresh} />` | `todos.tsx:138` |
+| `return <FlatList data={data} renderItem={...} />` | `<FlatList data={todos} renderItem={({ item }) => <TodoItem ... />} />` | `todos.tsx:127–130` |
+| `await fetch('https://api.todo.com', { method: 'POST', body: JSON.stringify({ task }), headers: {...} })` | `apiOrThrow('/todos', { method: 'POST', body: { title } })` (header JSON + Bearer ditambahkan otomatis) | `todos.service.ts:19` |
+| `await loadTodos(); // Refresh daftar` | `setTodos(await fetchTodos())` setelah POST berhasil | `useTodos.ts:98` |
+| `PATCH /todos/1` (toggle) | `apiOrThrow('/todos/:id', { method: 'PATCH', body: { completed } })` | `todos.service.ts:25` |
+| `try { ... } catch (error) { console.error(...) }` + Alert | `try { ... } catch (err) { alertProblem('Gagal ...', err) }` → `Alert.alert` | `useTodos.ts:104–106, 37` |
+| `const [u, p] = await Promise.all([fetchU(), fetchP()])` | `runParallel(tasks)` → `Promise.all(tasks.map((task) => task()))` | `src/services/asyncDemo.ts:21` |
+| `const res = await Promise.allSettled([fetchU(), fetchNotif()])` | `Promise.allSettled(ids.map((id) => setTodoCompleted(id, true)))` | `todos.service.ts:40` |
+
+### Demo materi: serial vs paralel, dan JS thread vs UI thread
+
+Supaya teori di slide bisa **dilihat**, halaman **Pengaturan → Uji kondisi API** punya dua bagian Week 9 (`src/app/api-lab.tsx:227, 234`).
+
+**Beberapa proses asinkron** (`src/views/lab/ParallelDemo.tsx`). Setiap tombol mengirim dua request sungguhan ke server: A = `GET /demo/slow?ms=300` (menunggu 300 ms), lalu B. Waktu totalnya diukur oleh `runScenario()` (`asyncDemo.ts:58`):
+
+| Tombol | Kode | Hasil yang terlihat |
+|---|---|---|
+| Berurutan | `await A(); await B();` | ±600 ms: B menunggu A selesai |
+| Paralel · Promise.all | `await Promise.all([A(), B()])` | ±300 ms: keduanya jalan bersamaan |
+| Promise.all + 1 gagal | `await Promise.all([A(), gagal()])` | Langsung **ditolak** dalam beberapa ms; A masih "belum selesai" (*all or nothing*) |
+| allSettled + 1 gagal | `await Promise.allSettled([A(), gagal()])` | ±300 ms: menunggu semua; A "berhasil", gagal() "gagal" |
+
+**JS thread vs UI thread** (`src/views/lab/ThreadDemo.tsx`). Ada dua penanda di layar:
+- **Lingkaran** yang berputar, digerakkan oleh **Reanimated di UI thread** (baris 27);
+- **Angka penghitung**, digerakkan oleh **`setInterval` di JS thread** (baris 36).
+
+Hasil kedua tombol:
+- **Blokir JS 3 detik** menjalankan perulangan sinkron (`blockJsThread`, `asyncDemo.ts:88`). Angka **berhenti**, tetapi lingkaran **tetap berputar**, karena keduanya ada di thread yang berbeda. Ini bukti multi-threading di React Native, dan alasan request tidak boleh ditunggu dengan cara sinkron.
+- **Tunggu 3 detik (async)** memakai `await wait(3000)`. Tidak ada yang berhenti: penghitung naik ±30× dan layar tetap responsif.
+
+### Tes (`src/__tests__/async.test.ts`)
+
+Tes memakai server API sungguhan yang dijalankan di dalam tes, seperti Week 5–6.
+- **01** (baris 55): GET dengan Bearer hanya mengembalikan tugas milik sendiri, terbaru di atas; `_limit` dihormati; tanpa token → 401.
+- **02** (baris 79): kode setelah request tetap jalan lebih dulu, data datang belakangan; timer tidak bisa jalan selama JS thread diblokir.
+- **03** (baris 99): POST menyimpan dan tugas muncul paling atas; judul kosong atau terlalu panjang ditolak di aplikasi dan di server.
+- **04** (baris 121): PATCH tersimpan; tugas akun lain → 404; isi PATCH tidak valid → 400; DELETE; "Tandai semua selesai" dengan satu request gagal; daftar diperbarui tanpa mengubah array lama.
+- **05** (baris 174): server mati → error ditangkap `try/catch` dan jadi pesan jelas; offline → request tidak dikirim.
+- **06** (baris 200): tugas yang ditambahkan dari perangkat lain muncul setelah refresh.
+- **Serial vs paralel** (baris 212): urutan mulai/selesai; `Promise.all` ditolak saat satu gagal, `allSettled` menunggu semua; ke server sungguhan, 2 × 100 ms → berurutan ±200 ms, paralel ±100 ms.
+
+Hasil `npm test` (2 Des 2026):
+
+```
+PASS src/__tests__/api.test.ts          (Week 4)
+PASS src/__tests__/sensor.test.ts       (Week 7)
+PASS src/__tests__/reliable.test.ts     (Week 6)
+PASS src/__tests__/token.test.ts        (Week 5)
+PASS src/__tests__/security.test.ts     (Week 3)
+PASS src/__tests__/async.test.ts        (Week 9)
+Test Suites: 6 passed, 6 total
+Tests:       108 passed, 108 total
+```
+
+### File
+
+| Status | File |
+|---|---|
+| Ditambah | `src/app/todos.tsx` (halaman Daftar Tugas), `src/controllers/useTodos.ts`, `src/services/todos.service.ts`, `src/models/todo.ts`, `src/views/todos/TodoItem.tsx`, `src/services/asyncDemo.ts`, `src/views/lab/ParallelDemo.tsx`, `src/views/lab/ThreadDemo.tsx`, `src/__tests__/async.test.ts` |
+| Diubah | `server/app.js` (endpoint `/todos`), `server/lib/store.js` (koleksi `todos`), `server/scripts/make-seed.js` + `server/seed/db.json` (3 tugas contoh per akun), `src/services/api.ts` (`apiOrThrow`, `ApiRequestError`), `src/app/api-lab.tsx` (bagian Week 9), `src/app/(tabs)/profile.tsx` (menu Daftar Tugas), `src/app/_layout.tsx` (layar `todos`), `src/app/settings.tsx` (label tombol), `README.md` |
+
+### Checklist (6 fitur wajib)
+
+✅ 01 Tampilkan data API (GET + `useEffect`) · ✅ 02 Loading indicator (`ActivityIndicator`) · ✅ 03 Menambahkan todo (POST + form) · ✅ 04 Ubah status tugas (PATCH + toggle) · ✅ 05 Error handling (`try/catch` + Alert) · ✅ 06 Refresh data (tombol reload + tarik ke bawah) · ✅ Uji coba di Expo Go · ⬜ Commit · ⬜ Push
+
+### Cara mendemokan
+
+**Persiapan**
+
+1. Jalankan **`npm run server:reset`** sekali. Data server lama belum punya tugas contoh, dan perintah ini mengembalikan data ke seed yang sudah berisi 3 tugas per akun.
+2. `npm run server` (terminal 1) dan `npx expo start` (terminal 2), lalu buka di Expo Go.
+3. Masuk dengan `bagaspratama` / `Creativo123`, atau akun dummy lain.
+4. Buka di VS Code: `src/controllers/useTodos.ts`, `src/services/todos.service.ts`, `src/services/api.ts` (baris 130–153).
+
+**Urutan demo**
+
+| No | Langkah | Yang ditunjukkan |
+|---|---|---|
+| 1 | **Profil → Daftar Tugas** | **01 + 02**: spinner "Memuat tugas…" lalu 3 tugas tampil. Terminal server: `[api] GET /todos → 200 · Bearer …` |
+| 2 | Selama spinner berputar, coba scroll atau ketik | Layar tetap responsif, karena request berjalan asinkron |
+| 3 | Ketik tugas baru, tekan **Tambah** | **03**: tugas muncul di atas. Terminal: `POST /todos → 201` lalu `GET /todos → 200` (daftar diambil ulang) |
+| 4 | Tekan **Tambah** dengan kolom kosong | Pesan "Tulis tugasnya dulu." (validasi sebelum request) |
+| 5 | Centang sebuah tugas | **04**: dicoret dan progress bertambah. Terminal: `PATCH /todos/… → 200` |
+| 6 | **Tandai semua selesai** | Beberapa `PATCH` masuk hampir bersamaan di terminal (paralel, `Promise.allSettled`) |
+| 7 | Hapus sebuah tugas → **Hapus** | `DELETE /todos/… → 200` |
+| 8 | Matikan server (Ctrl+C di terminal 1), lalu tambah tugas | **05**: Alert "Gagal menambah tugas · Tidak dapat terhubung ke server…". Aplikasi tidak crash |
+| 9 | Kembali, buka lagi Daftar Tugas (server masih mati) | Layar error + **Coba Lagi**. Nyalakan server lagi, lalu tekan Coba Lagi untuk memuat data |
+| 10 | Tekan ↻ atau tarik ke bawah | **06**: daftar terbaru diambil ulang dari server |
+| 11 | **Pengaturan → Uji kondisi API → Week 9**: tekan **Berurutan**, lalu **Paralel** | ±600 ms vs ±300 ms, sesuai contoh slide |
+| 12 | **Promise.all + 1 gagal**, lalu **allSettled + 1 gagal** | all: langsung ditolak, A "belum selesai"; allSettled: A berhasil, gagal() gagal |
+| 13 | **Blokir JS 3 detik**, lalu **Tunggu 3 detik (async)** | Blokir: angka berhenti, lingkaran tetap berputar (UI thread ≠ JS thread). Async: keduanya jalan |
+| 14 | Tunjukkan kode | `useEffect` + `AbortController` (`useTodos.ts:51–67`), `try/catch` (`useTodos.ts:91–110`), `apiOrThrow` (`api.ts:149`) |
+
+**Jawaban pertanyaan demo**
+
+1. **Bagaimana aplikasi tetap berjalan ketika sedang mengambil data dari internet?** Request dikirim secara asinkron. `fetch` diserahkan ke modul jaringan native di thread lain, sehingga JS thread bebas dan UI thread tetap menggambar layar. Saat response datang, Event Loop menjalankan lanjutan setelah `await`, dan state yang berubah memperbarui tampilan.
+2. **Apa beda single-threading dan multi-threading?** Single-thread mengerjakan tugas satu per satu secara berurutan. Multi-thread menjalankan beberapa tugas bersamaan di thread berbeda. React Native memakai JS thread, UI thread, dan thread native; demo "Blokir JS" membuktikannya karena lingkaran tetap berputar saat JS berhenti.
+3. **Apa beda synchronous dan asynchronous?** Synchronous menunggu setiap proses selesai sebelum lanjut, sehingga aplikasi bisa macet. Asynchronous menjalankan proses yang lama tanpa menunggu, dan hasilnya diproses belakangan, sehingga aplikasi tetap responsif.
+4. **Kenapa memakai async/await, bukan `.then()`?** Kodenya terbaca lurus seperti kode biasa, tanpa rantai callback bertingkat, dan semua error ditangani satu blok `try/catch`.
+5. **Kenapa `useEffect` memakai `[]` dan cleanup?** `[]` membuat request hanya jalan sekali saat layar dibuka. Tanpa itu, `setTodos` memicu render, render memicu effect lagi, dan terjadi infinite loop. Cleanup `controller.abort()` membatalkan request kalau layar ditutup, supaya tidak ada state yang diubah setelah layar hilang.
+6. **Kapan Promise.all, kapan allSettled?** `Promise.all` dipakai kalau semua harus berhasil (*all or nothing*, misalnya checkout). `Promise.allSettled` dipakai kalau tiap hasil berdiri sendiri, seperti "Tandai semua selesai": satu tugas gagal tidak membatalkan yang lain.
+
+---
+
 ## Ringkasan: modul → fitur Creativo
 
 | Week | Materi | Di Creativo | Tes |
@@ -723,6 +892,7 @@ Tests:       87 passed, 87 total
 | 5 | Token, JWT, Bearer, protected API, session | Creativo Mock API, interceptor `api()`, logout mencabut token | `token.test.ts` |
 | 6 | Status code, timeout, offline, retry | `ErrorState` per jenis error, `useRequest`, `OfflineBanner`, Uji Kondisi API | `reliable.test.ts` |
 | 7 | Device sensor, Sensor API, permission, accelerometer | Sensor Perangkat (X/Y/Z, grafik, deteksi goyangan + getar), Goyang & Temukan di Beranda | `sensor.test.ts` |
+| 9 | Multi-threading, event loop, async/await, Promise.all/allSettled | Daftar Tugas (GET/POST/PATCH/DELETE `/todos`, loading, error, refresh), demo serial vs paralel dan JS vs UI thread | `async.test.ts` |
 
 ---
 

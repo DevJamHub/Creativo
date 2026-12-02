@@ -10,7 +10,7 @@ Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan synta
 
 Weekly Task dikerjakan **satu week dalam satu waktu**, dan setiap week **di-commit secara manual** sebelum week berikutnya dimulai.
 
-**Status:** Week 1–7 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md). Urutan berikutnya:
+**Status:** Week 1–7 dan Week 9 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md). Urutan berikutnya:
 
 ```
 Week 10 → commit + push → Week 11 → commit + push → Week 12 → commit + push
@@ -50,8 +50,9 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalan
 - **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
 - **Pengaturan**: ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, status server API.
+- **Daftar Tugas** (Profil → Daftar Tugas): to-do list milik sendiri di Creativo API, yaitu tambah (POST), centang selesai (PATCH), hapus, muat ulang, dan "Tandai semua selesai" (request paralel dengan `Promise.allSettled`).
 - **Sensor Perangkat**: accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar. Di Beranda, goyangkan HP untuk membuka profil profesional acak.
-- **Uji Kondisi API**: kirim request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu lihat tampilan loading/error/empty dan tombol "Coba Lagi".
+- **Uji Kondisi API**: kirim request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu lihat tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah demo Week 9: request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
 
 ## Menjalankan
 
@@ -74,7 +75,7 @@ Aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port
 | `npm run server` | Menjalankan Creativo Mock API. Data disimpan di `server/data/` |
 | `npm run server:reset` | Mengembalikan data ke kondisi awal (10 akun dummy, akun hasil daftar dihapus) |
 | `npm run seed` | Membuat ulang file seed di `server/seed/` |
-| `npm test` | Tes Week 3–7 (berjalan tanpa server dan tanpa internet) |
+| `npm test` | Tes Week 3–9 (berjalan tanpa server dan tanpa internet) |
 | `npx tsc --noEmit` · `npx expo lint` | Cek tipe dan lint sebelum commit |
 
 **Face ID** tidak bisa dipakai di Expo Go untuk iOS (batasan Expo Go); pakai development build (`npx expo run:ios`). **Sidik jari** di Android bisa langsung di Expo Go.
@@ -140,6 +141,7 @@ Buka `server/data/users.json` setelah mendaftar: akun baru langsung muncul di sa
 | `GET /users/:id/connections` · `POST/DELETE /users/:id/follow` | ✓ | Ikuti dan koneksi |
 | `GET /notifications` · `GET /notifications/status` · `POST /notifications/read-all` | ✓ | Notifikasi |
 | `GET /conversations` · `GET/POST /messages/:id` · `POST /messages/:id/read` · `GET /inbox/updates` | ✓ | Pesan langsung |
+| `GET /todos?_limit=` · `POST /todos` · `PATCH/DELETE /todos/:id` | ✓ | Daftar tugas milik sendiri (Week 9) |
 | `GET /demo/status/:code` · `GET /demo/empty` · `GET /demo/slow?ms=` | – | Simulasi 404/500/503, data kosong, timeout (Week 6) |
 
 Coba dari terminal:

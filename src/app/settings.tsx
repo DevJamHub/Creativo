@@ -132,7 +132,7 @@ export default function SettingsScreen() {
             <Button label="Periksa" icon="refresh" size="sm" variant="secondary" onPress={server.retry} />
           </View>
         </View>
-        <Button label="Uji kondisi API (loading, error, offline)" icon="flask-outline" variant="secondary" onPress={() => router.push('/api-lab')} />
+        <Button label="Uji kondisi API (error, offline, async)" icon="flask-outline" variant="secondary" onPress={() => router.push('/api-lab')} />
       </View>
 
       <View style={styles.section}>

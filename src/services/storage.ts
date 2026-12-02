@@ -33,6 +33,10 @@ export const localKeys = {
   biometricAccount: 'biometricAccount',
   /** Accounts that were already asked whether to turn on biometric login */
   biometricOffered: 'biometricOffered',
+  /** Answer to "Izinkan akses sensor?" on Sensor Perangkat ('ask' | 'allowed' | 'denied') */
+  motionAccess: 'motionAccess',
+  /** Whether shaking the phone on Beranda opens a random professional (Pengaturan) */
+  shakeToDiscover: 'shakeToDiscover',
 } as const;
 
 export const localStore = {

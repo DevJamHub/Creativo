@@ -43,6 +43,12 @@
       ],
       "expo-secure-store",
       [
+        "expo-sensors",
+        {
+          "motionPermission": "Creativo membaca sensor gerak untuk menampilkan data sensor dan fitur Goyang & Temukan di Beranda."
+        }
+      ],
+      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Creativo memakai Face ID agar kamu bisa masuk tanpa mengetik kata sandi."

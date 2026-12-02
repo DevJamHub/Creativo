@@ -18,7 +18,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 68 tes Week 3–6, tanpa server dan tanpa internet
+npm test              # 87 tes Week 3–7, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -536,6 +536,180 @@ Tests:       68 passed, 68 total
 
 ---
 
+## Week 7 — From API to Device Sensor (Sprint 06)
+
+### Penjelasan: bagaimana prosesnya
+
+Sampai Week 6, semua data Creativo datang dari **server** lewat REST API: aplikasi mengirim request, server menjawab dengan JSON. Di Week 7, sumber datanya pindah ke **HP itu sendiri**, yaitu **sensor perangkat**.
+
+Aplikasi tidak berbicara langsung dengan chip sensor. Aplikasi memakai **Sensor API** (library `expo-sensors`). Library itu meminta data ke **sistem operasi** (Android/iOS), dan sistem operasi yang mengurus hardware, izin, dan keamanan. Konsep ini disebut *hardware abstraction*: satu kode yang sama bisa dipakai di Android dan iOS.
+
+Alur data sensor di Creativo:
+
+```
+HP digerakkan
+  → sensor fisik (accelerometer / gyroscope / magnetometer)
+  → Sensor API: expo-sensors, listener menerima data setiap 100 ms
+  → data mentah { x, y, z }
+  → diproses: filter noise → ubah satuan → dibulatkan 2 desimal
+  → disimpan di state React
+  → tampil di UI: kartu X/Y/Z, grafik, status, getaran
+```
+
+Sensor yang dipakai:
+
+| Sensor | Mendeteksi | Satuan di layar | Catatan |
+|---|---|---|---|
+| Accelerometer | Percepatan dan gerakan: X kiri–kanan, Y atas–bawah, Z depan–belakang | m/s² | `expo-sensors` mengirim nilainya dalam **g**, jadi dikali 9,81. Saat HP diam tegak, Y ≈ 9,81 (gravitasi), sama seperti di slide |
+| Gyroscope | Kecepatan rotasi: Roll, Pitch, Yaw | rad/s | Diam ≈ 0 |
+| Magnetometer | Arah dan kekuatan medan magnet | µT | Medan bumi ±25–65 µT; tidak tersedia di versi web |
+| Kamera | Foto/video | — | Sudah dipakai di Unggah karya, izin kamera diminta di `src/app/upload.tsx:58` |
+
+**Izin (permission).** Sebelum sensor dibaca, Creativo menjelaskan alasannya dulu ("Izinkan akses sensor?" → **Izinkan** / **Tolak**), lalu meminta izin sistem dengan `requestPermissionsAsync()`. Perlu diketahui: Android **tidak** punya izin runtime untuk accelerometer dan gyroscope, jadi dialog sistem tidak muncul di Android. Karena itu Creativo menampilkan dialog izinnya sendiri, seperti di slide. Di iOS, teks izin *Motion* diatur oleh plugin `expo-sensors` di `app.json`. Jawaban pengguna disimpan di AsyncStorage (`motionAccess`) karena bukan data sensitif.
+
+### Task 01 — Connect Creativo to Sensor
+
+Membuat halaman yang membaca data accelerometer dengan `expo-sensors`, menangani izin, lalu menampilkan X, Y, Z di console dan di UI. Di Creativo, halamannya adalah **Sensor Perangkat** (`src/app/sensors.tsx`), dibuka dari **Profil → menu ☰ → Sensor Perangkat** atau **Pengaturan → Buka Sensor Perangkat**.
+
+Langkahnya di kode:
+
+1. **Cek sensor ada atau tidak** (*device capability*): `isSensorAvailable()` memanggil `Accelerometer.isAvailableAsync()` (`src/services/sensor.service.ts:38`). Kalau tidak ada, layar menampilkan "Sensor tidak tersedia".
+2. **Tangani izin**: `PermissionCard` menampilkan "Izinkan akses sensor?". Tombol Izinkan menjalankan `allow()` → `requestSensorPermission()` (`sensor.service.ts:60`). Status sensor ditentukan oleh `sensorStatus()` (`src/controllers/useSensor.ts:62`): `checking` → `ask` / `denied` / `blocked` / `unavailable` → `active` / `paused`.
+3. **Pasang listener**: `subscribeSensor()` (`sensor.service.ts:73–85`) memanggil `setUpdateInterval(100)` dan `addListener`, lalu mengembalikan fungsi *cleanup* `subscription.remove()`. Ini sama persis dengan contoh di slide.
+4. **Tampilkan di console**: `createReadingLogger()` (`sensor.service.ts:110`) mencetak `[sensor] Accelerometer: x=0.42, y=9.81, z=0.15` di terminal Metro, paling sering sekali per detik supaya terminal tidak banjir.
+5. **Tampilkan di UI**: kartu X, Y, Z (`src/views/sensors/AxisCards.tsx`).
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `import { Accelerometer } from 'expo-sensors'` | `import { Accelerometer, Gyroscope, Magnetometer } from 'expo-sensors'` | `src/services/sensor.service.ts:9` |
+| `Accelerometer.setUpdateInterval(100)` | `sensor.setUpdateInterval(intervalMs)` dengan `UPDATE_INTERVAL_MS = 100` | `sensor.service.ts:78`, `src/models/sensor.ts:79` |
+| `const subscription = Accelerometer.addListener(({ x, y, z }) => ...)` | `const subscription = sensor.addListener(({ x, y, z }) => listener({ x: x * sign, y: y * sign, z: z * sign }))` (`sign` = −1 untuk accelerometer di iOS, lihat catatan di bawah) | `sensor.service.ts:76–79` |
+| `return () => subscription.remove()` (cleanup saat unmount) | `return () => { subscription.remove(); ... }`, dipanggil oleh `return stop` di `useEffect` | `sensor.service.ts:81–84`, `useSensor.ts:144` |
+| `console.log('Accelerometer', x.toFixed(2), ...)` | `` console.log(`[sensor] ${formatReading(kind, value)}`) `` | `sensor.service.ts:115`, `models/sensor.ts:124` |
+| Tangani permission | `requestPermissionsAsync()` → `granted` / `denied` / `blocked` | `sensor.service.ts:58–66` |
+| Dialog "Izinkan Akses Sensor?" [Izinkan] [Tolak] | `<PermissionCard status="ask" ... />` | `src/views/sensors/PermissionCard.tsx`, `sensors.tsx:66` |
+
+> **Catatan Android vs iOS.** Dari kode sumber `expo-sensors`: Android membagi nilai dengan gravitasi sehingga HP tegak memberi **Y = +1 g**, sedangkan iOS (CoreMotion) memberi **Y = −1 g**. Supaya angka di kedua platform sama dengan slide (tegak → Y = +9,81 m/s²), tanda accelerometer di iOS dibalik di `subscribeSensor()` (`sensor.service.ts:76–79`). Deteksi goyangan tidak terpengaruh karena memakai besar vektor.
+
+### Task 02 — Display Sensor Data
+
+Menampilkan data sensor secara **real-time** di halaman aplikasi, disimpan di **state**.
+
+1. **State**: setiap data yang masuk disimpan dengan `setData(...)` (`useSensor.ts:132`), yaitu nilai terbaru dan 60 nilai terakhir (6 detik) untuk grafik. Setiap kali state berubah, React menggambar ulang layar, sehingga angkanya terlihat bergerak.
+2. **Data diolah dulu** (`src/models/sensor.ts`), mengikuti alur slide *Raw Data → Filtering → Transform → Ready to Use*:
+   - **Filtering**: `lowPass()` (baris 88) meredam noise supaya angka tidak loncat-loncat.
+   - **Transform**: `transform()` (baris 95) mengubah g → m/s² (× 9,81) dan membulatkan ke 2 desimal.
+   - **Ready to use**: `processReading()` (baris 105) menghasilkan `{ x, y, z, timestamp }`, format yang sama dengan contoh di slide.
+3. **Ditampilkan**:
+   - Kartu **X merah · Y hijau · Z biru** dengan satuan dan arti sumbunya (`AxisCards.tsx`).
+   - **Grafik perubahan nilai** 6 detik terakhir (`src/views/sensors/SensorChart.tsx`, digambar dengan `react-native-svg`).
+   - **Arti datanya** (`insightOf()`, baris 166): posisi HP (Tegak / Miring / Datar / Sedang digerakkan), kecepatan rotasi dalam °/s, dan kekuatan medan magnet (muncul "Ada magnet di dekat HP" bila > 100 µT).
+   - Kotak JSON nilai terakhir di bagian "Alur data sensor".
+4. **Hemat baterai**: listener hanya hidup saat halaman terlihat (`useIsFocused`, `useSensor.ts:77`). Listener dilepas saat menekan **Jeda sensor**, pindah halaman, atau ganti sensor.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `const [sensorData, setSensorData] = useState({ x: 0, y: 0, z: 0 })` | `const [data, setData] = useState({ kind, reading: null, history: [] })` | `useSensor.ts:79–83` |
+| `setSensorData({ x, y, z })` | `setData((d) => ({ kind, reading, history: appendHistory(...) }))` | `useSensor.ts:132` |
+| `useEffect(() => { ... return () => subscription.remove() }, [])` | `useEffect(() => { if (!listening) return; const stop = subscribeSensor(...); return stop; }, [listening, kind])` | `useSensor.ts:117–145` |
+| `<Text>X: {sensorData.x.toFixed(2)}</Text>` | `{reading[axis].toFixed(2)}` di tiga kartu | `src/views/sensors/AxisCards.tsx` |
+| Grafik perubahan nilai | `<SensorChart history={history} unit={info.unit} />` | `sensors.tsx:92` |
+
+### Task 03 — Sensor Interaction
+
+Membuat interaksi: kalau HP **digoyangkan** melewati ambang (*threshold*), aplikasi **bergetar** dan **status di UI berubah**.
+
+1. **Hitung besar gerakan**: `magnitude = √(x² + y² + z²)` (`models/sensor.ts:119`). Saat HP diam, nilainya 1 g (gravitasi saja).
+2. **Threshold**: `createShakeDetector(DEMO_SHAKE)` (`models/sensor.ts:220`). Goyangan dianggap terjadi kalau magnitude **> 1,5 g** (14,7 m/s²), sama dengan `magnitude > threshold` di slide. Bedanya, satu ayunan hanya dihitung sekali (saat melewati ambang), dan ada jeda 1 detik sebelum goyangan berikutnya bisa terhitung.
+3. **Aksi** (`useSensor.ts:134–142`):
+   - getaran `Vibration.vibrate(500)` lewat `vibrate()` (`sensor.service.ts:88`);
+   - status berubah dari "Siap mendeteksi…" menjadi **"Goyang terdeteksi!"** (kartu berubah warna) dan hitungan goyangan bertambah;
+   - console mencetak `Accelerometer: x=…, y=…, z=…  ← Gerakan terdeteksi`.
+4. **Dipakai di fitur Creativo sungguhan, "Goyang & Temukan"**: di **Beranda**, goyangkan HP untuk membuka **profil profesional acak** yang cocok dengan filter (`src/controllers/useShake.ts`, dipasang di `home.tsx:117`). Threshold-nya lebih ketat, yaitu **2 hentakan > 1,8 g dalam 1 detik**, supaya HP yang sekadar diletakkan di meja tidak ikut membuka profil.
+   - Tombol **"Temukan profesional acak"** tetap ada di Beranda sebagai alternatif bagi orang yang tidak bisa menggoyangkan HP (prinsip aksesibilitas Week 2).
+   - Fitur goyang bisa dimatikan di **Pengaturan → Sensor perangkat**.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `const magnitude = Math.sqrt(x * x + y * y + z * z)` | `return Math.sqrt(x * x + y * y + z * z)` | `models/sensor.ts:120` |
+| `if (magnitude > threshold)` dengan `threshold = 1.5` | `const strong = magnitude(raw) > thresholdG` dengan `thresholdG: 1.5` | `models/sensor.ts:207, 227` |
+| `Vibration.vibrate(500)` | `Vibration.vibrate(ms)` lewat `vibrate(500)` | `sensor.service.ts:89`, `useSensor.ts:137` |
+| `setIsShaking(true)` → "Goyang Terdeteksi!" | `setShaking(true)` → `shake.detected` → "Goyang terdeteksi!" | `useSensor.ts:139`, `sensors.tsx:128` |
+| `else { setIsShaking(false) }` | `setTimeout(() => setShaking(false), 1500)` | `useSensor.ts:141` |
+
+### Tes (`src/__tests__/sensor.test.ts`)
+
+`expo-sensors` diganti sensor palsu yang "digerakkan" oleh tes, jadi tes jalan tanpa HP.
+
+- **Task 01** (baris 78): sensor tersedia/tidak, listener 100 ms menerima x, y, z, arah sumbu accelerometer sama di Android dan iOS, cleanup melepas listener, dan format log console.
+- **Task 02** (baris 138): g → m/s², filter low-pass, alur raw → ready, grafik maksimal 60 nilai, serta arti data (posisi, rotasi, magnet).
+- **Task 03** (baris 192): HP diam tidak terdeteksi, hentakan > 1,5 g terdeteksi sekali, cooldown, aturan dua hentakan di Beranda, getaran 500 ms, dan alur lengkap sensor → threshold → aksi.
+- **Permission** (baris 249): `sensorStatus()` untuk semua kondisi izin, jawaban sistem granted/denied/blocked, dan error izin tidak membuat aplikasi crash.
+
+Hasil `npm test` (2 Des 2026):
+
+```
+PASS src/__tests__/api.test.ts          (Week 4)
+PASS src/__tests__/reliable.test.ts     (Week 6)
+PASS src/__tests__/sensor.test.ts       (Week 7)
+PASS src/__tests__/security.test.ts     (Week 3)
+PASS src/__tests__/token.test.ts        (Week 5)
+Test Suites: 5 passed, 5 total
+Tests:       87 passed, 87 total
+```
+
+> **Penting:** tes dan lint harus dijalankan di folder yang path-nya **tanpa tanda kurung**. Di folder `CREATIVO (Pem. Mobile)`, `jest-expo` dan resolver ESLint salah membaca path, sehingga 4 file tes gagal sebelum jalan dan semua import `@/…` dilaporkan error. Kodenya sendiri tidak salah. Clone repo ke folder biasa, misalnya `git clone … creativo`, maka semuanya lolos.
+
+### File
+
+| Status | File |
+|---|---|
+| Ditambah | `src/app/sensors.tsx` (halaman Sensor Perangkat), `src/models/sensor.ts` (olah data + deteksi goyangan), `src/services/sensor.service.ts` (Sensor API), `src/controllers/useSensor.ts`, `src/controllers/useShake.ts`, `src/views/sensors/AxisCards.tsx`, `SensorChart.tsx`, `PermissionCard.tsx`, `src/__tests__/sensor.test.ts` |
+| Diubah | `src/app/(tabs)/home.tsx` (tombol + goyang "Temukan profesional acak"), `src/app/settings.tsx` (bagian Sensor perangkat), `src/app/(tabs)/profile.tsx` (menu Sensor Perangkat), `src/app/_layout.tsx` (layar `sensors`), `src/controllers/PreferencesProvider.tsx` (`motionAccess`, `shakeToDiscover`), `src/services/storage.ts` (kunci AsyncStorage baru), `app.json` (plugin `expo-sensors` + teks izin Motion iOS), `package.json` (`expo-sensors`) |
+
+### Checklist Sprint 06
+
+**Task 01:** ✅ Sensor API berhasil digunakan · ✅ Sensor dapat diakses (perizinan) · ✅ Permission ditangani · ✅ Nilai X/Y/Z dapat dibaca · ✅ Data tampil di console dan UI
+
+**Task 03:** ✅ Nilai x, y, z ditampilkan real-time · ✅ Threshold gerakan berfungsi · ✅ Getaran (Vibration) bekerja saat digoyang · ✅ Status muncul di UI · ✅ Aplikasi berjalan di Expo Go
+
+**Review:** ✅ Device sensor · ✅ Sensor API · ✅ Accelerometer · ✅ Gyroscope · ✅ Permission · ✅ Data sensor dibaca · ✅ Data diproses · ✅ Data ditampilkan · ✅ Data berubah real-time · ⬜ Commit · ⬜ Push
+
+### Cara mendemokan
+
+**Persiapan**
+
+1. `npm install`, lalu `npm run server` (terminal 1) dan `npx expo start` (terminal 2). Scan QR dengan Expo Go di **HP sungguhan**, karena simulator tidak punya sensor gerak.
+2. Supaya dialog izin muncul lagi saat demo: **Pengaturan → Sensor perangkat → Tanya ulang**.
+3. Buka di VS Code: `src/services/sensor.service.ts`, `src/controllers/useSensor.ts`, `src/models/sensor.ts`.
+
+**Urutan demo** (mengikuti slide *Run → Request Permission → Sensor Active → Move Device → Data Changes → UI Updates*):
+
+| No | Langkah | Yang ditunjukkan |
+|---|---|---|
+| 1 | **Run**: masuk dengan `rinakartika` / `Creativo123`, lalu **Profil → ☰ → Sensor Perangkat** | Aplikasi berjalan normal |
+| 2 | **Request permission**: muncul kartu "Izinkan akses sensor?" beserta alasannya. Tekan **Tolak** dulu | "Akses sensor ditolak", sensor tidak dinyalakan dan tidak ada data. Ini jawaban pertanyaan "apa yang terjadi jika permission ditolak?" |
+| 3 | Tekan **Izinkan sekarang** | Status **Sensor aktif** (titik hijau). Di terminal Metro: `[sensor] Accelerometer aktif → listener dipasang, data setiap 100 ms` |
+| 4 | **Move device**: pegang HP tegak, lalu miringkan dan baringkan | Kartu X/Y/Z berubah. Saat tegak Y ≈ 9,81 m/s². "Posisi HP" berganti Tegak → Miring → Datar |
+| 5 | **Data changes**: tunjukkan grafik dan terminal | Garis merah/hijau/biru bergerak; terminal mencetak `[sensor] Accelerometer: x=…, y=…, z=…` |
+| 6 | **Task 03**: goyangkan HP dengan kuat | HP **bergetar**, kartu berubah menjadi **"Goyang terdeteksi!"**, hitungan bertambah, terminal mencetak `← Gerakan terdeteksi` |
+| 7 | Ganti ke **Gyroscope**, putar HP | Nilai rad/s naik, status "Berputar pelan/cepat" |
+| 8 | Ganti ke **Magnetometer**, dekatkan ke speaker/magnet | Nilai µT melonjak, muncul "Ada magnet di dekat HP" |
+| 9 | Tekan **Jeda sensor** | Terminal: `listener dilepas (cleanup)`, angka berhenti berubah |
+| 10 | Kembali ke **Beranda**, goyangkan HP 2× dengan cepat | HP bergetar dan **profil profesional acak** terbuka (fitur Goyang & Temukan) |
+| 11 | Tunjukkan kode | `subscribeSensor()` (`sensor.service.ts:73`), threshold `createShakeDetector()` (`models/sensor.ts:220`), cleanup `return stop` (`useSensor.ts:144`) |
+
+**Jawaban pertanyaan demo**
+
+1. **Sensor apa yang digunakan?** Utamanya **accelerometer**, ditambah gyroscope dan magnetometer di halaman yang sama. Kamera juga sensor, dan sudah dipakai di Unggah karya.
+2. **Apa fungsi sensor tersebut?** Accelerometer mengukur percepatan dan gerakan HP di sumbu X, Y, Z. Di Creativo dipakai untuk menampilkan data, mengetahui posisi HP, dan mendeteksi goyangan: getaran di halaman Sensor, dan membuka profesional acak di Beranda.
+3. **Dari mana data sensor diperoleh?** Dari hardware sensor di HP, lewat sistem operasi, diakses dengan library `expo-sensors`. Bukan dari server atau internet, jadi tetap berjalan meskipun HP offline.
+4. **Apa fungsi Sensor API?** Menyediakan interface sederhana ke hardware: `isAvailableAsync`, `requestPermissionsAsync`, `setUpdateInterval`, `addListener`. Aplikasi tidak perlu tahu detail chip sensornya, dan kode yang sama berjalan di Android dan iOS.
+5. **Apa yang terjadi jika permission ditolak?** Sensor tidak dinyalakan dan tidak ada data yang dibaca. Layar menampilkan "Akses sensor ditolak" dan tombol **Izinkan sekarang**. Kalau diblokir oleh sistem HP, muncul tombol **Buka Pengaturan**. Fitur goyang di Beranda juga mati, tetapi tombol "Temukan profesional acak" tetap bisa dipakai.
+6. **Mengapa nilai sensor dapat berubah secara real-time?** Sensor mengukur terus-menerus. Listener menerima data baru setiap 100 ms, setiap data baru mengubah state, dan React menggambar ulang layar dengan nilai terbaru.
+
+---
+
 ## Ringkasan: modul → fitur Creativo
 
 | Week | Materi | Di Creativo | Tes |
@@ -546,6 +720,7 @@ Tests:       68 passed, 68 total
 | 4 | Fetch API, JSON, loading, error | Lowongan dari Himalayas API | `api.test.ts` |
 | 5 | Token, JWT, Bearer, protected API, session | Creativo Mock API, interceptor `api()`, logout mencabut token | `token.test.ts` |
 | 6 | Status code, timeout, offline, retry | `ErrorState` per jenis error, `useRequest`, `OfflineBanner`, Uji Kondisi API | `reliable.test.ts` |
+| 7 | Device sensor, Sensor API, permission, accelerometer | Sensor Perangkat (X/Y/Z, grafik, deteksi goyangan + getar), Goyang & Temukan di Beranda | `sensor.test.ts` |
 
 ---
 

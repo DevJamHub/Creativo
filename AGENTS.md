@@ -39,3 +39,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Weekly Task workflow (team rules)
+
+This repo is a course project. Each week's slides are in `Weekly Task/week<N>.pdf` (image-only PDFs: read them page by page), and each finished week is written up in `Weekly Task/Weekly Task.md`. The team's rules, also in `README.md` → "Aturan kerja tim":
+
+- **One week at a time.** Work only on the week the user names. Do not start week N+1 while week N is not committed yet: check `git status` / `git log`, and if week N's changes are still uncommitted, tell the user to commit and push them first. Never mix two weeks in one change.
+- **Commits are manual — never commit for the user.** Do not run `git commit`, `git push`, `git tag`, `gh pr create`, or anything else that creates commits or pushes, even when asked. When a week is done, say it is ready to commit and suggest the commands (`git add -A`, `git commit -m "week <N>: <summary>"`, `git push`) for the user to run themselves.
+- **Before saying a week is done:** run `npx tsc --noEmit`, `npx expo lint` and `npm test`, and add the week's section to `Weekly Task/Weekly Task.md` in Indonesian: how the process works, Task 1, Task 2, Task 3, then "Cara mendemokan" (which parts of the app to show).
+- **Folder path:** `jest-expo` and the ESLint TypeScript resolver break when the project path contains parentheses (e.g. `CREATIVO (Pem. Mobile)`): test suites fail to start and every `@/` import is reported unresolved. If you see that, run the checks from a copy or clone at a plain path instead of changing code.

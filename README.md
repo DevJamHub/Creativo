@@ -6,6 +6,32 @@ Data aplikasi berasal dari **Creativo Mock API** (`server/`): REST API kecil ber
 
 Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan syntax slide ↔ kode) ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md), dan versi PDF-nya beserta panduan demo di [`Weekly Task/penjelasanweek1-6.pdf`](Weekly%20Task/penjelasanweek1-6.pdf).
 
+## Aturan kerja tim (Weekly Task)
+
+Weekly Task dikerjakan **satu week dalam satu waktu**, dan setiap week **di-commit secara manual** sebelum week berikutnya dimulai.
+
+**Status:** Week 1–7 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md). Urutan berikutnya:
+
+```
+Week 10 → commit + push → Week 11 → commit + push → Week 12 → commit + push
+```
+
+1. **Satu week saja.** Jangan mulai week berikutnya sebelum week yang sedang dikerjakan selesai, di-commit, dan di-push ke GitHub. Jangan gabungkan dua week dalam satu commit.
+2. **Commit wajib manual.** Commit dan push dilakukan sendiri oleh anggota tim, lewat terminal atau Source Control di VS Code, setelah memeriksa perubahannya (`git status`, `git diff`). AI (Claude Code, Codex, Copilot, Cursor, dll.) boleh membantu menulis kode dan menyarankan pesan commit, tetapi **tidak boleh** menjalankan `git commit` atau `git push`.
+3. **Sebelum commit, pastikan:**
+   - aplikasi sudah dicoba di Expo Go;
+   - `npx tsc --noEmit`, `npx expo lint`, dan `npm test` lolos;
+   - bagian week itu sudah ditulis di `Weekly Task/Weekly Task.md`, dengan isi: penjelasan bagaimana prosesnya, Task 1, Task 2, Task 3, dan **cara mendemokan** (bagian aplikasi mana yang ditunjukkan).
+4. **Pesan commit** memakai format `week <nomor>: <ringkasan>`, misalnya:
+
+```bash
+git add -A
+git commit -m "week 10: <ringkasan materi week 10>"
+git push
+```
+
+Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalankan di folder yang path-nya tanpa tanda kurung, misalnya hasil `git clone <url-repo> creativo`. Di folder seperti `CREATIVO (Pem. Mobile)`, `jest-expo` dan resolver ESLint salah membaca path, sehingga tes dan lint gagal meskipun kodenya benar.
+
 ## Fitur
 
 - **Masuk / Daftar**: daftar dulu (nama, email, kata sandi), lalu masuk dengan email **atau** username. Bisa juga **masuk dengan sidik jari / Face ID** setelah diaktifkan. Lupa kata sandi memakai kode 6 angka.
@@ -15,7 +41,8 @@ Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan synta
 - **Profil** (gaya LinkedIn), **profil orang lain**, **Koneksi** (saling mengikuti), **Teman** (pesan langsung), **Notifikasi**.
 - **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
-- **Pengaturan**: ukuran teks (disimpan di AsyncStorage), status server API.
+- **Pengaturan**: ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, status server API.
+- **Sensor Perangkat**: accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar. Di Beranda, goyangkan HP untuk membuka profil profesional acak.
 - **Uji Kondisi API**: kirim request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu lihat tampilan loading/error/empty dan tombol "Coba Lagi".
 
 ## Menjalankan
@@ -39,7 +66,7 @@ Aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port
 | `npm run server` | Menjalankan Creativo Mock API. Data disimpan di `server/data/` |
 | `npm run server:reset` | Mengembalikan data ke kondisi awal (10 akun dummy, akun hasil daftar dihapus) |
 | `npm run seed` | Membuat ulang file seed di `server/seed/` |
-| `npm test` | Tes Week 3–6 (berjalan tanpa server dan tanpa internet) |
+| `npm test` | Tes Week 3–7 (berjalan tanpa server dan tanpa internet) |
 | `npx tsc --noEmit` · `npx expo lint` | Cek tipe dan lint sebelum commit |
 
 **Face ID** tidak bisa dipakai di Expo Go untuk iOS (batasan Expo Go); pakai development build (`npx expo run:ios`). **Sidik jari** di Android bisa langsung di Expo Go.

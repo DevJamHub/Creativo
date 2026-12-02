@@ -58,6 +58,8 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalan
 
 Butuh dua terminal di laptop. HP (Expo Go) harus satu Wi-Fi dengan laptop.
 
+Proyek ini memakai **Expo SDK 58** (React Native 0.88, React 19.3), jadi pakai **Expo Go versi terbaru dari App Store / Play Store** (SDK 58). Setelah `git pull` yang mengubah `package.json`, jalankan `npm install` lagi sebelum `npx expo start`.
+
 ```bash
 npm install
 
@@ -77,6 +79,7 @@ Aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port
 | `npm run seed` | Membuat ulang file seed di `server/seed/` |
 | `npm test` | Tes Week 3–9 (berjalan tanpa server dan tanpa internet) |
 | `npx tsc --noEmit` · `npx expo lint` | Cek tipe dan lint sebelum commit |
+| `npx expo install --check` · `npx expo-doctor` | Cek versi paket cocok dengan SDK 58. Tambah paket selalu dengan `npx expo install <paket>`, bukan `npm install <paket>` |
 
 **Face ID** tidak bisa dipakai di Expo Go untuk iOS (batasan Expo Go); pakai development build (`npx expo run:ios`). **Sidik jari** di Android bisa langsung di Expo Go.
 

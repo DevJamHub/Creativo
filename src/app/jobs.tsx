@@ -111,7 +111,7 @@ export default function JobsScreen() {
           lowongannya.
         </AppText>
       </Pressable>
-    ) : null;
+    ) : undefined;
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>

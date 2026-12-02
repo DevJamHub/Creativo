@@ -13,6 +13,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
+  type TextInputInstance,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,7 +48,7 @@ export default function CommentsScreen() {
   const { post, author } = usePost(id);
   const { threads, likedIds, loading, error, sending, send, remove, toggleLike } = useComments(id);
   const toast = useToast();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
@@ -150,7 +151,7 @@ export default function CommentsScreen() {
         onOpenProfile={() => openProfile(post.author_id)}
       />
     </View>
-  ) : null;
+  ) : undefined;
 
   return (
     <KeyboardAvoidingView

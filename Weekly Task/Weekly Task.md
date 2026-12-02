@@ -927,6 +927,7 @@ Versi lengkap (skrip per langkah dengan kalimat yang diucapkan, screenshot, dan 
 |---|---|
 | "Server tidak dapat dihubungi" | Pastikan `npm run server` berjalan dan HP satu Wi-Fi; Wi-Fi kampus sering memblokir antarperangkat, pakai hotspot HP |
 | Memakai `--tunnel` / alamat lain | Isi `EXPO_PUBLIC_API_URL=http://IP:4000` di `.env`, lalu `npx expo start -c` |
+| Expo Go: "Project is incompatible with this version of Expo Go" | Proyek memakai Expo SDK 58: update Expo Go dari App Store / Play Store, lalu `npm install` dan `npx expo start -c` |
 | Face ID tidak muncul di iPhone | Batasan Expo Go; demo biometrik di Android atau pakai development build |
 | Data berantakan setelah latihan | `npm run server:reset` |
 | Sesi habis (60 menit) | Itu fitur: tunjukkan pesan "Sesi kamu telah berakhir", lalu masuk dengan sidik jari |

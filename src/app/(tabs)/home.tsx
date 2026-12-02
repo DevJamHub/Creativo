@@ -3,6 +3,7 @@
 //   Title + info "Temukan profesional untuk proyekmu." on a banner with the newest karya as its image
 //   Action       "Lihat Karya" button, and a quick menu (Karya · Teman · Lowongan · Profil)
 //   Content      search, field filters, professionals, latest karya (data from the protected API)
+//   Discover     "Temukan profesional acak": tap it, or shake the phone (Week 7 · accelerometer, useShake)
 // The karya grid gets more columns on wide screens and in landscape (responsive layout).
 // Your own workspace (profile strength, stats) lives on the Profil tab.
 
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { usePosts } from '@/controllers/PostsProvider';
+import { useShake } from '@/controllers/useShake';
 import { useSocial } from '@/controllers/SocialProvider';
 import type { IconName } from '@/models/icon';
 import { getProfession, professions } from '@/models/profession';
@@ -24,6 +26,7 @@ import { colors, CONTENT_MAX_WIDTH, gradients, radius, SCREEN_PADDING, spacing, 
 import { focusRing } from '@/views/auth/focus';
 import { PostGrid } from '@/views/feed/PostGrid';
 import { ProfessionalTile } from '@/views/feed/ProfessionalTile';
+import { openProfile } from '@/views/profile/openProfile';
 import { AppText } from '@/views/ui/AppText';
 import { Avatar } from '@/views/ui/Avatar';
 import { Button } from '@/views/ui/Button';
@@ -34,6 +37,7 @@ import { IconButton } from '@/views/ui/IconButton';
 import { LoadingState } from '@/views/ui/LoadingState';
 import { SearchBar } from '@/views/ui/SearchBar';
 import { SectionTitle } from '@/views/ui/SectionTitle';
+import { Toast, useToast } from '@/views/ui/Toast';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -98,6 +102,19 @@ export default function HomeScreen() {
     const allowed = new Set(pros.map((p) => p.id));
     return posts.filter((p) => allowed.has(p.author_id));
   }, [posts, pros]);
+
+  const toast = useToast();
+  /** Goyang & Temukan: a random professional among those matching the filters, never yourself */
+  function openRandomPro() {
+    const pool = pros.filter((p) => p.id !== user?.id);
+    if (pool.length === 0) {
+      toast.show('Belum ada profesional yang cocok dengan filter ini.');
+      return;
+    }
+    openProfile(pool[Math.floor(Math.random() * pool.length)].id);
+  }
+  // Shaking the phone does the same as tapping the button (only while Beranda is on screen)
+  const shake = useShake(openRandomPro);
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
@@ -175,6 +192,27 @@ export default function HomeScreen() {
           ))}
         </View>
 
+        {/* Discover: the button is the way for everyone; shaking the phone is a shortcut */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Temukan profesional acak"
+          accessibilityHint="Membuka profil profesional acak yang cocok dengan filter"
+          onPress={openRandomPro}
+          style={(s) => [styles.discover, s.pressed && styles.pressed, focusRing(s)]}>
+          <View style={[styles.menuIcon, { backgroundColor: colors.amberSoft }]}>
+            <Ionicons name="shuffle" size={22} color={colors.amber} />
+          </View>
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong" color={colors.ink}>
+              Temukan profesional acak
+            </AppText>
+            <AppText variant="caption" color={colors.textMuted}>
+              {shake.listening ? 'Ketuk di sini, atau goyangkan HP-mu.' : 'Kejutan dari karya yang belum pernah kamu lihat.'}
+            </AppText>
+          </View>
+          <Ionicons name={shake.listening ? 'phone-portrait-outline' : 'chevron-forward'} size={20} color={colors.textMuted} />
+        </Pressable>
+
         <SearchBar value={query} onChangeText={setQuery} placeholder="Cari nama, profesi, atau keahlian…" />
 
         {/* Field filter */}
@@ -248,6 +286,7 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
+      <Toast message={toast.message} aboveTabBar />
     </View>
   );
 }
@@ -272,6 +311,16 @@ const styles = StyleSheet.create({
   menuItem: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: spacing.xs, borderRadius: radius.md, minHeight: 72 },
   menuIcon: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   menuLabel: { fontWeight: '700' },
+  discover: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   // Horizontal rows run edge to edge while their first item lines up with the page padding
   bleed: { marginHorizontal: -SCREEN_PADDING },
   chips: { gap: spacing.xs, paddingHorizontal: SCREEN_PADDING },

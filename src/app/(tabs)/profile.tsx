@@ -244,6 +244,14 @@ export default function ProfileScreen() {
             }}
           />
           <MenuRow
+            icon="pulse-outline"
+            label="Sensor Perangkat"
+            onPress={() => {
+              setMenuOpen(false);
+              router.push('/sensors');
+            }}
+          />
+          <MenuRow
             icon="shield-checkmark-outline"
             label="Keamanan & Sesi"
             onPress={() => {

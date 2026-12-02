@@ -1,12 +1,13 @@
-// Pengaturan: display preferences and information about the app.
+// Pengaturan: display and sensor preferences, and information about the app.
 // Preferences are ordinary data, so they are saved in LOCAL storage (AsyncStorage); compare Keamanan,
 // where the login token lives in SECURE storage (Week 3 · normal data vs sensitive data).
+// Sensor perangkat (Week 7): shake-to-discover on Beranda, and the answer given on Sensor Perangkat.
 
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
-import { usePreferences, type TextSize } from '@/controllers/PreferencesProvider';
+import { usePreferences, type MotionAccess, type TextSize } from '@/controllers/PreferencesProvider';
 import { useRequest } from '@/controllers/useRequest';
 import { api, API_URL } from '@/services/api';
 import { colors, radius, spacing } from '@/theme';
@@ -20,8 +21,10 @@ import { SegmentedControl } from '@/views/ui/SegmentedControl';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
+const accessLabels: Record<MotionAccess, string> = { ask: 'Belum ditanya', allowed: 'Diizinkan', denied: 'Ditolak' };
+
 export default function SettingsScreen() {
-  const { textSize, setTextSize } = usePreferences();
+  const { textSize, setTextSize, motionAccess, setMotionAccess, shakeToDiscover, setShakeToDiscover } = usePreferences();
   // GET / on the API: is the server reachable from this phone?
   const server = useRequest((signal) => api<{ status: string }>('/', { auth: false, signal, timeoutMs: 5_000 }), {
     isEmpty: () => false,
@@ -64,6 +67,51 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <AppText variant="overline" color={colors.textMuted}>
+          Sensor perangkat
+        </AppText>
+        <View style={styles.card}>
+          <View style={styles.statusRow}>
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong" color={colors.ink}>
+                Goyang untuk temukan profesional
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                Goyangkan HP di Beranda untuk membuka profil profesional acak.
+              </AppText>
+            </View>
+            <Switch
+              value={shakeToDiscover}
+              onValueChange={setShakeToDiscover}
+              accessibilityLabel="Goyang untuk temukan profesional"
+              trackColor={{ true: colors.primary, false: colors.borderStrong }}
+              thumbColor={colors.white}
+            />
+          </View>
+          <View style={styles.statusRow}>
+            <View style={styles.flex}>
+              <InfoRow icon="radio-outline" label="Akses sensor" value={accessLabels[motionAccess]} />
+            </View>
+            {motionAccess !== 'ask' && (
+              <Button
+                label="Tanya ulang"
+                size="sm"
+                variant="secondary"
+                accessibilityHint="Halaman Sensor Perangkat akan menanyakan izin lagi"
+                onPress={() => setMotionAccess('ask')}
+              />
+            )}
+          </View>
+          {shakeToDiscover && motionAccess !== 'allowed' && (
+            <AppText variant="caption" color={colors.textMuted}>
+              Fitur ini baru bekerja setelah kamu memilih “Izinkan” di halaman Sensor Perangkat.
+            </AppText>
+          )}
+        </View>
+        <Button label="Buka Sensor Perangkat" icon="pulse-outline" variant="secondary" onPress={() => router.push('/sensors')} />
+      </View>
+
+      <View style={styles.section}>
+        <AppText variant="overline" color={colors.textMuted}>
           Server API
         </AppText>
         <View style={styles.card}>
@@ -102,6 +150,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   section: { gap: spacing.sm },
   card: {

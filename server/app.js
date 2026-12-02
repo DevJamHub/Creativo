@@ -34,6 +34,7 @@ const MAX_FOCUS = 5;
 const CAPTION_MAX = 2200;
 const COMMENT_MAX = 1000;
 const MESSAGE_MAX = 2000;
+const TODO_TITLE_MAX = 120;
 const MAX_POST_IMAGES = 10;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const EXPERIENCE_LEVELS = ['student', 'junior', 'mid', 'senior', 'lead'];
@@ -800,6 +801,79 @@ function createApp({
     if (!query.has('since') || !Number.isFinite(since)) return ok({ messages: [], cursor });
     const messages = db.messages.filter((m) => m.recipient_id === user.id && m.seq > since).sort((a, b) => a.seq - b.seq);
     return ok({ messages, cursor });
+  });
+
+  /* ---------- Todos: each account's own task list (Week 9 · Todo List Async) ---------- */
+  // Same idea as JSONPlaceholder's /todos, the API the slide recommends, but the changes are really saved:
+  //   GET    /todos?_limit=10   the newest tasks first
+  //   POST   /todos             { title }                 → 201 + the new task
+  //   PATCH  /todos/:id         { completed } / { title }  → the updated task
+  //   DELETE /todos/:id
+
+  const todoView = (t) => ({
+    id: t.id,
+    user_id: t.user_id,
+    title: t.title,
+    completed: t.completed,
+    created_at: t.created_at,
+    updated_at: t.updated_at,
+  });
+
+  /** A trimmed, valid task title, or the error response */
+  function todoTitle(value) {
+    const title = isText(value) ? value.trim() : '';
+    if (!title) return { error: fail(400, 'Judul tugas wajib diisi.', 'validation_error') };
+    if (title.length > TODO_TITLE_MAX) return { error: fail(400, `Judul tugas maksimal ${TODO_TITLE_MAX} karakter.`, 'validation_error') };
+    return { title };
+  }
+
+  /** The task, if it exists and is the user's. Someone else's task answers like a missing one. */
+  function ownTodo(user, id) {
+    const todo = db.todos.find((t) => t.id === id && t.user_id === user.id);
+    return todo ? { todo } : { error: fail(404, 'Tugas tidak ditemukan.', 'not_found') };
+  }
+
+  route('GET', '/todos', ({ user, query }) => {
+    const limit = Number(query.get('_limit'));
+    const mine = db.todos.filter((t) => t.user_id === user.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const list = Number.isInteger(limit) && limit > 0 ? mine.slice(0, limit) : mine;
+    return ok({ todos: list.map(todoView) });
+  });
+
+  route('POST', '/todos', ({ user, body }) => {
+    const { title, error } = todoTitle(body.title);
+    if (error) return error;
+    const at = iso();
+    const todo = { id: uuid(), user_id: user.id, title, completed: false, created_at: at, updated_at: at };
+    db.todos.push(todo);
+    store.saveDb();
+    return ok({ todo: todoView(todo) }, 201);
+  });
+
+  route('PATCH', '/todos/:id', ({ user, params, body }) => {
+    const { todo, error } = ownTodo(user, params.id);
+    if (error) return error;
+    const hasCompleted = 'completed' in body;
+    const hasTitle = 'title' in body;
+    if (!hasCompleted && !hasTitle) return fail(400, 'Kirim "completed" atau "title" yang ingin diubah.', 'validation_error');
+    if (hasCompleted && typeof body.completed !== 'boolean') return fail(400, '"completed" harus true atau false.', 'validation_error');
+    if (hasTitle) {
+      const checked = todoTitle(body.title);
+      if (checked.error) return checked.error;
+      todo.title = checked.title;
+    }
+    if (hasCompleted) todo.completed = body.completed;
+    todo.updated_at = iso();
+    store.saveDb();
+    return ok({ todo: todoView(todo) });
+  });
+
+  route('DELETE', '/todos/:id', ({ user, params }) => {
+    const { todo, error } = ownTodo(user, params.id);
+    if (error) return error;
+    db.todos = db.todos.filter((t) => t.id !== todo.id);
+    store.saveDb();
+    return ok({ message: 'Tugas dihapus.' });
   });
 
   /* ---------- Demo: every way a request can end (Week 6) ---------- */

@@ -1,6 +1,6 @@
 'use strict';
 // Builds server/seed/users.json and server/seed/db.json: the 10 demo accounts and their content
-// (karya, likes, comments, follows, messages, notifications).
+// (karya, likes, comments, follows, messages, notifications, todos).
 //   npm run seed            regenerate the seed files
 //   npm run server:reset    copy them into server/data/ (the files the running API uses)
 // Every demo account uses the password below. users.json only gets its scrypt hash.
@@ -350,6 +350,31 @@ for (const f of follows) notify('follow', f.following_id, f.follower_id, f.creat
 notifications.sort((a, b) => b.created_at.localeCompare(a.created_at));
 
 // ---------------------------------------------------------------------------
+// Todos: each account's task list (Week 9 · Todo List Async)
+// ---------------------------------------------------------------------------
+
+const todoSpecs = {
+  rina: [['Riset pengguna aplikasi kasir', true], ['Rapikan design system Creativo', false], ['Unggah studi kasus onboarding', false]],
+  bagas: [['Perbaiki bug login biometrik', true], ['Tulis dokumentasi REST API', false], ['Review pull request tim', false]],
+  dewi: [['Kirim invoice sesi foto produk', true], ['Edit foto prewedding Sari & Bima', false], ['Unggah 3 foto terbaik minggu ini', false]],
+  andi: [['Render 3D fasad rumah tropis', true], ['Revisi denah lantai dua', false], ['Survei lokasi proyek Bandung', false]],
+  maya: [['Finalisasi logo kedai kopi', true], ['Desain feed Instagram klien', false], ['Cetak mockup kemasan', false]],
+  fajar: [['Bersihkan dataset penjualan', true], ['Buat dashboard churn pelanggan', false], ['Presentasi hasil analisis', false]],
+  nadia: [['Upload vlog behind the scene', true], ['Tulis naskah video tutorial', false], ['Rekam voice over', false]],
+  reza: [['Analisis performa iklan November', true], ['Susun kalender konten Desember', false], ['Brief kampanye akhir tahun', false]],
+  intan: [['Belajar navigasi React Native', true], ['Kerjakan Todo List Async', false], ['Push tugas ke GitHub', false]],
+  yoga: [['Backup footage ke hard disk', true], ['Color grading video prewedding', false], ['Diskusi konsep video dengan Dewi', false]],
+};
+
+// The first task is the oldest; each one was written a day after the previous
+const todos = Object.entries(todoSpecs).flatMap(([key, specs]) =>
+  specs.map(([title, completed], i) => {
+    const created = hoursAgo(72 - i * 24);
+    return { id: stableId(`todo:${key}:${i}`), user_id: id[key], title, completed, created_at: created, updated_at: created };
+  }),
+);
+
+// ---------------------------------------------------------------------------
 
 const db = {
   meta: { seq: messages.length },
@@ -360,6 +385,7 @@ const db = {
   follows,
   notifications,
   messages,
+  todos,
   revoked_tokens: [],
 };
 
@@ -369,5 +395,5 @@ fs.writeFileSync(path.join(seedDir, 'users.json'), `${JSON.stringify(users, null
 fs.writeFileSync(path.join(seedDir, 'db.json'), `${JSON.stringify(db, null, 2)}\n`);
 
 console.log(`Seed dibuat: ${users.length} akun, ${posts.length} postingan, ${post_likes.length} suka, ${comments.length} komentar,`);
-console.log(`${follows.length} ikuti, ${messages.length} pesan, ${notifications.length} notifikasi → server/seed/`);
+console.log(`${follows.length} ikuti, ${messages.length} pesan, ${notifications.length} notifikasi, ${todos.length} tugas → server/seed/`);
 console.log(`Kata sandi semua akun demo: ${DEMO_PASSWORD}`);

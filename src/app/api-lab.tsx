@@ -1,6 +1,8 @@
 // Uji Kondisi API: a demo screen that sends one request at a time and shows how the app reacts.
 //   Week 5  protected endpoint WITH the token → 200 · WITHOUT the token → 401
 //   Week 6  200 (slow) · 200 but empty · 404 · 500 · 503 · timeout · offline (turn on airplane mode)
+//   Week 9  two requests one after another vs in parallel (Promise.all / allSettled), timed; and the
+//           JS thread vs the UI thread (block JavaScript, the Reanimated ring keeps spinning)
 // Each result is drawn with the same LoadingState / EmptyState / ErrorState the real screens use.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +19,8 @@ import type { ApiResult } from '@/services/http';
 import { colors, radius, spacing } from '@/theme';
 import { maskToken } from '@/utils/jwt';
 import { focusRing } from '@/views/auth/focus';
+import { ParallelDemo } from '@/views/lab/ParallelDemo';
+import { ThreadDemo } from '@/views/lab/ThreadDemo';
 import { AppText } from '@/views/ui/AppText';
 import { EmptyState } from '@/views/ui/EmptyState';
 import { ErrorState } from '@/views/ui/ErrorState';
@@ -216,6 +220,20 @@ export default function ApiLabScreen() {
         {request.status === 'error' && (
           <ErrorState kind={request.error?.kind} message={request.error?.message} onRetry={request.retry} retrying={request.retrying} />
         )}
+      </View>
+
+      <View style={styles.section}>
+        <AppText variant="overline" color={colors.textMuted}>
+          Week 9 · Beberapa proses asinkron
+        </AppText>
+        <ParallelDemo />
+      </View>
+
+      <View style={styles.section}>
+        <AppText variant="overline" color={colors.textMuted}>
+          Week 9 · JS thread vs UI thread
+        </AppText>
+        <ThreadDemo />
       </View>
     </Screen>
   );

@@ -9,7 +9,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-import { requestJson, type ApiErrorKind, type ApiResult, type RequestJsonOptions } from '@/services/http';
+import { requestJson, type ApiError, type ApiErrorKind, type ApiResult, type RequestJsonOptions } from '@/services/http';
 import { secureKeys, secureStore } from '@/services/storage';
 import { logApi } from '@/services/tokenLog';
 
@@ -120,4 +120,34 @@ export type Result<T = void> = { data: T; error: null } | { data: null; error: s
 export function toResult<T, R = T>(result: ApiResult<T>, map?: (data: T) => R): Result<R> {
   if (result.error) return { data: null, error: result.error.message, kind: result.error.kind };
   return { data: map ? map(result.data) : (result.data as unknown as R), error: null };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Week 9 · the same request, for code written with try / catch       */
+/* ------------------------------------------------------------------ */
+
+/** A failed request, thrown by apiOrThrow(). Carries the same kind / status / message as ApiError. */
+export class ApiRequestError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status: number | null;
+  readonly code?: string;
+
+  constructor(error: ApiError) {
+    super(error.message);
+    this.name = 'ApiRequestError';
+    this.kind = error.kind;
+    this.status = error.status;
+    this.code = error.code;
+  }
+}
+
+/**
+ * api(), but a failure is thrown instead of returned, so callers can write the slide's
+ *   try { const data = await apiOrThrow(...) } catch (error) { ... }
+ * and combine requests with Promise.all / Promise.allSettled.
+ */
+export async function apiOrThrow<T>(path: string, options?: ApiOptions): Promise<T> {
+  const result = await api<T>(path, options);
+  if (result.error) throw new ApiRequestError(result.error);
+  return result.data;
 }

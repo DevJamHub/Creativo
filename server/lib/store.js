@@ -1,7 +1,7 @@
 'use strict';
 // The mock API's "database": two JSON files in the data folder.
 //   users.json  accounts. Every sign-up is added here; passwords only as scrypt hashes.
-//   db.json     everything else: posts, likes, comments, follows, notifications, messages,
+//   db.json     everything else: posts, likes, comments, follows, notifications, messages, todos,
 //               and the ids of tokens that were logged out.
 // When the files don't exist yet (first start, or after a reset) they are copied from the seed folder,
 // which holds the 10 demo accounts and their content.
@@ -18,6 +18,7 @@ const EMPTY_DB = {
   follows: [],
   notifications: [],
   messages: [],
+  todos: [],
   revoked_tokens: [],
 };
 

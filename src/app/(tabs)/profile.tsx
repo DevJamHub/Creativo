@@ -170,6 +170,23 @@ export default function ProfileScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
           </Pressable>
+
+          {/* The user's own task list on the API: add, tick, delete (Week 9 · Todo List Async) */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/todos')}
+            style={(state) => [styles.dashboard, state.pressed && styles.pressed, focusRing(state)]}>
+            <Ionicons name="checkbox-outline" size={20} color={colors.violet} />
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong" color={colors.ink}>
+                Daftar Tugas
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                Rencana karya dan proyekmu: tambah, centang selesai, dan hapus tugas.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+          </Pressable>
         </ProfileHeader>
 
         <ProfileTabs value={tab} onChange={setTab} />

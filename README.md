@@ -18,11 +18,19 @@ Week 10 → commit + push → Week 11 → commit + push → Week 12 → commit +
 
 1. **Satu week saja.** Jangan mulai week berikutnya sebelum week yang sedang dikerjakan selesai, di-commit, dan di-push ke GitHub. Jangan gabungkan dua week dalam satu commit.
 2. **Commit wajib manual.** Commit dan push dilakukan sendiri oleh anggota tim, lewat terminal atau Source Control di VS Code, setelah memeriksa perubahannya (`git status`, `git diff`). AI (Claude Code, Codex, Copilot, Cursor, dll.) boleh membantu menulis kode dan menyarankan pesan commit, tetapi **tidak boleh** menjalankan `git commit` atau `git push`.
-3. **Sebelum commit, pastikan:**
+3. **Wajib update `Weekly Task/Weekly Task.md` setiap selesai mengerjakan satu week.** Week dianggap belum selesai, dan belum boleh di-commit, sebelum dokumen ini diperbarui. Yang wajib ditulis atau diperbarui:
+   - bagian baru `## Week <nomor> — <judul materi>`, diletakkan sebelum bagian "Ringkasan", berisi:
+     - penjelasan bagaimana prosesnya;
+     - Task 1, Task 2, Task 3: apa yang dikerjakan dan di file mana (`file:baris`);
+     - **cara mendemokan**: bagian aplikasi mana yang ditunjukkan dan urutannya;
+     - jawaban pertanyaan demo dari slide;
+   - satu baris baru di tabel **"Ringkasan: modul → fitur Creativo"**;
+   - jumlah tes di bagian "Cara menjalankan", kalau ada tes baru.
+4. **Sebelum commit, pastikan:**
    - aplikasi sudah dicoba di Expo Go;
    - `npx tsc --noEmit`, `npx expo lint`, dan `npm test` lolos;
-   - bagian week itu sudah ditulis di `Weekly Task/Weekly Task.md`, dengan isi: penjelasan bagaimana prosesnya, Task 1, Task 2, Task 3, dan **cara mendemokan** (bagian aplikasi mana yang ditunjukkan).
-4. **Pesan commit** memakai format `week <nomor>: <ringkasan>`, misalnya:
+   - `Weekly Task.md` sudah diperbarui (aturan 3), dan perubahannya ikut masuk ke commit week itu.
+5. **Pesan commit** memakai format `week <nomor>: <ringkasan>`, misalnya:
 
 ```bash
 git add -A

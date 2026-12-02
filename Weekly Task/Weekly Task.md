@@ -2,6 +2,8 @@
 
 Mata kuliah **Pemrograman Mobile**. Contoh di slide memakai aplikasi dosen **PresidentKu**; semua tugas dikerjakan di aplikasi tim, **Creativo**: tempat para profesional memamerkan karya, dan klien/recruiter mencari kandidat lewat karya nyata.
 
+> **Aturan tim:** setiap selesai mengerjakan satu week, dokumen ini **wajib diperbarui** sebelum commit: tambahkan bagian week itu (proses, Task 1–3, cara mendemokan, jawaban pertanyaan demo) dan barisnya di tabel "Ringkasan". Detail aturan ada di `README.md` → "Aturan kerja tim".
+
 Dokumen ini disusun per minggu. Tiap minggu berisi:
 
 1. **Penjelasan materi**: inti slide minggu itu.

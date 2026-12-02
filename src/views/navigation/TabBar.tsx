@@ -24,7 +24,7 @@ const tabs: Record<string, { label: string; icon: IconName; iconActive: IconName
   profile: { label: 'Profil', icon: 'person-circle-outline', iconActive: 'person-circle' },
 };
 
-export function TabBar({ state, navigation }: BottomTabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { unreadTotal } = useMessages();
 
@@ -55,8 +55,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           const dot = name === 'network' && unreadTotal > 0;
 
           const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
 
           return (

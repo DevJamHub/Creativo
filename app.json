@@ -49,6 +49,12 @@
         }
       ],
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Creativo memakai lokasimu untuk menampilkan posisimu di peta, mencari alamat, dan memberi tahu saat kamu masuk atau keluar area kampus."
+        }
+      ],
+      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Creativo memakai Face ID agar kamu bisa masuk tanpa mengetik kata sandi."

@@ -2,6 +2,7 @@
 // Preferences are ordinary data, so they are saved in LOCAL storage (AsyncStorage); compare Keamanan,
 // where the login token lives in SECURE storage (Week 3 · normal data vs sensitive data).
 // Sensor perangkat (Week 7): shake-to-discover on Beranda, and the answer given on Sensor Perangkat.
+// Lokasi (Week 10): the way into Lokasi Saya.
 
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -108,6 +109,17 @@ export default function SettingsScreen() {
           )}
         </View>
         <Button label="Buka Sensor Perangkat" icon="pulse-outline" variant="secondary" onPress={() => router.push('/sensors')} />
+      </View>
+
+      <View style={styles.section}>
+        <AppText variant="overline" color={colors.textMuted}>
+          Lokasi
+        </AppText>
+        <AppText variant="caption" color={colors.textMuted}>
+          Lihat posisimu di peta, alamat saat ini, dan notifikasi saat masuk atau keluar area Kampus UMM. Lokasi hanya dibaca saat halaman
+          Lokasi Saya terbuka.
+        </AppText>
+        <Button label="Buka Lokasi Saya" icon="location-outline" variant="secondary" onPress={() => router.push('/location')} />
       </View>
 
       <View style={styles.section}>

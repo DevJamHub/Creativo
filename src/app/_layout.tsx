@@ -73,6 +73,7 @@ function RootStack() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="api-lab" />
         <Stack.Screen name="sensors" />
+        <Stack.Screen name="location" />
         <Stack.Screen name="todos" />
       </Stack.Protected>
     </Stack>

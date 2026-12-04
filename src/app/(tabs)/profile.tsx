@@ -269,6 +269,14 @@ export default function ProfileScreen() {
             }}
           />
           <MenuRow
+            icon="location-outline"
+            label="Lokasi Saya"
+            onPress={() => {
+              setMenuOpen(false);
+              router.push('/location');
+            }}
+          />
+          <MenuRow
             icon="shield-checkmark-outline"
             label="Keamanan & Sesi"
             onPress={() => {

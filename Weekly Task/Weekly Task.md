@@ -20,7 +20,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 108 tes Week 3–9, tanpa server dan tanpa internet
+npm test              # 130 tes Week 3–10, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -881,6 +881,185 @@ Tests:       108 passed, 108 total
 
 ---
 
+## Week 10 — Location-Based Services (Sprint 08)
+
+> Slide: `Weekly Task/week10.pdf`. Contoh di slide memakai PresidentKu; di Creativo fiturnya menjadi halaman **Lokasi Saya**.
+
+### Penjelasan: bagaimana prosesnya
+
+**Pertanyaan utama slide: bagaimana aplikasi mobile mengetahui posisi pengguna dan memanfaatkannya untuk memberikan layanan?** Setelah data dari server (Week 4–6) dan sensor gerak (Week 7), Week 10 memakai **posisi HP**. Targetnya: mengakses lokasi dengan GPS, menampilkannya di peta, menerapkan geofencing, dan memakai lokasi secara hemat baterai.
+
+Aplikasi tidak membaca satelit sendiri. Aplikasi memakai **Location Provider API** (library `expo-location`), dan sistem operasi yang memilih sumbernya:
+
+| Provider | Cara kerja | Kapan dipakai |
+|---|---|---|
+| **GPS provider** | Menghitung posisi dari sinyal satelit | Di tempat terbuka, akurat ±5–20 m |
+| **Network provider** | Memperkirakan posisi dari Wi-Fi dan menara seluler | Di dalam gedung, lebih cepat dan hemat, tetapi kurang akurat |
+
+Hasilnya selalu **latitude & longitude** (koordinat di permukaan bumi), ditambah **accuracy**: radius dalam meter tempat posisi sebenarnya kemungkinan berada. Akurasi berubah-ubah karena sinyal satelit, jaringan, gedung/pepohonan, dan cuaca.
+
+Alur data lokasi di Creativo:
+
+```
+Lokasi Saya dibuka
+  → cek izin lokasi + GPS HP menyala?           (Location Permission)
+  → expo-location → Android/iOS → GPS + jaringan (Location Provider API)
+  → { latitude, longitude, accuracy }            (Task 01, tampil di kartu + console)
+  → peta react-native-maps: marker + kamera      (Task 02)
+  → reverse geocoding → alamat                   (Task 03A)
+  → jarak ke pusat area ≤ radius? → enter / exit (Task 03B, banner + getar)
+```
+
+**Izin (permission).** Slide membedakan izin **foreground** (lokasi dibaca saat aplikasi aktif) dan **background** (lokasi dibaca walau aplikasi tidak dibuka). Creativo hanya meminta **foreground**, karena semua fiturnya berjalan saat halaman terbuka, dan Expo Go memang tidak mendukung lokasi di background. Sebelum dialog sistem muncul, Creativo menjelaskan tujuannya dulu (tips di slide: *jelaskan tujuan penggunaan lokasi secara jelas*). Kalau ditolak, fitur lokasi tidak aktif. Teks izin iOS diatur oleh plugin `expo-location` di `app.json`.
+
+### Task 01 — Implement GPS Location
+
+Halaman **Lokasi Saya** (`src/app/location.tsx`) dibuka dari **Profil → ☰ → Lokasi Saya** atau **Pengaturan → Buka Lokasi Saya**. Alurnya sama dengan slide: *Location Permission → Get Current Location → Latitude & Longitude → Display Coordinates*.
+
+1. **Cek izin dan GPS**: `getLocationPermission()` dan `isLocationServiceEnabled()` (`src/services/location.service.ts:23, 46`). Statusnya ditentukan `locationStatus()` (`src/controllers/useLocation.ts:63`): `checking` → `ask` / `denied` / `blocked` / `services-off` → `ready`.
+2. **Minta izin**: `LocationPermissionCard` menampilkan "Izinkan akses lokasi?" beserta alasannya. Tombol **Izinkan** menjalankan `allow()` (`useLocation.ts:207`) → `requestLocationPermission()` (`location.service.ts:35`) → dialog sistem.
+3. **Ambil lokasi**: `getCurrentLocation()` (`location.service.ts:55`) memanggil `Location.getCurrentPositionAsync()`. Lokasi pertama diambil otomatis setelah izin diberikan, dan tombol **Ambil lokasi lagi** memanggil `locate()` (`useLocation.ts:142`).
+4. **Tampilkan**: kartu **Lokasi Saat Ini** (`src/views/location/CoordinateCard.tsx:57–59`) berisi Latitude, Longitude, dan Accuracy, plus label akurasi tinggi/sedang/rendah dari `accuracyLevel()` (`src/models/location.ts:63`; tinggi ±5–20 m, rendah > 100 m, sesuai slide *Location Accuracy*). Terminal Metro mencetak `[lokasi] Lokasi saat ini: lat=-7.9215, lng=112.5974, akurasi=5.0 m`.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `import * as Location from 'expo-location'` | sama | `location.service.ts:9` |
+| `const { status } = await Location.requestForegroundPermissionsAsync()` | `toLocationPermission(await Location.requestForegroundPermissionsAsync())` → `granted` / `denied` / `blocked` | `location.service.ts:37` |
+| `if (status !== 'granted') return;` | `locationStatus()`: selain `granted`, layar menampilkan kartu izin dan lokasi tidak dibaca | `useLocation.ts:63–70` |
+| `const loc = await Location.getCurrentPositionAsync()` | `await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })` | `location.service.ts:56` |
+| `console.log({ lat: loc.coords.latitude, lng: loc.coords.longitude })` | `logLocation(\`Lokasi saat ini: lat=…, lng=…, akurasi=… m\`)` | `location.service.ts:58` |
+| Tampilan Latitude / Longitude / Accuracy | `<Row label="Latitude" …>` dst. | `CoordinateCard.tsx:57–59` |
+
+### Task 02 — Display Location on Map
+
+Menampilkan posisi pengguna di peta dengan **Maps SDK**. Di Creativo, Maps SDK-nya adalah `react-native-maps`: Google Maps di Android dan Apple Maps di iOS. Library ini sudah ada di Expo Go, jadi tidak perlu API key saat pengujian.
+
+Tiga komponen utama di slide ada di `src/views/location/LocationMap.tsx`:
+
+- **Map Component** `<MapView>` (baris 45): wadah peta, dengan `showsUserLocation` (titik biru bawaan).
+- **Marker** `<Marker>` (baris 61): penanda oranye "Lokasi Saya". Pusat area ditandai marker ungu (baris 60), dan batas area digambar dengan `<Circle>` (baris 53), yang berubah hijau saat pengguna di dalam area.
+- **Camera Position**: `initialRegion` (baris 48) dan `animateToRegion()` (baris 32). Saat lokasi pertama datang, kamera bergerak ke pengguna dengan lebar ±1,2 km (`regionAround()`, `models/location.ts:97`). Tombol ◎ memusatkan peta lagi.
+
+Di versi web, `react-native-maps` tidak tersedia. Karena itu `LocationMap.web.tsx` menampilkan koordinat dan tautan ke OpenStreetMap, supaya aplikasi web tidak error.
+
+| Target slide | Di Creativo | File:baris |
+|---|---|---|
+| Integrasi Maps SDK | `import MapView, { Circle, Marker } from 'react-native-maps'` | `LocationMap.tsx:12` |
+| Menampilkan peta | `<MapView style={StyleSheet.absoluteFill} …>` | `LocationMap.tsx:45` |
+| Menentukan camera position | `initialRegion={regionAround(…)}`, `animateToRegion(regionAround(reading, 1200), 600)` | `LocationMap.tsx:48, 32` |
+| Menampilkan marker | `<Marker coordinate={reading} title="Lokasi Saya" />` | `LocationMap.tsx:61` |
+| Memusatkan peta pada lokasi pengguna | `useEffect` saat lokasi pertama datang + tombol ◎ `centerOnUser` | `LocationMap.tsx:31–39` |
+
+### Task 03 — Location Intelligence
+
+**A. Reverse geocoding** (koordinat → alamat). `reverseGeocode()` (`location.service.ts:99`) memanggil `Location.reverseGeocodeAsync()`, yang memakai geocoder bawaan HP, sehingga tidak perlu API key seperti Google Geocoding API di slide. Android memberi alamat lengkap (`formattedAddress`), sedangkan iOS hanya memberi bagian-bagiannya, sehingga `formatAddress()` (`models/location.ts:172`) menyusunnya, misalnya `Jl. Raya Tlogomas 246, Lowokwaru, Malang, Jawa Timur 65144`. Alamat diminta ulang hanya setelah pengguna pindah ≥ 100 m (`GEOCODE_EVERY_M`, baris 184; `updateAddress()`, `useLocation.ts:132`), karena geocoding dibatasi jumlahnya dan memakai data. Kalau gagal (offline), kartu tetap menampilkan koordinat.
+
+**B. Geofencing** (batas area virtual). Mengikuti slide: *Tentukan Area & Radius → Pantau Posisi Pengguna → Jalankan Aksi (Saat Masuk/Keluar)*.
+
+1. **Area**: `UMM_CAMPUS` (`models/location.ts:35`), yaitu Kampus III UMM, Jl. Raya Tlogomas No. 246, radius **500 m** seperti di slide. Radius bisa diganti 50/100/500 m. Tombol **Jadikan lokasiku pusat area** memindahkan pusat ke posisi sekarang (`centerAreaOnMe()`, `useLocation.ts:222`), supaya event masuk/keluar bisa didemokan di mana saja.
+2. **Pantau posisi**: tombol **Pantau area** menyalakan `watchLocation()` (`location.service.ts:66`), yang memanggil `Location.watchPositionAsync()`. Setiap posisi baru diperiksa oleh `createGeofence()` (`models/location.ts:131`): jarak ke pusat dihitung dengan rumus haversine (`distanceMeters()`, baris 111), lalu dibandingkan dengan radius.
+3. **Event**: masuk area → **Enter Event**, keluar area → **Exit Event**. Supaya GPS yang meloncat beberapa meter di tepi area tidak memicu masuk-keluar-masuk, pengguna baru dianggap keluar setelah melewati radius + 25 m (`EXIT_MARGIN_M`, baris 45).
+4. **Aksi** (`useLocation.ts:175–183`): HP bergetar, muncul banner **"Anda masuk area Kampus UMM · Selamat datang…"** (`GeofenceBanner`), event dicatat di "Riwayat event", dan terminal mencetak `[lokasi] Geofence ENTER → Anda masuk area Kampus UMM`. Notifikasi push yang muncul di luar aplikasi adalah materi Week 11; di Week 10 notifikasinya ditampilkan di dalam aplikasi.
+
+| Target slide | Di Creativo | File:baris |
+|---|---|---|
+| Alamat diperoleh dari koordinat | `Location.reverseGeocodeAsync({ latitude, longitude })` → `formatAddress()` | `location.service.ts:101`, `models/location.ts:172` |
+| Area geofence ditentukan | `UMM_CAMPUS = { name: 'Kampus UMM', center, radiusM: 500 }` | `models/location.ts:35–39` |
+| Event masuk area dapat dideteksi | `createGeofence(area)` → `'enter'` / `'exit'` | `models/location.ts:131–142` |
+| Aplikasi memberikan feedback | `vibrate(…)`, `setBanner({ event, …message })`, riwayat event | `useLocation.ts:179–181` |
+
+### Battery Optimization — Track Location Efficiently
+
+Slide menekankan bahwa pelacakan lokasi harus menyeimbangkan akurasi, kebutuhan aplikasi, dan konsumsi baterai. Yang diterapkan:
+
+| Materi slide | Di Creativo | File:baris |
+|---|---|---|
+| Location update interval | `timeInterval` 10 detik (hemat) / 3 detik (akurat) | `models/location.ts:209–223` |
+| Accuracy configuration | Mode **Hemat baterai** = `Accuracy.Balanced` (default, cukup untuk area 500 m); mode **Akurat** = `Accuracy.High` | `models/location.ts:209–223` |
+| Distance-based updates | `distanceInterval` 20 m / 5 m: posisi hanya dilaporkan setelah pindah sejauh itu | `location.service.ts:75` |
+| Foreground vs background | Hanya foreground: pelacakan berhenti saat pindah halaman (`useIsFocused`, `useLocation.ts:158`) | `useLocation.ts:158` |
+| Hentikan subscription | Cleanup `subscription.remove()` saat **Berhenti memantau**, pindah halaman, atau ganti mode/area | `location.service.ts:89`, `useLocation.ts:193–196` |
+
+Selain itu, reverse geocoding tidak dijalankan di setiap update (hanya per 100 m), dan GPS tidak menyala sama sekali selama pengguna tidak membuka Lokasi Saya.
+
+### Tes (`src/__tests__/location.test.ts`)
+
+`expo-location` diganti tiruan yang dikendalikan tes, jadi tes jalan tanpa HP dan tanpa GPS.
+
+- **Task 01** (baris 68): arti jawaban izin (granted / belum ditanya / ditolak / diblokir), dialog izin, error tidak membuat crash, `getCurrentPositionAsync` → latitude/longitude/accuracy + log console, koordinat mustahil ditolak, format koordinat dan tingkat akurasi.
+- **Task 02** (baris 123): region kamera berpusat di pengguna dengan lebar yang benar.
+- **Task 03A** (baris 136): alamat Android (`formattedAddress`) dan iOS (disusun dari bagian), geocoding gagal → `null` tanpa crash.
+- **Task 03B** (baris 167): jarak haversine, di luar → masuk (enter) → keluar (exit), membuka aplikasi di dalam area, GPS yang meloncat di tepi area tidak memicu event bolak-balik.
+- **Battery** (baris 206): opsi mode hemat/akurat yang dikirim ke `watchPositionAsync`, cleanup melepas subscription, dan alur lengkap posisi → geofence → event.
+- **Permission** (baris 261): semua status halaman, termasuk "Nanti saja" dan GPS mati.
+
+Hasil `npm test` (4 Des 2026):
+
+```
+PASS src/__tests__/api.test.ts          (Week 4)
+PASS src/__tests__/reliable.test.ts     (Week 6)
+PASS src/__tests__/sensor.test.ts       (Week 7)
+PASS src/__tests__/location.test.ts     (Week 10)
+PASS src/__tests__/token.test.ts        (Week 5)
+PASS src/__tests__/security.test.ts     (Week 3)
+PASS src/__tests__/async.test.ts        (Week 9)
+Test Suites: 7 passed, 7 total
+Tests:       130 passed, 130 total
+```
+
+### File
+
+| Status | File |
+|---|---|
+| Ditambah | `src/app/location.tsx` (halaman Lokasi Saya), `src/models/location.ts` (koordinat, akurasi, region peta, jarak, geofence, alamat, mode pelacakan), `src/services/location.service.ts` (Location Provider API), `src/controllers/useLocation.ts`, `src/views/location/CoordinateCard.tsx`, `LocationMap.tsx`, `LocationMap.web.tsx`, `GeofenceCard.tsx`, `LocationPermissionCard.tsx`, `src/__tests__/location.test.ts` |
+| Diubah | `package.json` + `package-lock.json` (`expo-location` ~58.0.23, `react-native-maps` 1.29.11, dipasang dengan `npx expo install`), `app.json` (plugin `expo-location` + teks izin lokasi iOS), `src/app/_layout.tsx` (layar `location`), `src/app/settings.tsx` (bagian Lokasi), `src/app/(tabs)/profile.tsx` (menu Lokasi Saya), `README.md` |
+
+### Checklist Sprint 08
+
+**Task 01:** ✅ Location API berhasil digunakan · ✅ Permission ditangani · ✅ GPS dapat diakses · ✅ Latitude diperoleh · ✅ Longitude diperoleh · ✅ Accuracy dapat dibaca
+
+**Task 02:** ✅ Integrasi Maps SDK · ✅ Menampilkan peta · ✅ Menentukan camera position · ✅ Menampilkan marker · ✅ Memusatkan peta pada lokasi pengguna
+
+**Task 03:** ✅ Alamat diperoleh dari koordinat · ✅ Area geofence ditentukan · ✅ Event masuk area dapat dideteksi · ✅ Aplikasi memberikan feedback (notifikasi/informasi)
+
+**Review:** ✅ GPS & location provider · ✅ Location permission · ✅ Location accuracy · ✅ Maps SDK · ✅ Geocoding & reverse geocoding · ✅ Geofencing · ✅ Battery optimization · ⬜ Commit · ⬜ Push
+
+### Cara mendemokan
+
+**Persiapan**
+
+1. `npm install` (ada paket baru), lalu `npm run server` (terminal 1) dan `npx expo start` (terminal 2). Scan QR dengan Expo Go di **HP sungguhan** dengan GPS menyala. Expo Go harus versi SDK 58.
+2. Supaya dialog izin muncul lagi saat demo: hapus izin lokasi Expo Go di pengaturan HP (iOS: Pengaturan → Expo Go → Lokasi → Tanyakan Lain Kali; Android: Info aplikasi → Izin → Lokasi → Tanyakan setiap kali).
+3. Buka di VS Code: `src/services/location.service.ts`, `src/controllers/useLocation.ts`, `src/models/location.ts`, `src/views/location/LocationMap.tsx`.
+
+**Urutan demo** (mengikuti slide *Demo · Mahasiswa Menunjukkan*):
+
+| No | Langkah | Yang ditunjukkan |
+|---|---|---|
+| 1 | Masuk dengan `rinakartika` / `Creativo123`, lalu **Profil → ☰ → Lokasi Saya** | Kartu "Izinkan akses lokasi?" beserta alasannya |
+| 2 | Tekan **Nanti saja** | "Akses lokasi ditolak": fitur lokasi tidak aktif, tidak ada koordinat |
+| 3 | Tekan **Izinkan sekarang** → pilih **Saat aplikasi digunakan** | **1. Mengakses GPS**: dialog izin sistem, lalu lokasi diambil |
+| 4 | Lihat kartu **Lokasi Saat Ini** dan terminal Metro | **2. Membaca koordinat**: Latitude, Longitude, Accuracy (±… m, label tinggi/sedang/rendah); terminal `[lokasi] Lokasi saat ini: lat=…, lng=…` |
+| 5 | Scroll ke **Peta** | **3. Menampilkan peta** dan **4. Menampilkan marker**: marker oranye di posisimu, lingkaran area Kampus UMM. Geser peta, lalu tekan ◎ untuk memusatkan lagi |
+| 6 | Tunjukkan **Alamat saat ini** | **5. Reverse geocoding**: alamat jalan dari koordinat. Terminal: `[lokasi] Reverse geocoding → …` |
+| 7 | (Kalau tidak di kampus) pilih radius **50 m**, tekan **Jadikan lokasiku pusat area** | Pusat area pindah ke posisimu, lingkaran hijau ("Di dalam area") |
+| 8 | Tekan **Pantau area** | **6. Menguji geofencing**: banner "Anda masuk area Lokasiku", HP bergetar, "Riwayat event: Enter"; terminal `Geofence ENTER` |
+| 9 | Berjalan keluar ±80 m (di kampus: keluar gerbang), lalu kembali | Banner "Anda keluar dari area…" (Exit), lalu "masuk" lagi (Enter) |
+| 10 | Ganti **Hemat baterai ↔ Akurat**, lalu tekan **Berhenti memantau** | **7. Optimasi baterai**: penjelasan interval/jarak tiap mode; terminal `Pelacakan berhenti → subscription dilepas (cleanup)` |
+| 11 | Tunjukkan kode | `getCurrentLocation()` (`location.service.ts:55`), `watchLocation()` + cleanup (`location.service.ts:66–92`), `createGeofence()` (`models/location.ts:131`), `<MapView>`/`<Marker>` (`LocationMap.tsx:45–61`) |
+
+**Jawaban pertanyaan demo** (poin "Mahasiswa Menunjukkan" di slide)
+
+1. **Bagaimana aplikasi mengakses GPS?** Lewat `expo-location`. Aplikasi meminta izin foreground dulu (`requestForegroundPermissionsAsync`), lalu meminta posisi ke sistem operasi (`getCurrentPositionAsync`). Sistem operasi yang memilih sumbernya: satelit GPS atau jaringan Wi-Fi/seluler.
+2. **Data apa yang diperoleh?** Latitude dan longitude (koordinat numerik di permukaan bumi), accuracy (radius ketidakpastian dalam meter), dan waktu pengukuran. Contohnya `{ lat: -7.9215, lng: 112.5974 }`, akurasi ±5 m.
+3. **Bagaimana peta ditampilkan?** Dengan Maps SDK `react-native-maps`: `<MapView>` sebagai wadah peta, `<Marker>` untuk menandai lokasi, dan camera position (`initialRegion` + `animateToRegion`) untuk memusatkan dan mengatur zoom ke pengguna.
+4. **Apa beda geocoding dan reverse geocoding?** Geocoding mengubah alamat menjadi koordinat ("Universitas Muhammadiyah Malang" → -7.92, 112.60). Reverse geocoding mengubah koordinat menjadi alamat. Creativo memakai reverse geocoding untuk menampilkan "Alamat saat ini".
+5. **Apa itu geofencing dan bagaimana cara kerjanya?** Batas area virtual berbentuk lingkaran (pusat + radius). Aplikasi memantau posisi, menghitung jarak ke pusat area, lalu menjalankan aksi saat pengguna masuk (jarak ≤ radius) atau keluar area. Di Creativo aksinya berupa banner, getaran, dan riwayat event.
+6. **Apa yang terjadi jika izin lokasi ditolak?** Lokasi tidak dibaca sama sekali, sehingga koordinat, peta, alamat, dan geofencing tidak aktif. Layar menjelaskan alasannya dan menyediakan tombol **Izinkan sekarang**, atau **Buka Pengaturan** kalau izin sudah diblokir oleh sistem.
+7. **Bagaimana pelacakan lokasi dibuat hemat baterai?** Akurasi disesuaikan kebutuhan (Balanced cukup untuk area 500 m), update hanya setelah pindah sekian meter dan dengan interval terkontrol, pelacakan hanya di foreground dan hanya saat **Pantau area** aktif, subscription dilepas saat tidak dipakai, dan alamat hanya diminta ulang setiap pindah 100 m.
+
+---
+
 ## Ringkasan: modul → fitur Creativo
 
 | Week | Materi | Di Creativo | Tes |
@@ -893,6 +1072,7 @@ Tests:       108 passed, 108 total
 | 6 | Status code, timeout, offline, retry | `ErrorState` per jenis error, `useRequest`, `OfflineBanner`, Uji Kondisi API | `reliable.test.ts` |
 | 7 | Device sensor, Sensor API, permission, accelerometer | Sensor Perangkat (X/Y/Z, grafik, deteksi goyangan + getar), Goyang & Temukan di Beranda | `sensor.test.ts` |
 | 9 | Multi-threading, event loop, async/await, Promise.all/allSettled | Daftar Tugas (GET/POST/PATCH/DELETE `/todos`, loading, error, refresh), demo serial vs paralel dan JS vs UI thread | `async.test.ts` |
+| 10 | GPS & location provider, location permission, Maps SDK, reverse geocoding, geofencing, battery optimization | Lokasi Saya (latitude/longitude/akurasi, peta + marker, alamat, geofence Kampus UMM dengan banner + getar, mode hemat baterai) | `location.test.ts` |
 
 ---
 

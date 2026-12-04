@@ -20,7 +20,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 130 tes Week 3–10, tanpa server dan tanpa internet
+npm test              # 152 tes Week 3–11, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -1060,6 +1060,188 @@ Tests:       130 passed, 130 total
 
 ---
 
+## Week 11 — Push Notification (Sprint 09)
+
+> Slide: `Weekly Task/week11.pdf`. Contoh di slide memakai PresidentKu ("Pengumuman Baru · Jadwal perkuliahan telah diperbarui"); di Creativo fiturnya menjadi halaman **Notifikasi Push**, ditambah push otomatis untuk aktivitas sosial.
+
+### Penjelasan: bagaimana prosesnya
+
+**Pertanyaan utama slide: bagaimana aplikasi bisa mengirim informasi ke pengguna tanpa pengguna membuka aplikasinya dulu?** Jawabannya **push notification**: pesan yang dikirim dari **server** ke perangkat secara real-time, dan tetap diterima walaupun aplikasi tidak sedang dibuka. Bedanya dengan **in-app notification** (daftar Notifikasi yang sudah ada sejak awal): in-app notification hanya terlihat saat aplikasi dibuka.
+
+Arsitekturnya (slide *Push Notification Architecture*):
+
+| Komponen | Perannya | Di Creativo |
+|---|---|---|
+| **Application Server** | Menentukan kapan dan kepada siapa notifikasi dikirim | Creativo Mock API (`server/app.js`) |
+| **Push Notification Provider** | Perantara yang mengirim pesan ke perangkat | **Expo Push Service** (`exp.host`), yang meneruskan ke Apple (APNs) / Google (FCM) |
+| **Mobile Application** | Aplikasi yang terdaftar untuk menerima notifikasi | Creativo (Expo Go) |
+| **Mobile Operating System** | Android/iOS yang mengelola izin dan menampilkan notifikasi | iOS / Android |
+
+Slide membandingkan **Expo Push Service** dan **Firebase FCM**, lalu menyarankan Expo untuk proyek berbasis Expo. Creativo memakai Expo Push Service, sehingga tidak perlu akun Firebase atau sertifikat Apple.
+
+Alurnya di Creativo:
+
+```
+Task 01  Creativo → minta izin notifikasi → daftarkan perangkat → Expo Push Token
+                  → POST /devices (token disimpan di server, dihubungkan dengan akun)
+Task 02  server: ada like/komentar/follow/pesan, atau tombol uji
+                  → { to: token, title, body, data } → Expo Push Service → Apple/Google → HP
+Task 03  notifikasi ditekan → Creativo membaca data { screen, id } → membuka halaman tujuan
+```
+
+**Push token** adalah identitas unik perangkat, misalnya `ExponentPushToken[AbCdEf…]`. Server tidak tahu nomor HP atau alamat IP; server hanya mengirim ke token ini. Expo hanya memberi token kepada aplikasi yang terhubung ke sebuah **project Expo (EAS)**. Karena itu `app.json` perlu `extra.eas.projectId`, yang dibuat sekali dengan `npx eas-cli@latest init` (lihat `README.md` → "Notifikasi push").
+
+**Catatan Expo Go.** Sejak Expo SDK 53, Expo Go **di Android** tidak bisa lagi menerima push dari server (butuh development build), sedangkan Expo Go **di iPhone** masih bisa. Karena itu demo utama memakai iPhone. Di Android, halaman Notifikasi Push menjelaskan batasan ini dan menyediakan **notifikasi uji lokal** dengan judul, isi, dan data yang sama, sehingga tampilan notifikasi dan aksi saat ditekan (Task 03) tetap bisa dicoba.
+
+### Task 01 — Register Device for Notification
+
+Alur slide: *PresidentKu → Request Permission → Register Device → Get Push Token → Send Token to Server*. Halaman **Notifikasi Push** (`src/app/push.tsx`), dibuka dari **Profil → ☰ → Notifikasi Push** atau **Pengaturan → Buka Notifikasi Push**, menampilkan keempat langkah itu dengan tanda ✓ (`push.tsx:90–125`).
+
+1. **Persiapan** (`setupNotifications()`, `src/services/notifications.service.ts:32`): `setNotificationHandler` (baris 35) supaya notifikasi tetap tampil sebagai banner walaupun aplikasi sedang terbuka. Di Android dibuat **Notification Channel** "Notifikasi Creativo" (baris 44), karena Android 13+ baru menampilkan dialog izin setelah ada channel (slide *Android Notification Channel*).
+2. **Permission handling**: tombol **Aktifkan notifikasi** menjalankan `enable()` (`src/controllers/PushProvider.tsx:112`) → `requestPushPermission()` (`notifications.service.ts:73`) → dialog sistem. Jawabannya dipetakan ke `granted` / `denied` / `blocked` / `undetermined` oleh `toPushPermission()` (baris 57). Kalau diblokir, muncul tombol **Buka Pengaturan**.
+3. **Push token retrieval**: `getPushToken()` (`notifications.service.ts:99`) memanggil `Notifications.getExpoPushTokenAsync({ projectId })` (baris 103). Sebelumnya `pushTokenBlocker()` (baris 90) memeriksa kondisi yang pasti gagal (Expo Go Android, emulator, belum `eas init`) dan memberi alasan yang jelas, bukan crash.
+4. **Token registration ke backend**: `registerDevice()` (`notifications.service.ts:114`) → `POST /devices { token, platform, device_name }`. Server (`server/app.js:998`) memvalidasi format token (`isExpoPushToken`, `server/lib/push.js:20`) dan menyimpannya di koleksi `devices` bersama akun yang login. Satu HP hanya satu baris; kalau HP login ke akun lain, tokennya pindah ke akun itu.
+5. **Otomatis setelah login** (`PushProvider.tsx:100–109`): kalau izin sudah pernah diberikan, token didaftarkan ulang setiap kali login. Saat **logout**, server menghapus perangkat milik sesi itu (`server/app.js:499`), sehingga HP yang sudah keluar tidak menerima notifikasi akun tersebut.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `import * as Notifications from 'expo-notifications'` | sama | `notifications.service.ts:13` |
+| Request Notification Permission (runtime) | `toPushPermission(await Notifications.requestPermissionsAsync())` | `notifications.service.ts:75` |
+| `const token = await Notifications.getExpoPushTokenAsync()` | `const { data } = await Notifications.getExpoPushTokenAsync({ projectId: easProjectId() })` | `notifications.service.ts:103` |
+| `console.log(token.data)` | `logPush(\`Expo Push Token didapat: ${data}\`)` → `[push] Expo Push Token didapat: ExponentPushToken[…]` | `notifications.service.ts:105` |
+| Kirim & simpan di backend | `apiOrThrow('/devices', { method: 'POST', body: { token, platform, device_name } })` | `notifications.service.ts:115` |
+| Penyimpanan di server | `db.devices.push({ token, user_id, session_jti, platform, … })` | `server/app.js:998–1018` |
+
+### Task 02 — Send Push Notification to Creativo
+
+Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Receive Notification → Display Message*.
+
+- **Payload** (`buildMessage()`, `server/lib/push.js:33`): `{ to, title, body, data, sound: 'default', channelId: 'default', priority: 'high' }`, dengan batas 4096 byte seperti di dokumentasi Expo.
+- **Pengiriman** (`createExpoPushSender()`, `server/lib/push.js:52`): `POST https://exp.host/--/api/v2/push/send` memakai `fetch` bawaan Node, tanpa paket tambahan. Pesan dikirim maksimal 100 per request. Expo membalas satu **ticket** per pesan.
+- **`deliverPush()`** (`server/app.js:237`) mengirim ke semua HP milik akun penerima, mencatat hasilnya di terminal server (`[push] "Karyamu disukai" → ExponentPushToken[AbCdEf…] · ok`), dan **menghapus token** yang dilaporkan `DeviceNotRegistered` (aplikasi sudah dihapus dari HP). Kalau Expo tidak bisa dihubungi, like atau komentar yang memicunya tetap berhasil; hanya push-nya yang gagal.
+- **Push otomatis**: setiap notifikasi in-app yang dibuat `notify()` juga dikirim sebagai push (`server/app.js:213`, isi dari `pushContentFor()` baris 279–298), begitu juga pesan langsung (baris 882–886):
+
+| Kejadian | Judul · isi | data |
+|---|---|---|
+| Karyamu disukai | "Karyamu disukai · Bagas menyukai postinganmu." | `{ screen: 'post', id: <post> }` |
+| Komentar / balasan / komentarmu disukai | "Komentar baru · Bagas mengomentari postinganmu: “…”" | `{ screen: 'comments', id: <post> }` |
+| Pengikut baru | "Pengikut baru · Rina mulai mengikutimu." | `{ screen: 'user', id: <pengikut> }` |
+| Pesan masuk | "Pesan dari Bagas · <isi pesan>" | `{ screen: 'chat', id: <pengirim> }` |
+
+- **Tombol uji** (`push.tsx:127–188`): pilih tujuan (**Notifikasi** / **Daftar Tugas** / **Lokasi Saya**), lalu tekan **Kirim dari server** → `POST /push/test { screen, delay }` (`server/app.js:1035`). Pilihan **10 detik lagi** membuat server langsung menjawab `202` dan mengirim notifikasinya 10 detik kemudian, sehingga ada waktu untuk keluar ke Home atau menutup aplikasi dulu.
+
+| Target slide | Di Creativo | File:baris |
+|---|---|---|
+| Pengiriman notifikasi dari server | `POST /push/test`, `deliverPush()`, push otomatis dari `notify()` | `server/app.js:1035, 237, 213` |
+| Penggunaan push token | `devicesOf(userId).map((d) => buildMessage(d.token, content))` | `server/app.js:242` |
+| Notification title & body | `buildMessage(to, { title, body, data })` | `server/lib/push.js:33` |
+| Penerimaan notifikasi | `addNotificationReceivedListener` + `setNotificationHandler` (banner saat foreground) | `PushProvider.tsx:168`, `notifications.service.ts:35` |
+| Pengujian pengiriman pesan | tombol **Kirim dari server** + tes `push.test.ts` | `push.tsx:163`, `push.test.ts:173` |
+
+### Task 03 — Handle Notification Response
+
+Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:94`), sehingga bekerja di halaman mana pun:
+
+1. **Notification tap listener**: `addNotificationResponseReceivedListener` (`PushProvider.tsx:175`) untuk notifikasi yang ditekan saat aplikasi terbuka atau di background, dan `getLastNotificationResponse()` (baris 180) untuk notifikasi yang ditekan saat aplikasi **ditutup** (aplikasi dibuka oleh notifikasi itu).
+2. **Membaca data payload**: `toPushData()` (`src/models/push.ts:32`) hanya mengambil `screen`, `id`, dan `type` yang bertipe benar.
+3. **Menentukan tujuan navigasi**: `routeForPush()` (`models/push.ts:47`). Hanya halaman yang dikenal yang boleh dibuka; data yang tidak dikenal atau tidak lengkap diarahkan ke daftar **Notifikasi**, sehingga notifikasi tidak bisa membawa pengguna ke tempat yang tidak semestinya.
+4. **Membuka halaman** (`PushProvider.tsx:193–197`): `router.push(tujuan)`, tetapi baru setelah pengguna login dan navigator siap. Kalau aplikasi dibuka dari keadaan tertutup, halaman tujuan dibuka setelah login otomatis selesai.
+5. **Menangani berdasarkan kondisi** (slide *Notification States*):
+
+| Kondisi | Yang terjadi di Creativo |
+|---|---|
+| **Foreground** | Banner tetap muncul (handler), tercatat "Diterima · Foreground" di Riwayat; ditekan → halaman tujuan |
+| **Background** | Sistem menampilkan notifikasi; ditekan → aplikasi kembali ke depan, tercatat "Ditekan · Background", lalu halaman tujuan terbuka |
+| **Terminated** | Sistem menampilkan notifikasi; ditekan → aplikasi dibuka dari awal, tercatat "Ditekan · Terminated", lalu halaman tujuan terbuka |
+
+Cara membedakan foreground dan background: listener `received` hanya berjalan saat aplikasi terbuka, jadi notifikasi yang ia terima dicatat sebagai "tampil saat terbuka" (`PushProvider.tsx:171`). Kalau yang ditekan adalah notifikasi itu, kondisinya foreground; kalau bukan, notifikasinya datang saat aplikasi di background.
+
+Riwayat di bagian **Task 03 · Riwayat notifikasi** (`push.tsx:190–228`) menampilkan setiap notifikasi yang diterima atau ditekan, kondisinya, halaman tujuannya, dan `data` mentahnya.
+
+| Target slide | Di Creativo | File:baris |
+|---|---|---|
+| Notification tap listener | `addNotificationResponseReceivedListener`, `getLastNotificationResponse()` | `PushProvider.tsx:175, 180` |
+| Membaca data payload | `toPushData(request.content.data)` | `PushProvider.tsx:157` |
+| Menentukan tujuan navigasi | `routeForPush(data)` | `PushProvider.tsx:158`, `models/push.ts:47` |
+| Membuka halaman | `router.push(pendingRoute)` | `PushProvider.tsx:196` |
+| Menangani berdasarkan kondisi | foreground / background / terminated | `PushProvider.tsx:170, 177, 182` |
+
+### Tes (`src/__tests__/push.test.ts`)
+
+Server dijalankan di dalam tes, dan Expo Push Service diganti tiruan yang mencatat setiap pesan (`server/testing.js`). Jadi tes tidak pernah mengirim apa pun ke internet. `expo-notifications` juga diganti tiruan.
+
+- **Task 01** (baris 90): handler foreground, arti jawaban izin, token dengan `projectId`, tanpa `projectId` / token gagal → alasan jelas, `POST /devices` tersimpan untuk akun yang login, token tidak valid dan request tanpa login ditolak, satu HP satu baris (pindah akun), `DELETE /devices` dan logout menghentikan notifikasi.
+- **Task 02** (baris 173): isi payload dan batas 4096 byte, pengirim Expo maksimal 100 pesan per request, tombol uji, 409 tanpa perangkat dan 502 saat Expo tidak terjangkau, `delay` (202 lalu dikirim belakangan), push otomatis untuk like/komentar/pesan/follow, token `DeviceNotRegistered` dihapus, push gagal tidak menggagalkan like.
+- **Task 03** (baris 294): data → halaman tujuan, data aneh → aman ke Notifikasi, alur lengkap server → payload → ditekan → halaman komentar, notifikasi uji lokal membawa data yang sama.
+
+Hasil `npm test` (5 Des 2026):
+
+```
+PASS src/__tests__/api.test.ts          (Week 4)
+PASS src/__tests__/reliable.test.ts     (Week 6)
+PASS src/__tests__/sensor.test.ts       (Week 7)
+PASS src/__tests__/location.test.ts     (Week 10)
+PASS src/__tests__/push.test.ts         (Week 11)
+PASS src/__tests__/token.test.ts        (Week 5)
+PASS src/__tests__/security.test.ts     (Week 3)
+PASS src/__tests__/async.test.ts        (Week 9)
+Test Suites: 8 passed, 8 total
+Tests:       152 passed, 152 total
+```
+
+### File
+
+| Status | File |
+|---|---|
+| Ditambah | `src/app/push.tsx` (halaman Notifikasi Push), `src/controllers/PushProvider.tsx`, `src/services/notifications.service.ts`, `src/models/push.ts`, `server/lib/push.js` (payload + pengirim ke Expo Push Service), `src/__tests__/push.test.ts` |
+| Diubah | `server/app.js` (koleksi `devices`, `POST/GET/DELETE /devices`, `POST /push/test`, push otomatis dari `notify()` dan pesan, logout menghapus perangkat sesi itu), `server/lib/store.js` (koleksi `devices`), `server/testing.js` (Expo Push Service tiruan untuk tes), `package.json` + `package-lock.json` (`expo-notifications` ~58.1.11, dipasang dengan `npx expo install`), `app.json` (plugin `expo-notifications`, dan `extra.eas.projectId` + `owner` dari `eas init`), `src/app/_layout.tsx` (`PushProvider`, layar `push`), `src/app/settings.tsx` (bagian Notifikasi push), `src/app/(tabs)/profile.tsx` (menu Notifikasi Push), `README.md` |
+
+### Checklist Sprint 09
+
+**Task 01:** ✅ Integrasi Expo Notifications · ✅ Permission handling · ✅ Device registration · ✅ Push token retrieval · ✅ Token registration ke backend
+
+**Task 02:** ✅ Pengiriman notifikasi dari server · ✅ Penggunaan push token · ✅ Notification title & body · ✅ Penerimaan notifikasi · ✅ Pengujian pengiriman pesan
+
+**Task 03:** ✅ Notification tap listener · ✅ Membaca data payload · ✅ Menentukan tujuan navigasi · ✅ Membuka halaman · ✅ Menangani berdasarkan kondisi (foreground/background/terminated)
+
+⬜ Commit · ⬜ Push
+
+### Cara mendemokan
+
+**Persiapan**
+
+1. Sekali saja per proyek: `npx eas-cli@latest login`, lalu `npx eas-cli@latest init` (menulis `extra.eas.projectId` ke `app.json`).
+2. `npm install`, lalu `npm run server` (terminal 1) dan `npx expo start` (terminal 2). Laptop harus terhubung ke **internet**, karena server mengirim ke `exp.host`.
+3. Buka di **iPhone** lewat Expo Go. Kalau dulu pernah menolak notifikasi Expo Go, izinkan dulu di Pengaturan → Expo Go → Notifikasi.
+4. Siapkan HP kedua, atau Expo Go di browser/laptop dengan akun lain, untuk memicu push otomatis (like/komentar/pesan). Bisa juga cukup memakai tombol uji.
+
+**Urutan demo** (mengikuti slide *Demo — Show Your Push Notification Integration*):
+
+| No | Langkah | Yang ditunjukkan |
+|---|---|---|
+| 1 | Masuk dengan `rina@creativo.id` / `Creativo123` → **Profil → ☰ → Notifikasi Push** | **1. Jalankan aplikasi**: langkah 1–4 masih kosong |
+| 2 | Tekan **Aktifkan notifikasi** → **Izinkan** | **2. Minta permission**: dialog sistem iOS |
+| 3 | Lihat langkah 2–4 berubah ✓ | **3. Registrasi perangkat** dan **4. Dapatkan push token** (`ExponentPushToken[…]`); terminal Metro: `[push] Expo Push Token didapat…`; terminal server: `[push] Perangkat terdaftar: rina@creativo.id · ios · …` |
+| 4 | Pilih **Daftar Tugas**, **Kirim sekarang** → **Kirim dari server** | **5. Kirim notifikasi**: terminal server `[push] "Pengingat Tugas" → … · ok`. **6. Terima notifikasi**: banner muncul walaupun aplikasi terbuka (foreground) |
+| 5 | Tekan banner notifikasinya | **7. Tekan & buka halaman**: Daftar Tugas terbuka. Riwayat: "Ditekan · Foreground → buka Daftar Tugas" |
+| 6 | Pilih **Lokasi Saya** + **10 detik lagi** → **Kirim dari server**, lalu langsung ke layar Home | Notifikasi muncul di layar kunci/Home (**background**) → ditekan → Lokasi Saya terbuka |
+| 7 | Pilih **Notifikasi** + **10 detik lagi** → **Kirim dari server**, lalu tutup Expo Go dari app switcher | Notifikasi tetap datang walaupun aplikasi **ditutup** (terminated) → ditekan → Creativo terbuka langsung ke daftar Notifikasi. Di Expo Go, tampilan "Opening project…" bisa muncul beberapa detik karena Expo Go memuat ulang project dari laptop |
+| 8 | Dari HP/akun lain (`bagas@creativo.id`), sukai atau komentari karya Rina, atau kirim pesan ke Rina | Push otomatis "Karyamu disukai · Bagas menyukai postinganmu." → ditekan → detail karya |
+| 9 | Tunjukkan kode | `getExpoPushTokenAsync` (`notifications.service.ts:103`), `POST /devices` (`server/app.js:998`), `deliverPush` (`server/app.js:237`), listener + `routeForPush` (`PushProvider.tsx:167–189`, `models/push.ts:47`) |
+
+**Jawaban pertanyaan demo**
+
+1. **Mengapa aplikasi membutuhkan komunikasi notifikasi dari server?** Supaya informasi penting (aktivitas baru, pesan, pengumuman) sampai ke pengguna secara real-time tanpa pengguna harus membuka aplikasi atau menarik ulang data. Ini juga menjaga keterlibatan pengguna: pengguna kembali ke aplikasi tepat saat ada yang perlu dilihat.
+2. **Apa beda push notification dan in-app notification?** Push dikirim dari server lewat sistem operasi dan muncul walaupun aplikasi tidak aktif. In-app notification hanya terlihat di dalam aplikasi saat aplikasi dibuka, seperti daftar Notifikasi Creativo.
+3. **Apa peran Notification Provider?** Perantara antara server aplikasi dan perangkat. Server Creativo hanya mengirim ke Expo Push Service, lalu Expo yang meneruskan ke Apple (APNs) atau Google (FCM), dan sistem operasi menampilkannya di HP.
+4. **Apa itu push token dan kenapa disimpan di server?** Identitas unik perangkat untuk layanan notifikasi. Token disimpan di server bersama akun pengguna, sehingga server tahu ke HP mana notifikasi untuk akun itu harus dikirim. Saat logout, tokennya dilepas dari akun.
+5. **Apa isi notification payload?** `title` (judul), `body` (isi pesan utama), dan `data` (data terstruktur JSON untuk aplikasi), misalnya `{ "screen": "post", "id": "…" }`. Title dan body ditampilkan sistem; data dibaca aplikasi saat notifikasi ditekan.
+6. **Apa yang terjadi kalau izin notifikasi ditolak?** Sistem tidak menampilkan notifikasi dari aplikasi itu. Halaman Notifikasi Push menunjukkan langkah 1 ✗ dan menyediakan tombol **Buka Pengaturan**. Pengguna tetap memegang kendali untuk mengizinkan, menolak, atau mengatur notifikasi.
+7. **Bagaimana notifikasi ditangani di foreground, background, dan terminated?** Foreground: handler tetap menampilkan banner dan listener `received` mencatatnya. Background: sistem yang menampilkan, lalu tap memicu listener `response`. Terminated: sistem yang menampilkan, tap membuka aplikasi, dan tap itu dibaca lewat `getLastNotificationResponse()`. Ketiganya diarahkan ke halaman yang sama berdasarkan `data`.
+8. **Bagaimana notifikasi mengarahkan pengguna ke halaman tertentu (deep linking)?** Server menaruh `screen` dan `id` di `data`. Saat ditekan, `routeForPush()` menerjemahkannya menjadi route Expo Router (misalnya `/post/[id]`), lalu `router.push()` membukanya.
+
+---
+
 ## Ringkasan: modul → fitur Creativo
 
 | Week | Materi | Di Creativo | Tes |
@@ -1073,6 +1255,7 @@ Tests:       130 passed, 130 total
 | 7 | Device sensor, Sensor API, permission, accelerometer | Sensor Perangkat (X/Y/Z, grafik, deteksi goyangan + getar), Goyang & Temukan di Beranda | `sensor.test.ts` |
 | 9 | Multi-threading, event loop, async/await, Promise.all/allSettled | Daftar Tugas (GET/POST/PATCH/DELETE `/todos`, loading, error, refresh), demo serial vs paralel dan JS vs UI thread | `async.test.ts` |
 | 10 | GPS & location provider, location permission, Maps SDK, reverse geocoding, geofencing, battery optimization | Lokasi Saya (latitude/longitude/akurasi, peta + marker, alamat, geofence Kampus UMM dengan banner + getar, mode hemat baterai) | `location.test.ts` |
+| 11 | Push notification, notification provider (Expo), push token, payload, permission, notification states, deep linking | Notifikasi Push (izin → token → `POST /devices`, kirim uji dari server), push otomatis untuk like/komentar/follow/pesan, notifikasi ditekan membuka halaman tujuan | `push.test.ts` |
 
 ---
 

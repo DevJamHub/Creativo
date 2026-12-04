@@ -12,6 +12,7 @@ import { BiometricProvider } from '@/controllers/BiometricProvider';
 import { MessagesProvider } from '@/controllers/MessagesProvider';
 import { PostsProvider } from '@/controllers/PostsProvider';
 import { PreferencesProvider } from '@/controllers/PreferencesProvider';
+import { PushProvider } from '@/controllers/PushProvider';
 import { SocialProvider } from '@/controllers/SocialProvider';
 import { colors } from '@/theme';
 import { OfflineBanner } from '@/views/ui/OfflineBanner';
@@ -74,6 +75,7 @@ function RootStack() {
         <Stack.Screen name="api-lab" />
         <Stack.Screen name="sensors" />
         <Stack.Screen name="location" />
+        <Stack.Screen name="push" />
         <Stack.Screen name="todos" />
       </Stack.Protected>
     </Stack>
@@ -88,11 +90,14 @@ export default function RootLayout() {
           <PostsProvider>
             <SocialProvider>
               <MessagesProvider>
-                <ThemeProvider value={navTheme}>
-                  <StatusBar style="dark" />
-                  <RootStack />
-                  <OfflineBanner />
-                </ThemeProvider>
+                {/* Week 11: push notifications, handled on every screen */}
+                <PushProvider>
+                  <ThemeProvider value={navTheme}>
+                    <StatusBar style="dark" />
+                    <RootStack />
+                    <OfflineBanner />
+                  </ThemeProvider>
+                </PushProvider>
               </MessagesProvider>
             </SocialProvider>
           </PostsProvider>

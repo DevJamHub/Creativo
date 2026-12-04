@@ -10,10 +10,10 @@ Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan synta
 
 Weekly Task dikerjakan **satu week dalam satu waktu**, dan setiap week **di-commit secara manual** sebelum week berikutnya dimulai.
 
-**Status:** Week 1–7, Week 9, dan Week 10 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md). Urutan berikutnya:
+**Status:** Week 1–7 dan Week 9–11 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md). Urutan berikutnya:
 
 ```
-Week 11 → commit + push → Week 12 → commit + push
+Week 12 → commit + push
 ```
 
 1. **Satu week saja.** Jangan mulai week berikutnya sebelum week yang sedang dikerjakan selesai, di-commit, dan di-push ke GitHub. Jangan gabungkan dua week dalam satu commit.
@@ -49,10 +49,11 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalan
 - **Profil** (gaya LinkedIn), **profil orang lain**, **Koneksi** (saling mengikuti), **Teman** (pesan langsung), **Notifikasi**.
 - **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
-- **Pengaturan**: ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, Lokasi Saya, status server API.
+- **Pengaturan**: ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, Lokasi Saya, Notifikasi Push, status server API.
 - **Daftar Tugas** (Profil → Daftar Tugas): to-do list milik sendiri di Creativo API, yaitu tambah (POST), centang selesai (PATCH), hapus, muat ulang, dan "Tandai semua selesai" (request paralel dengan `Promise.allSettled`).
 - **Sensor Perangkat**: accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar. Di Beranda, goyangkan HP untuk membuka profil profesional acak.
 - **Lokasi Saya** (Profil → ☰ → Lokasi Saya, atau Pengaturan): GPS lewat `expo-location` (latitude, longitude, akurasi), peta dengan marker lewat `react-native-maps`, alamat dari reverse geocoding, dan geofencing area Kampus UMM (notifikasi + getar saat masuk/keluar area), dengan mode pelacakan hemat baterai.
+- **Notifikasi Push** (Profil → ☰ → Notifikasi Push, atau Pengaturan): izin notifikasi, Expo Push Token yang disimpan di server, notifikasi uji dari server, dan push otomatis saat karyamu disukai/dikomentari, ada pengikut baru, atau pesan masuk. Menekan notifikasi membuka halaman yang dimaksud (deep linking). Butuh `npx eas-cli@latest init` sekali (lihat "Notifikasi push" di bawah).
 - **Uji Kondisi API**: kirim request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu lihat tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah demo Week 9: request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
 
 ## Menjalankan
@@ -78,7 +79,7 @@ Aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port
 | `npm run server` | Menjalankan Creativo Mock API. Data disimpan di `server/data/` |
 | `npm run server:reset` | Mengembalikan data ke kondisi awal (10 akun dummy, akun hasil daftar dihapus) |
 | `npm run seed` | Membuat ulang file seed di `server/seed/` |
-| `npm test` | Tes Week 3–10 (berjalan tanpa server dan tanpa internet) |
+| `npm test` | Tes Week 3–11 (berjalan tanpa server dan tanpa internet) |
 | `npx tsc --noEmit` · `npx expo lint` | Cek tipe dan lint sebelum commit |
 | `npx expo install --check` · `npx expo-doctor` | Cek versi paket cocok dengan SDK 58. Tambah paket selalu dengan `npx expo install <paket>`, bukan `npm install <paket>` |
 
@@ -128,6 +129,23 @@ Keluar ──POST /auth/logout (token dicabut)──▶ SecureStore.deleteItemAs
 
 Buka `server/data/users.json` setelah mendaftar: akun baru langsung muncul di sana.
 
+## Notifikasi push (Week 11)
+
+Push notification dikirim server → **Expo Push Service** → Apple/Google → HP. Supaya HP mendapat **Expo Push Token**, aplikasi harus terhubung ke sebuah project Expo (EAS). Ini cukup dilakukan **sekali** oleh satu anggota tim, lalu hasilnya ikut di-commit di `app.json`:
+
+```bash
+npx eas-cli@latest login     # login akun Expo (gratis, daftar di expo.dev)
+npx eas-cli@latest init      # membuat project dan menulis extra.eas.projectId + owner ke app.json
+```
+
+| Perangkat | Push dari server | Catatan |
+|---|---|---|
+| iPhone + Expo Go | ✓ | Cara demo utama |
+| Android + Expo Go | ✗ | Dihapus dari Expo Go sejak SDK 53. Halaman Notifikasi Push menyediakan **notifikasi uji lokal** (tampilan dan aksi saat ditekan tetap bisa dicoba). Push dari server butuh development build (`npx eas-cli@latest build --profile development`) |
+| Emulator / simulator, web | ✗ | Tidak ada layanan push |
+
+Laptop yang menjalankan `npm run server` harus terhubung ke internet, karena server mengirim ke `https://exp.host`. Log pengiriman muncul di terminal server sebagai `[push] … · ok`.
+
 ## API (server/app.js)
 
 | Endpoint | Token | Fungsi |
@@ -146,6 +164,7 @@ Buka `server/data/users.json` setelah mendaftar: akun baru langsung muncul di sa
 | `GET /notifications` · `GET /notifications/status` · `POST /notifications/read-all` | ✓ | Notifikasi |
 | `GET /conversations` · `GET/POST /messages/:id` · `POST /messages/:id/read` · `GET /inbox/updates` | ✓ | Pesan langsung |
 | `GET /todos?_limit=` · `POST /todos` · `PATCH/DELETE /todos/:id` | ✓ | Daftar tugas milik sendiri (Week 9) |
+| `GET/POST /devices` · `DELETE /devices/:token` · `POST /push/test` | ✓ | Push token perangkat dan notifikasi uji lewat Expo Push Service (Week 11) |
 | `GET /demo/status/:code` · `GET /demo/empty` · `GET /demo/slow?ms=` | – | Simulasi 404/500/503, data kosong, timeout (Week 6) |
 
 Coba dari terminal:

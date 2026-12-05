@@ -174,7 +174,11 @@ export function useAuth() {
       run('profile', async (): Promise<AuthResult> => {
         if (!userId) return { error: 'Sesi kamu telah berakhir. Silakan masuk kembali.' };
         const result = await update();
-        if (result.profile) setLoadedProfile({ userId, profile: result.profile });
+        if (result.profile) {
+          // Week 12 · global state: one profile object; every screen that reads it re-renders with the new value
+          setLoadedProfile({ userId, profile: result.profile });
+          if (__DEV__) console.log(`[state] Profil diperbarui → "${result.profile.full_name}" (Beranda, Profil, Pengaturan membaca nilai yang sama)`);
+        }
         return { error: result.error };
       }),
     [run, userId],

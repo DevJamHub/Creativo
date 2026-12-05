@@ -1,9 +1,11 @@
 // Social state for the signed-in user: who you follow, who follows you, your koneksi
 // (people you follow each other with), and your notifications.
 // Following is optimistic; new notifications are picked up by asking the API every few seconds.
+// Week 12 · App Lifecycle: that asking pauses in the background and reloads everything on return.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { useAppLifecycle } from '@/controllers/AppLifecycleProvider';
 import { useAuthContext } from '@/controllers/AuthProvider';
 import type { AppNotification } from '@/models/notification';
 import { connectionsOf, relationTo, type Relation } from '@/models/relation';
@@ -11,6 +13,7 @@ import * as social from '@/services/social.service';
 
 function useSocialStore() {
   const { user } = useAuthContext();
+  const { foreground } = useAppLifecycle();
   const userId = user?.id;
 
   const [following, setFollowing] = useState<string[]>([]);
@@ -24,9 +27,9 @@ function useSocialStore() {
 
   const loadNotifications = useCallback(async () => (await social.fetchNotifications()).data, []);
 
-  // Load on sign-in, and keep notifications live while signed in
+  // Load on sign-in and on every return to the foreground; keep notifications live while in front
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !foreground) return;
     let active = true;
     const apply = (list: AppNotification[] | null) => {
       if (active && list) setNotifications(list);
@@ -42,7 +45,7 @@ function useSocialStore() {
       active = false;
       unsubscribe();
     };
-  }, [userId, loadConnections, loadNotifications]);
+  }, [userId, foreground, loadConnections, loadNotifications]);
 
   const refresh = useCallback(async () => {
     if (!userId) return;

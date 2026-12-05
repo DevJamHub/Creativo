@@ -285,6 +285,14 @@ export default function ProfileScreen() {
             }}
           />
           <MenuRow
+            icon="git-network-outline"
+            label="State & Lifecycle"
+            onPress={() => {
+              setMenuOpen(false);
+              router.push('/app-state');
+            }}
+          />
+          <MenuRow
             icon="shield-checkmark-outline"
             label="Keamanan & Sesi"
             onPress={() => {

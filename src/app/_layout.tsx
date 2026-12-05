@@ -7,6 +7,7 @@ import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { AppLifecycleProvider } from '@/controllers/AppLifecycleProvider';
 import { AuthProvider, useAuthContext } from '@/controllers/AuthProvider';
 import { BiometricProvider } from '@/controllers/BiometricProvider';
 import { MessagesProvider } from '@/controllers/MessagesProvider';
@@ -76,6 +77,7 @@ function RootStack() {
         <Stack.Screen name="sensors" />
         <Stack.Screen name="location" />
         <Stack.Screen name="push" />
+        <Stack.Screen name="app-state" />
         <Stack.Screen name="todos" />
       </Stack.Protected>
     </Stack>
@@ -85,24 +87,27 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <PreferencesProvider>
-      <AuthProvider>
-        <BiometricProvider>
-          <PostsProvider>
-            <SocialProvider>
-              <MessagesProvider>
-                {/* Week 11: push notifications, handled on every screen */}
-                <PushProvider>
-                  <ThemeProvider value={navTheme}>
-                    <StatusBar style="dark" />
-                    <RootStack />
-                    <OfflineBanner />
-                  </ThemeProvider>
-                </PushProvider>
-              </MessagesProvider>
-            </SocialProvider>
-          </PostsProvider>
-        </BiometricProvider>
-      </AuthProvider>
+      {/* Week 12: one AppState listener for the whole app */}
+      <AppLifecycleProvider>
+        <AuthProvider>
+          <BiometricProvider>
+            <PostsProvider>
+              <SocialProvider>
+                <MessagesProvider>
+                  {/* Week 11: push notifications, handled on every screen */}
+                  <PushProvider>
+                    <ThemeProvider value={navTheme}>
+                      <StatusBar style="dark" />
+                      <RootStack />
+                      <OfflineBanner />
+                    </ThemeProvider>
+                  </PushProvider>
+                </MessagesProvider>
+              </SocialProvider>
+            </PostsProvider>
+          </BiometricProvider>
+        </AuthProvider>
+      </AppLifecycleProvider>
     </PreferencesProvider>
   );
 }

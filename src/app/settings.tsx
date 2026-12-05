@@ -3,17 +3,22 @@
 // where the login token lives in SECURE storage (Week 3 · normal data vs sensitive data).
 // Sensor perangkat (Week 7): shake-to-discover on Beranda, and the answer given on Sensor Perangkat.
 // Lokasi (Week 10): the way into Lokasi Saya. Notifikasi push (Week 11): the way into Notifikasi Push.
+// Akun (Week 12 · Task 01 Global State): the profile from AuthProvider, the same source Beranda and Profil
+// read, so a name changed in Edit Profil shows here at once. Also the way into State & Lifecycle.
 
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { StyleSheet, Switch, View } from 'react-native';
 
+import { useAuthContext } from '@/controllers/AuthProvider';
 import { usePreferences, type MotionAccess, type TextSize } from '@/controllers/PreferencesProvider';
+import { getProfession } from '@/models/profession';
 import { useRequest } from '@/controllers/useRequest';
 import { api, API_URL } from '@/services/api';
 import { colors, radius, spacing } from '@/theme';
 import { InfoRow } from '@/views/profile/ProfileTabs';
 import { AppText } from '@/views/ui/AppText';
+import { Avatar } from '@/views/ui/Avatar';
 import { Button } from '@/views/ui/Button';
 import { DataStatus } from '@/views/ui/DataStatus';
 import { IconButton } from '@/views/ui/IconButton';
@@ -26,6 +31,8 @@ const accessLabels: Record<MotionAccess, string> = { ask: 'Belum ditanya', allow
 
 export default function SettingsScreen() {
   const { textSize, setTextSize, motionAccess, setMotionAccess, shakeToDiscover, setShakeToDiscover } = usePreferences();
+  const { profile, user } = useAuthContext();
+  const name = profile?.full_name || user?.email?.split('@')[0] || 'Akun';
   // GET / on the API: is the server reachable from this phone?
   const server = useRequest((signal) => api<{ status: string }>('/', { auth: false, signal, timeoutMs: 5_000 }), {
     isEmpty: () => false,
@@ -41,6 +48,30 @@ export default function SettingsScreen() {
           </AppText>
         </View>
       }>
+      <View style={styles.section}>
+        <AppText variant="overline" color={colors.textMuted}>
+          Akun
+        </AppText>
+        <View style={styles.card}>
+          <View style={styles.accountRow} accessible accessibilityLabel={`Akun: ${name}, ${profile?.headline || getProfession(profile?.profession).label}`}>
+            <Avatar uri={profile?.avatar_url} name={name} size={48} />
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong" color={colors.ink}>
+                {name}
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted} numberOfLines={2}>
+                {profile?.headline || getProfession(profile?.profession).label}
+                {profile?.username ? ` · @${profile.username}` : ''}
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.buttonRow}>
+            <Button label="Ubah profil" icon="create-outline" size="sm" variant="secondary" onPress={() => router.push('/edit-profile')} />
+            <Button label="State & Lifecycle" icon="git-network-outline" size="sm" variant="secondary" onPress={() => router.push('/app-state')} />
+          </View>
+        </View>
+      </View>
+
       <View style={styles.section}>
         <AppText variant="overline" color={colors.textMuted}>
           Tampilan
@@ -184,4 +215,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  accountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });

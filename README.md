@@ -10,11 +10,7 @@ Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan synta
 
 Weekly Task dikerjakan **satu week dalam satu waktu**, dan setiap week **di-commit secara manual** sebelum week berikutnya dimulai.
 
-**Status:** Week 1–7 dan Week 9–11 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md). Urutan berikutnya:
-
-```
-Week 12 → commit + push
-```
+**Status:** Week 1–7 dan Week 9–12 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md).
 
 1. **Satu week saja.** Jangan mulai week berikutnya sebelum week yang sedang dikerjakan selesai, di-commit, dan di-push ke GitHub. Jangan gabungkan dua week dalam satu commit.
 2. **Commit wajib manual.** Commit dan push dilakukan sendiri oleh anggota tim, lewat terminal atau Source Control di VS Code, setelah memeriksa perubahannya (`git status`, `git diff`). AI (Claude Code, Codex, Copilot, Cursor, dll.) boleh membantu menulis kode dan menyarankan pesan commit, tetapi **tidak boleh** menjalankan `git commit` atau `git push`.
@@ -49,11 +45,12 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalan
 - **Profil** (gaya LinkedIn), **profil orang lain**, **Koneksi** (saling mengikuti), **Teman** (pesan langsung), **Notifikasi**.
 - **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
-- **Pengaturan**: ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, Lokasi Saya, Notifikasi Push, status server API.
+- **Pengaturan**: kartu Akun (profil yang sama dengan Beranda dan Profil), ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, Lokasi Saya, Notifikasi Push, State & Lifecycle, status server API.
 - **Daftar Tugas** (Profil → Daftar Tugas): to-do list milik sendiri di Creativo API, yaitu tambah (POST), centang selesai (PATCH), hapus, muat ulang, dan "Tandai semua selesai" (request paralel dengan `Promise.allSettled`).
 - **Sensor Perangkat**: accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar. Di Beranda, goyangkan HP untuk membuka profil profesional acak.
 - **Lokasi Saya** (Profil → ☰ → Lokasi Saya, atau Pengaturan): GPS lewat `expo-location` (latitude, longitude, akurasi), peta dengan marker lewat `react-native-maps`, alamat dari reverse geocoding, dan geofencing area Kampus UMM (notifikasi + getar saat masuk/keluar area), dengan mode pelacakan hemat baterai.
 - **Notifikasi Push** (Profil → ☰ → Notifikasi Push, atau Pengaturan): izin notifikasi, Expo Push Token yang disimpan di server, notifikasi uji dari server, dan push otomatis saat karyamu disukai/dikomentari, ada pengikut baru, atau pesan masuk. Menekan notifikasi membuka halaman yang dimaksud (deep linking). Butuh `npx eas-cli@latest init` sekali (lihat "Notifikasi push" di bawah).
+- **State & Lifecycle** (Pengaturan → Akun): bukti Week 12, yaitu profil dari satu sumber (Context API), preferensi yang dipulihkan dari AsyncStorage saat aplikasi dibuka (hydration), dan riwayat AppState. Pengecekan pesan dan notifikasi dijeda saat aplikasi di background dan dimuat ulang saat kembali.
 - **Uji Kondisi API**: kirim request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu lihat tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah demo Week 9: request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
 
 ## Menjalankan
@@ -79,7 +76,7 @@ Aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port
 | `npm run server` | Menjalankan Creativo Mock API. Data disimpan di `server/data/` |
 | `npm run server:reset` | Mengembalikan data ke kondisi awal (10 akun dummy, akun hasil daftar dihapus) |
 | `npm run seed` | Membuat ulang file seed di `server/seed/` |
-| `npm test` | Tes Week 3–11 (berjalan tanpa server dan tanpa internet) |
+| `npm test` | Tes Week 3–12 (berjalan tanpa server dan tanpa internet) |
 | `npx tsc --noEmit` · `npx expo lint` | Cek tipe dan lint sebelum commit |
 | `npx expo install --check` · `npx expo-doctor` | Cek versi paket cocok dengan SDK 58. Tambah paket selalu dengan `npx expo install <paket>`, bukan `npm install <paket>` |
 

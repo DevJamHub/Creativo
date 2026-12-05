@@ -20,7 +20,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 152 tes Week 3–11, tanpa server dan tanpa internet
+npm test              # 161 tes Week 3–12, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -1242,6 +1242,146 @@ Tests:       152 passed, 152 total
 
 ---
 
+## Week 12 — State Management & App Lifecycle (Sprint 10)
+
+> Slide: `Weekly Task/week12.html` (deck interaktif, buka di browser). Contoh di slide memakai aplikasi akademik; di Creativo buktinya dikumpulkan di halaman **State & Lifecycle**.
+
+### Penjelasan: bagaimana prosesnya
+
+**Pertanyaan utama slide: pengguna mengubah profil di satu halaman, apa yang harus terjadi di halaman lain?** Kalau setiap halaman menyimpan salinan datanya sendiri, Beranda bisa masih menampilkan nama lama sementara Profil sudah menampilkan nama baru. Tujuan Sprint 10: aplikasi tetap **konsisten** saat pengguna berpindah halaman, menutup aplikasi, lalu membukanya lagi.
+
+```
+User action → State change → UI render → Consistent UI
+(ubah nama)   (satu sumber)   (semua layar membaca nilai terbaru)
+```
+
+**State** adalah data yang sedang diingat aplikasi pada saat tertentu, dan **cakupannya** menentukan di mana state itu dikelola:
+
+| Cakupan | Artinya | Contoh di Creativo | Dikelola dengan |
+|---|---|---|---|
+| **Local** | Hanya satu komponen | Kolom pencarian di Beranda, modal konfirmasi hapus | `useState` di komponen itu |
+| **Global** | Dibaca beberapa halaman | Profil pengguna (Beranda, Profil, Pengaturan), preferensi tampilan, status aplikasi | **Context API** (`AuthProvider`, `PreferencesProvider`, `AppLifecycleProvider`) |
+| **Server** | Berasal dari backend | Karya, notifikasi, pesan, daftar tugas | Request API dengan status loading / success / error (Week 4–6, 9) |
+
+Slide memberi tiga pilihan tools: `useState` → **Context API** → Zustand. Creativo memakai **Context API**, karena state global-nya tidak rumit, Context API sudah dipakai sejak awal, dan tidak perlu paket tambahan. Sesuai pesan slide: pilih yang paling sederhana yang tetap mudah dirawat.
+
+**Persistence.** State biasa hanya hidup selama aplikasi berjalan. Data yang perlu bertahan (preferensi, sesi login) disimpan ke **AsyncStorage** (atau SecureStore untuk token), lalu saat aplikasi dibuka lagi dibaca kembali (**hydration**) dan dimasukkan lagi ke state (**rehydration**).
+
+**App lifecycle.** Sistem operasi mengubah kondisi aplikasi: *launch* → **active** (di depan layar) ⇄ **inactive** (interupsi sebentar, misalnya app switcher) ⇄ **background** (aplikasi lain di depan) → *terminated* (proses dihentikan). Background tidak sama dengan terminated: di background aplikasi masih hidup dan state-nya masih ada. React Native melaporkan perubahan ini lewat `AppState`, dan polanya: **subscribe → receive → respond → cleanup**.
+
+### Task 01 — Implement Global State
+
+Profil pengguna hanya ada di **satu tempat**: `AuthProvider` (Context API, `src/controllers/AuthProvider.tsx:10–12`), yang mengambilnya dari `GET /auth/me`. Halaman-halaman tidak menyimpan salinan sendiri, tetapi membaca dari context yang sama:
+
+| Halaman | Yang ditampilkan | File:baris |
+|---|---|---|
+| **Beranda** | "Halo, Rina" + avatar | `src/app/(tabs)/home.tsx:77, 136` |
+| **Profil** | nama, headline, avatar | `src/app/(tabs)/profile.tsx:59` |
+| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:51–73` |
+| **State & Lifecycle** (baru) | sumber state + daftar halaman yang membacanya | `src/app/app-state.tsx:114–148` |
+
+Saat nama diubah di **Edit Profil**, `updateProfile()` mengirim `PATCH /auth/me`, lalu `setLoadedProfile()` (`src/controllers/useAuth.ts:179`) mengganti objek profil di context. Semua komponen yang memakai `useAuthContext()` otomatis render ulang dengan nilai baru, tanpa memuat ulang halaman. Terminal Metro mencetak `[state] Profil diperbarui → "Nana Kartika" (Beranda, Profil, Pengaturan membaca nilai yang sama)`. Beranda hanya menampilkan nama depan ("Halo, Nana"), sedangkan Profil dan Pengaturan menampilkan nama lengkap.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:92` |
+| Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:34` |
+| `const [isOpen, setIsOpen] = useState(false)` (local) | state lokal tetap `useState`, misalnya `const [query, setQuery] = useState('')` di Beranda | `home.tsx:75` |
+
+### Task 02 — Implement Persistence
+
+Data yang bertahan setelah aplikasi ditutup:
+
+| Data | Disimpan di | Kapan disimpan |
+|---|---|---|
+| Ukuran teks, Goyang & Temukan, akses sensor | AsyncStorage (`creativo.textSize`, …) | Langsung saat diubah (`PreferencesProvider.tsx:113`) |
+| Tab feed terakhir | AsyncStorage (`creativo.feedView`) | Saat tab Feed diganti |
+| Sesi login (JWT) | SecureStore (terenkripsi) | Saat login (Week 3, 5) |
+
+**Hydration** dilakukan `hydratePreferences()` (`src/controllers/PreferencesProvider.tsx:65`) saat aplikasi dibuka: ketiga preferensi dibaca bersamaan (`localStore.get`, baris 68–70), nilai yang tidak pernah disimpan memakai nilai bawaan, dan dicatat mana yang benar-benar berasal dari penyimpanan. Hasilnya dimasukkan ke state di baris 101 (**rehydration**). Terminal mencetak `[state] Hydration (4 ms): ukuran teks=large, …`. Isi penyimpanan yang rusak tidak membuat aplikasi crash; nilainya kembali ke bawaan.
+
+Halaman **State & Lifecycle** (`app-state.tsx:150–183`) menampilkan waktu hydration, setiap nilai beserta asalnya ("dipulihkan dari penyimpanan saat aplikasi dibuka", "baru disimpan ke penyimpanan" kalau diubah setelah dibuka, atau "nilai bawaan"), dan pilihan **Teks normal / Teks besar** untuk langsung dicoba. Data sementara, seperti isi kolom pencarian, sengaja **tidak** disimpan, sesuai pesan slide: simpan hanya data yang memang perlu bertahan.
+
+### Task 03 — Handle App Lifecycle
+
+Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:91`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
+
+1. **Subscribe** (`AppLifecycleProvider.tsx:32`) → `subscribeAppState()` (`src/services/lifecycle.service.ts:15–17`) memanggil `AppState.addEventListener('change', …)`.
+2. **Receive**: status berikutnya diproses `nextLifecycle()` (`src/models/lifecycle.ts:43`). Laporan status yang sama diabaikan; dicatat berapa kali aplikasi kembali ke depan dan berapa lama aplikasi berada di belakang.
+3. **Respond** (`AppLifecycleProvider.tsx:37–39`): state baru dibagikan ke seluruh aplikasi (`foreground` = `isForeground()`, `lifecycle.ts:63`), dan terminal mencetak `[lifecycle] active → background`, lalu `[lifecycle] background → active (kembali setelah 12 detik)`.
+   - **Polling pesan** (`MessagesProvider.tsx:22, 34`) dan **polling notifikasi** (`SocialProvider.tsx:32, 48`) **berhenti di background**, karena tidak ada yang melihat layar, sehingga data dan baterai tidak terbuang. Saat kembali **active**, keduanya langsung memuat ulang data terbaru, lalu polling berjalan lagi.
+   - Halaman yang sudah punya respons sendiri tetap memakainya: Sensor Perangkat menghentikan sensor (Week 7), Lokasi Saya memeriksa ulang izin (Week 10), dan Notifikasi Push memeriksa ulang izin notifikasi (Week 11).
+4. **Cleanup** (`AppLifecycleProvider.tsx:42`): `return stop` → `subscription.remove()` (`lifecycle.service.ts:17`).
+
+State penting **tidak hilang** saat aplikasi ke background lalu kembali: profil, preferensi, isi halaman, dan posisi navigasi tetap sama, karena semuanya ada di state yang masih hidup. Kalau proses dihentikan (terminated), preferensi dan sesi login dipulihkan dari penyimpanan (Task 02).
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `import { AppState } from 'react-native'` | sama | `lifecycle.service.ts:7` |
+| `const subscription = AppState.addEventListener('change', nextState => {…})` | `const subscription = AppState.addEventListener('change', (next) => onChange(next))` | `lifecycle.service.ts:16` |
+| `console.log('App State:', nextState)` | `logLifecycle(describeChange(entry))` → `[lifecycle] active → background` | `AppLifecycleProvider.tsx:39` |
+| `subscription.remove()` (di cleanup `useEffect`) | `return () => subscription.remove()` → `return stop` | `lifecycle.service.ts:17`, `AppLifecycleProvider.tsx:42` |
+
+Halaman **State & Lifecycle** (`app-state.tsx:185–237`) menampilkan status sekarang, waktu launch, berapa kali kembali ke foreground, lama terakhir di background, status polling, dan riwayat 10 perubahan terakhir.
+
+### Tes (`src/__tests__/state.test.ts`)
+
+- **Task 01** (baris 48): nama diubah dengan `saveProfileEdits`, lalu `GET /auth/me` dan profil publik menampilkan nama yang sama.
+- **Task 02** (baris 81): tanpa simpanan → nilai bawaan; nilai yang disimpan dipulihkan setelah "restart" (memori kosong, hanya storage yang tersisa); isi penyimpanan rusak → nilai bawaan tanpa crash; token login tetap ada di SecureStore.
+- **Task 03** (baris 117): perubahan status dicatat sekali dan lama di background dihitung dari saat pertama meninggalkan layar; riwayat dibatasi 10; subscribe → terima → cleanup melepas listener; polling berhenti saat dijeda dan langsung memuat ulang saat dilanjutkan.
+
+Hasil `npm test` (5 Des 2026):
+
+```
+Test Suites: 9 passed, 9 total
+Tests:       161 passed, 161 total
+```
+
+### File
+
+| Status | File |
+|---|---|
+| Ditambah | `src/app/app-state.tsx` (halaman State & Lifecycle), `src/controllers/AppLifecycleProvider.tsx`, `src/services/lifecycle.service.ts`, `src/models/lifecycle.ts`, `src/__tests__/state.test.ts` |
+| Diubah | `src/controllers/PreferencesProvider.tsx` (`hydratePreferences()`, info hydration, log simpan), `src/controllers/MessagesProvider.tsx` + `src/controllers/SocialProvider.tsx` (polling dijeda di background), `src/controllers/useAuth.ts` (log perubahan profil), `src/app/_layout.tsx` (`AppLifecycleProvider`, layar `app-state`), `src/app/settings.tsx` (kartu Akun), `src/app/(tabs)/profile.tsx` (menu State & Lifecycle), `README.md`. Tidak ada paket baru |
+
+### Checklist Sprint 10
+
+**Task 01:** ✅ Global state dengan Context API · ✅ Data pengguna di Beranda, Profil, dan Pengaturan dari satu sumber · ✅ Ubah nama di Profil → nama yang sama di Beranda
+
+**Task 02:** ✅ AsyncStorage untuk preferensi · ✅ Hydration saat aplikasi dibuka · ✅ Data penting pulih setelah restart
+
+**Task 03:** ✅ `AppState.addEventListener('change')` · ✅ Respons foreground/background (polling dijeda dan dimuat ulang) · ✅ Cleanup `subscription.remove()` · ✅ Satu listener untuk seluruh aplikasi
+
+**Demo (slide 10):** ✅ Aplikasi dapat dijalankan · ✅ Perubahan profil terlihat di halaman lain · ✅ Global state tidak berbeda antarhalaman · ✅ Data penting tersedia setelah restart · ✅ Aplikasi dapat berpindah ke background · ✅ Saat kembali, UI berada pada kondisi yang benar · ✅ Listener dibersihkan · ⬜ Commit · ⬜ Push
+
+### Cara mendemokan
+
+**Persiapan:** `npm run server` (terminal 1), `npx expo start` (terminal 2), buka di Expo Go, masuk dengan `rina@creativo.id` / `Creativo123`. Buka di VS Code: `AppLifecycleProvider.tsx`, `lifecycle.service.ts`, `PreferencesProvider.tsx`.
+
+| No | Langkah | Yang ditunjukkan |
+|---|---|---|
+| 1 | Beranda: lihat "Halo, Rina". **Pengaturan**: lihat kartu **Akun** | Data yang sama dari satu sumber |
+| 2 | **Profil → Edit profil**: ubah **nama depan**, misalnya menjadi "Nana Kartika" → Simpan (Beranda hanya menampilkan nama depan, jadi yang diubah harus nama depan) | Terminal: `[state] Profil diperbarui → "Nana Kartika" …` |
+| 3 | Buka Beranda, lalu Pengaturan | **Bukti 1 · Sinkronisasi**: Beranda langsung "Halo, Nana" dan kartu Akun "Nana Kartika", tanpa memuat ulang. Setelah demo, kembalikan nama ke "Rina Kartika" |
+| 4 | **Pengaturan → State & Lifecycle** → Task 02: pilih **Teks besar** | Terminal: `[state] Disimpan ke AsyncStorage: ukuran teks = large` |
+| 5 | Tutup Expo Go dari app switcher, lalu buka Creativo lagi → State & Lifecycle | **Bukti 2 · Pemulihan**: teks tetap besar, baris "Ukuran teks" menjadi "dipulihkan dari penyimpanan"; terminal `[state] Hydration …`; tetap login |
+| 6 | Di State & Lifecycle, geser ke layar Home, tunggu ±10 detik, lalu buka Creativo lagi | **Bukti 3 · Lifecycle**: terminal `[lifecycle] active → inactive → background`, lalu `background → active (kembali setelah 10 detik)`; Riwayat dan "Terakhir di background" terisi; halaman tetap di posisi yang sama |
+| 7 | Lihat terminal Metro tepat setelah `background → active` | Langsung muncul `GET /conversations`, `GET /users/…/connections`, dan `GET /notifications`: data dimuat ulang saat kembali. (Request polling rutin memang tidak dicetak di terminal supaya log tidak penuh, jadi buktinya adalah muatan ulang ini.) |
+| 8 | Tunjukkan kode | Subscribe dan cleanup (`AppLifecycleProvider.tsx:32, 42`), `AppState.addEventListener` (`lifecycle.service.ts:16`), hydration (`PreferencesProvider.tsx:65`) |
+
+**Jawaban pertanyaan demo**
+
+1. **Di mana data profil seharusnya dikelola?** Di satu sumber state global, yaitu `AuthProvider` (Context API), karena profil dibutuhkan banyak halaman. Kalau setiap halaman menyimpan salinannya sendiri, perubahan mudah tidak sinkron.
+2. **Kenapa tidak semua state dijadikan global?** State yang hanya dipakai satu komponen (isi kolom pencarian, modal terbuka) cukup `useState`. Menjadikannya global membuat banyak komponen render ulang tanpa perlu dan kode lebih sulit dirawat.
+3. **Kenapa Context API, bukan Zustand?** State global Creativo sederhana (profil, preferensi, status aplikasi), dan Context API sudah tersedia di React tanpa paket tambahan. Zustand dipertimbangkan kalau state bersama makin kompleks.
+4. **Apa beda state sementara dan persisten?** State sementara hilang saat aplikasi ditutup. State persisten disimpan (AsyncStorage/SecureStore) dan dipulihkan saat aplikasi dibuka lagi.
+5. **Apa itu hydration dan rehydration?** Hydration: membaca nilai yang tersimpan saat aplikasi mulai. Rehydration: memasukkan nilai itu kembali ke state, sehingga pengguna melanjutkan dari kondisi sebelumnya.
+6. **Apa beda background dan terminated?** Di background, aplikasi masih hidup di belakang dan state-nya masih ada. Di terminated, proses sudah dihentikan, jadi state di memori hilang dan hanya yang disimpan yang bisa dipulihkan.
+7. **Bagaimana Creativo merespons perubahan lifecycle?** Satu listener `AppState` mencatat setiap perubahan. Di background, polling pesan dan notifikasi dijeda; saat kembali active, data dimuat ulang lalu polling berjalan lagi.
+8. **Kenapa listener harus dibersihkan?** Tanpa `subscription.remove()`, listener tetap terpasang setelah komponen hilang. Kalau komponennya dipasang lagi, listener bertambah, sehingga satu perubahan status memicu handler berkali-kali dan menjalankan pekerjaan yang tidak perlu.
+
+---
+
 ## Ringkasan: modul → fitur Creativo
 
 | Week | Materi | Di Creativo | Tes |
@@ -1256,6 +1396,7 @@ Tests:       152 passed, 152 total
 | 9 | Multi-threading, event loop, async/await, Promise.all/allSettled | Daftar Tugas (GET/POST/PATCH/DELETE `/todos`, loading, error, refresh), demo serial vs paralel dan JS vs UI thread | `async.test.ts` |
 | 10 | GPS & location provider, location permission, Maps SDK, reverse geocoding, geofencing, battery optimization | Lokasi Saya (latitude/longitude/akurasi, peta + marker, alamat, geofence Kampus UMM dengan banner + getar, mode hemat baterai) | `location.test.ts` |
 | 11 | Push notification, notification provider (Expo), push token, payload, permission, notification states, deep linking | Notifikasi Push (izin → token → `POST /devices`, kirim uji dari server), push otomatis untuk like/komentar/follow/pesan, notifikasi ditekan membuka halaman tujuan | `push.test.ts` |
+| 12 | State management (local/global/server), Context API, persistence & hydration, app lifecycle (AppState) | Profil satu sumber di Beranda/Profil/Pengaturan, preferensi dipulihkan setelah restart, satu listener AppState (polling dijeda di background), halaman State & Lifecycle | `state.test.ts` |
 
 ---
 

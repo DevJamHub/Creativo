@@ -2,7 +2,7 @@
 // Preferences are ordinary data, so they are saved in LOCAL storage (AsyncStorage); compare Keamanan,
 // where the login token lives in SECURE storage (Week 3 · normal data vs sensitive data).
 // Sensor perangkat (Week 7): shake-to-discover on Beranda, and the answer given on Sensor Perangkat.
-// Lokasi (Week 10): the way into Lokasi Saya.
+// Lokasi (Week 10): the way into Lokasi Saya. Notifikasi push (Week 11): the way into Notifikasi Push.
 
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
@@ -120,6 +120,16 @@ export default function SettingsScreen() {
           Lokasi Saya terbuka.
         </AppText>
         <Button label="Buka Lokasi Saya" icon="location-outline" variant="secondary" onPress={() => router.push('/location')} />
+      </View>
+
+      <View style={styles.section}>
+        <AppText variant="overline" color={colors.textMuted}>
+          Notifikasi push
+        </AppText>
+        <AppText variant="caption" color={colors.textMuted}>
+          Terima notifikasi saat karyamu disukai atau dikomentari, ada pengikut baru, atau pesan masuk, meskipun Creativo tidak sedang dibuka.
+        </AppText>
+        <Button label="Buka Notifikasi Push" icon="notifications-outline" variant="secondary" onPress={() => router.push('/push')} />
       </View>
 
       <View style={styles.section}>

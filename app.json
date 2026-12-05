@@ -49,6 +49,12 @@
         }
       ],
       [
+        "expo-notifications",
+        {
+          "color": "#D9775A"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Creativo memakai lokasimu untuk menampilkan posisimu di peta, mencari alamat, dan memberi tahu saat kamu masuk atau keluar area kampus."
@@ -64,6 +70,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fdf8d4d1-08cf-43b4-8662-e4e8caa1b3fe"
+      }
+    },
+    "owner": "baybayhaqys-team"
   }
 }

@@ -12,6 +12,9 @@
 //              GET  /demo/...               simulated 404 / 500 / empty / slow answers (Week 6 demo)
 //   Protected  everything else. Needs "Authorization: Bearer <access_token>"; without a valid token
 //              the answer is 401 and no data.
+//   Push       (Week 11) POST /devices saves a phone's Expo Push Token; likes, comments, replies,
+//              follows and messages are then also sent as push notifications (deliverPush), and
+//              POST /push/test sends a test notification to your own phones.
 //
 // handle() takes a plain request object and returns { status, body } (or a file to send), so the same
 // code runs behind node:http (server/index.js) and directly inside the Jest tests.
@@ -23,6 +26,7 @@ const path = require('node:path');
 const { signJwt, verifyJwt } = require('./lib/jwt');
 const { fingerprint, hashPassword, randomToken, verifyPassword } = require('./lib/password');
 const { createStore } = require('./lib/store');
+const { buildMessage, createExpoPushSender, isExpoPushToken, maskPushToken } = require('./lib/push');
 
 // Only for local development. A real server reads its secret from the environment.
 const DEV_SECRET = 'creativo-dev-secret-ganti-sebelum-produksi';
@@ -35,6 +39,9 @@ const CAPTION_MAX = 2200;
 const COMMENT_MAX = 1000;
 const MESSAGE_MAX = 2000;
 const TODO_TITLE_MAX = 120;
+const PUSH_TITLE_MAX = 80;
+const PUSH_BODY_MAX = 200;
+const MAX_DEVICES_PER_USER = 10;
 const MAX_POST_IMAGES = 10;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const EXPERIENCE_LEVELS = ['student', 'junior', 'mid', 'senior', 'lead'];
@@ -72,6 +79,8 @@ function createApp({
   now = () => Date.now(),
   log = console.log,
   reset = false,
+  /** Week 11: delivers push messages (Expo Push Service); the tests pass a fake */
+  sendPush = createExpoPushSender(),
 }) {
   const store = createStore({ dataDir, seedDir, reset });
   const { users, db } = store;
@@ -201,11 +210,95 @@ function createApp({
       created_at: iso(),
       read_at: null,
     });
+    pushNotification(db.notifications[0]);
   }
 
   /** Taking a like or follow back also takes its notification back. */
   function unnotify(match) {
     db.notifications = db.notifications.filter((n) => !match(n));
+  }
+
+  /* ---------------------------------------------------------------- */
+  /*  Push notifications (Week 11 · Sprint 09)                        */
+  /* ---------------------------------------------------------------- */
+  // Every in-app notification above is also sent as a push notification to the recipient's
+  // registered phones, so it arrives while Creativo is in the background or closed.
+  // data tells the app which screen to open when the notification is tapped (deep linking).
+
+  /** Pushes still on their way; the tests wait for them with app.idle() */
+  const pendingPushes = new Set();
+
+  const devicesOf = (userId) => db.devices.filter((d) => d.user_id === userId);
+
+  /**
+   * Sends one notification to all of a user's phones. Never throws: a push that fails must not
+   * break the like, comment or message that caused it. Phones Expo reports as gone are forgotten.
+   */
+  async function deliverPush(userId, content) {
+    const devices = devicesOf(userId);
+    if (!devices.length) return { sent: 0, failed: 0, tickets: [] };
+    let tickets;
+    try {
+      tickets = await sendPush(devices.map((d) => buildMessage(d.token, content)));
+    } catch (err) {
+      log(`[push] Gagal menghubungi Expo Push Service: ${err?.message ?? err}`);
+      return { sent: 0, failed: devices.length, tickets: [], error: 'Server tidak bisa menghubungi Expo Push Service. Pastikan laptop terhubung ke internet.' };
+    }
+    let sent = 0;
+    const gone = new Set();
+    tickets.forEach((ticket, i) => {
+      const device = devices[i];
+      if (!device) return;
+      if (ticket.status === 'ok') {
+        sent += 1;
+        log(`[push] "${content.title}" → ${maskPushToken(device.token)} · ok (ticket ${ticket.id})`);
+      } else {
+        log(`[push] "${content.title}" → ${maskPushToken(device.token)} · error ${ticket.details?.error ?? ''} ${ticket.message ?? ''}`.trimEnd());
+        if (ticket.details?.error === 'DeviceNotRegistered') gone.add(device.token);
+      }
+    });
+    if (gone.size) {
+      db.devices = db.devices.filter((d) => !gone.has(d.token));
+      store.saveDb();
+      log(`[push] ${gone.size} perangkat tidak terdaftar lagi → token dihapus`);
+    }
+    return { sent, failed: devices.length - sent, tickets };
+  }
+
+  /** Starts a push without waiting for it (the request that caused it answers immediately) */
+  function pushInBackground(userId, content) {
+    if (!devicesOf(userId).length) return;
+    const job = deliverPush(userId, content).finally(() => pendingPushes.delete(job));
+    pendingPushes.add(job);
+  }
+
+  const firstName = (u) => (u?.full_name || u?.username || 'Seseorang').split(' ')[0];
+  const quote = (text) => (text ? `: “${text.length > 60 ? `${text.slice(0, 60)}…` : text}”` : '');
+
+  /** Title, body and data for an in-app notification, the same wording as the Notifikasi screen */
+  function pushContentFor(n) {
+    const actor = findUser(n.actor_id);
+    const comment = n.comment_id ? findComment(n.comment_id) : null;
+    const who = firstName(actor);
+    const base = { type: n.type, notification_id: n.id };
+    switch (n.type) {
+      case 'like_post':
+        return { title: 'Karyamu disukai', body: `${who} menyukai postinganmu.`, data: { ...base, screen: 'post', id: n.post_id } };
+      case 'comment':
+        return { title: 'Komentar baru', body: `${who} mengomentari postinganmu${quote(comment?.body)}`, data: { ...base, screen: 'comments', id: n.post_id } };
+      case 'reply':
+        return { title: 'Balasan baru', body: `${who} membalas komentarmu${quote(comment?.body)}`, data: { ...base, screen: 'comments', id: n.post_id } };
+      case 'like_comment':
+        return { title: 'Komentarmu disukai', body: `${who} menyukai komentarmu${quote(comment?.body)}`, data: { ...base, screen: 'comments', id: n.post_id } };
+      case 'follow':
+        return { title: 'Pengikut baru', body: `${who} mulai mengikutimu.`, data: { ...base, screen: 'user', id: n.actor_id } };
+      default:
+        return { title: 'Creativo', body: 'Ada aktivitas baru untukmu.', data: { ...base, screen: 'notifications' } };
+    }
+  }
+
+  function pushNotification(n) {
+    pushInBackground(n.recipient_id, pushContentFor(n));
   }
 
   function notificationView(n) {
@@ -402,6 +495,8 @@ function createApp({
     const nowSec = nowSeconds();
     db.revoked_tokens = db.revoked_tokens.filter((t) => t.exp > nowSec);
     db.revoked_tokens.push({ jti: claims.jti, exp: claims.exp });
+    // Week 11: the phone that logs out stops receiving this account's push notifications
+    db.devices = db.devices.filter((d) => d.session_jti !== claims.jti);
     store.saveDb();
     log(`[auth] Logout: ${user.email} → token dicabut, tidak bisa dipakai lagi`);
     return ok({ message: 'Logout berhasil. Token ini tidak berlaku lagi.' });
@@ -784,6 +879,11 @@ function createApp({
     };
     db.messages.push(message);
     store.saveDb();
+    pushInBackground(params.otherId, {
+      title: `Pesan dari ${firstName(user)}`,
+      body: text.length > 120 ? `${text.slice(0, 120)}…` : text,
+      data: { type: 'message', screen: 'chat', id: user.id },
+    });
     return ok({ message }, 201);
   });
 
@@ -874,6 +974,90 @@ function createApp({
     db.todos = db.todos.filter((t) => t.id !== todo.id);
     store.saveDb();
     return ok({ message: 'Tugas dihapus.' });
+  });
+
+  /* ---------- Devices & push (Week 11 · Push Notification) ---------- */
+  // Task 01 · Register device: the app sends its Expo Push Token, the server keeps it with the account
+  //   POST   /devices          { token, platform }  → 201 + the device
+  //   GET    /devices          this account's registered phones
+  //   DELETE /devices/:token   stop sending to that phone
+  // Task 02 · Send push notification from the server
+  //   POST   /push/test        { title?, body?, screen?, delay? } → sends to this account's phones
+  //                             (delay 1–30 s answers 202 at once and sends later)
+
+  const deviceView = (d) => ({
+    token: d.token,
+    platform: d.platform,
+    device_name: d.device_name,
+    created_at: d.created_at,
+    updated_at: d.updated_at,
+  });
+
+  route('GET', '/devices', ({ user }) => ok({ devices: devicesOf(user.id).map(deviceView) }));
+
+  route('POST', '/devices', ({ user, claims, body }) => {
+    if (!isExpoPushToken(body.token)) return fail(400, 'Token tidak valid. Kirim Expo Push Token, misalnya ExponentPushToken[xxxx].', 'validation_error');
+    const platform = ['ios', 'android', 'web'].includes(body.platform) ? body.platform : 'unknown';
+    const deviceName = isText(body.device_name) ? body.device_name.trim().slice(0, 60) : null;
+    const at = iso();
+    // One row per phone: the same token logging in to another account moves to that account
+    const existing = db.devices.find((d) => d.token === body.token);
+    if (existing) {
+      Object.assign(existing, { user_id: user.id, session_jti: claims.jti, platform, device_name: deviceName, updated_at: at });
+    } else {
+      if (devicesOf(user.id).length >= MAX_DEVICES_PER_USER) {
+        const oldest = devicesOf(user.id).sort((a, b) => a.updated_at.localeCompare(b.updated_at))[0];
+        db.devices = db.devices.filter((d) => d !== oldest);
+      }
+      db.devices.push({ token: body.token, user_id: user.id, session_jti: claims.jti, platform, device_name: deviceName, created_at: at, updated_at: at });
+    }
+    store.saveDb();
+    log(`[push] Perangkat terdaftar: ${user.email} · ${platform} · ${maskPushToken(body.token)}`);
+    const device = db.devices.find((d) => d.token === body.token);
+    return ok({ device: deviceView(device) }, existing ? 200 : 201);
+  });
+
+  route('DELETE', '/devices/:token', ({ user, params }) => {
+    const before = db.devices.length;
+    db.devices = db.devices.filter((d) => !(d.token === params.token && d.user_id === user.id));
+    if (db.devices.length === before) return fail(404, 'Perangkat tidak ditemukan.', 'not_found');
+    store.saveDb();
+    return ok({ message: 'Perangkat dihapus. Notifikasi tidak dikirim lagi ke perangkat ini.' });
+  });
+
+  /** Where a test notification leads when tapped (slide "Contoh di PresidentKu": announcement → detail) */
+  const TEST_SCREENS = {
+    notifications: { title: 'Pengumuman Baru', body: 'Ada aktivitas baru di Creativo. Ketuk untuk melihat notifikasimu.' },
+    todos: { title: 'Pengingat Tugas', body: 'Jangan lupa cek Daftar Tugas karyamu hari ini.' },
+    location: { title: 'Info Kampus', body: 'Ketuk untuk melihat posisimu terhadap area Kampus UMM.' },
+  };
+
+  route('POST', '/push/test', async ({ user, body }) => {
+    const screen = Object.hasOwn(TEST_SCREENS, body.screen) ? body.screen : 'notifications';
+    const title = isText(body.title) && body.title.trim() ? body.title.trim() : TEST_SCREENS[screen].title;
+    const text = isText(body.body) && body.body.trim() ? body.body.trim() : TEST_SCREENS[screen].body;
+    if (title.length > PUSH_TITLE_MAX) return fail(400, `Judul notifikasi maksimal ${PUSH_TITLE_MAX} karakter.`, 'validation_error');
+    if (text.length > PUSH_BODY_MAX) return fail(400, `Isi notifikasi maksimal ${PUSH_BODY_MAX} karakter.`, 'validation_error');
+    if (!devicesOf(user.id).length) {
+      return fail(409, 'Belum ada perangkat terdaftar. Aktifkan notifikasi di aplikasi dulu.', 'no_device');
+    }
+    const content = { title, body: text, data: { type: 'test', screen, id: null, sent_at: iso() } };
+    // delay: time to put the app in the background or close it first (slide "Notification States")
+    const delay = Math.min(Math.max(Math.round(Number(body.delay) || 0), 0), 30);
+    if (delay > 0) {
+      const job = new Promise((resolve) => setTimeout(resolve, delay * 1000))
+        .then(() => deliverPush(user.id, content))
+        .finally(() => pendingPushes.delete(job));
+      pendingPushes.add(job);
+      log(`[push] "${title}" dijadwalkan ${delay} detik lagi untuk ${user.email}`);
+      return ok({ message: `Notifikasi akan dikirim ${delay} detik lagi. Keluar dari aplikasi atau tutup Creativo sekarang.`, scheduled_in: delay, payload: content }, 202);
+    }
+    const result = await deliverPush(user.id, content);
+    if (result.error) return fail(502, result.error, 'push_unreachable');
+    if (!result.sent) {
+      return fail(502, 'Expo Push Service menolak notifikasi. Daftarkan ulang perangkat di aplikasi.', 'push_rejected');
+    }
+    return ok({ message: `Notifikasi dikirim ke ${result.sent} perangkat.`, sent: result.sent, failed: result.failed, payload: content });
   });
 
   /* ---------- Demo: every way a request can end (Week 6) ---------- */
@@ -975,7 +1159,12 @@ function createApp({
     return result;
   }
 
-  return { handle, store, passwordProblem };
+  /** Resolves when every push started in the background has been answered (used by the tests) */
+  async function idle() {
+    while (pendingPushes.size) await Promise.all([...pendingPushes]);
+  }
+
+  return { handle, store, passwordProblem, idle };
 }
 
 module.exports = { createApp, passwordProblem, MIN_PASSWORD_LENGTH };

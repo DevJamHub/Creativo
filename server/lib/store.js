@@ -2,7 +2,7 @@
 // The mock API's "database": two JSON files in the data folder.
 //   users.json  accounts. Every sign-up is added here; passwords only as scrypt hashes.
 //   db.json     everything else: posts, likes, comments, follows, notifications, messages, todos,
-//               and the ids of tokens that were logged out.
+//               devices (push tokens, Week 11) and the ids of tokens that were logged out.
 // When the files don't exist yet (first start, or after a reset) they are copied from the seed folder,
 // which holds the 10 demo accounts and their content.
 
@@ -19,6 +19,8 @@ const EMPTY_DB = {
   notifications: [],
   messages: [],
   todos: [],
+  /** Week 11: one row per phone that registered for push notifications */
+  devices: [],
   revoked_tokens: [],
 };
 

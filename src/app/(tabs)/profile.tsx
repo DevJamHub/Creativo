@@ -277,6 +277,14 @@ export default function ProfileScreen() {
             }}
           />
           <MenuRow
+            icon="notifications-outline"
+            label="Notifikasi Push"
+            onPress={() => {
+              setMenuOpen(false);
+              router.push('/push');
+            }}
+          />
+          <MenuRow
             icon="shield-checkmark-outline"
             label="Keamanan & Sesi"
             onPress={() => {

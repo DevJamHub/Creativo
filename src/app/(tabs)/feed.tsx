@@ -1,19 +1,30 @@
 // Feed: work professionals share, newest first, Instagram-style. Pull down to refresh.
 // "Untukmu" shows everyone, "Diikuti" the people you follow, "Bidangku" people in your profession.
 // The chosen tab is remembered in local storage, so the feed reopens where you left it.
+//
+// Week 13 · Task 02 (optimize rendering): liking one post used to re-render every card. Now
+//   - PostCard is wrapped in React.memo (src/views/feed/PostCard.tsx), so a card renders only when
+//     its own props change;
+//   - renderItem and the card callbacks are created once with useCallback, so their props stay equal;
+//   - the FlatList renders a few cards at a time (initialNumToRender, windowSize) instead of all.
+// With the switch on the Performa & Memori screen turned off, the old version runs again, so the
+// same feed can be measured before and after (<Profiler id="Feed"> counts the renders).
 
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { Profiler, useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { usePosts } from '@/controllers/PostsProvider';
 import { useSocial } from '@/controllers/SocialProvider';
+import { useRenderOptimization } from '@/controllers/usePerfMonitor';
+import type { Post } from '@/models/post';
 import { getProfession } from '@/models/profession';
+import { onRender } from '@/services/perf.service';
 import { localKeys, localStore } from '@/services/storage';
 import { colors, CONTENT_MAX_WIDTH, SCREEN_PADDING, spacing, TAB_BAR_SPACE } from '@/theme';
-import { PostCard } from '@/views/feed/PostCard';
+import { PostCard, PostCardUnoptimized } from '@/views/feed/PostCard';
 import { AppText } from '@/views/ui/AppText';
 import { EmptyState } from '@/views/ui/EmptyState';
 import { ErrorState } from '@/views/ui/ErrorState';
@@ -33,6 +44,8 @@ export default function FeedScreen() {
   const { isFollowing } = useSocial();
   const [view, setView] = useState<FeedView>('forYou');
   const toast = useToast();
+  const { show } = toast;
+  const optimized = useRenderOptimization();
 
   useEffect(() => {
     localStore.get<FeedView>(localKeys.feedView, 'forYou').then((saved) => {
@@ -91,54 +104,97 @@ export default function FeedScreen() {
     </View>
   );
 
+  // Sesudah: created once (useCallback), so every card gets the same functions on each render
+  const onToggleLike = useCallback(
+    async (postId: string) => {
+      const result = await toggleLike(postId);
+      if (result.error) show(result.error);
+    },
+    [toggleLike, show],
+  );
+  const onDelete = useCallback(
+    async (post: Post) => {
+      const result = await remove(post);
+      show(result.error ?? 'Postingan dihapus');
+    },
+    [remove, show],
+  );
+  const onShareUnavailable = useCallback(() => show('Berbagi belum didukung di perangkat ini'), [show]);
+
+  const renderOptimized: ListRenderItem<Post> = useCallback(
+    ({ item }) => (
+      <PostCard
+        post={item}
+        author={profiles[item.author_id]}
+        isOwn={item.author_id === user?.id}
+        liked={likedIds.has(item.id)}
+        onToggleLike={onToggleLike}
+        onDelete={onDelete}
+        onShareUnavailable={onShareUnavailable}
+      />
+    ),
+    [profiles, user?.id, likedIds, onToggleLike, onDelete, onShareUnavailable],
+  );
+
+  // Sebelum: new functions on every render and a card without React.memo, so every card renders again
+  const renderUnoptimized: ListRenderItem<Post> = ({ item }) => (
+    <PostCardUnoptimized
+      post={item}
+      author={profiles[item.author_id]}
+      isOwn={item.author_id === user?.id}
+      liked={likedIds.has(item.id)}
+      onToggleLike={async (postId) => {
+        const result = await toggleLike(postId);
+        if (result.error) show(result.error);
+      }}
+      onDelete={async (p) => {
+        const result = await remove(p);
+        show(result.error ?? 'Postingan dihapus');
+      }}
+      onShareUnavailable={() => show('Berbagi belum didukung di perangkat ini')}
+    />
+  );
+
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
-      <FlatList
-        data={visible}
-        keyExtractor={(p) => p.id}
-        renderItem={({ item }) => (
-          <PostCard
-            post={item}
-            author={profiles[item.author_id]}
-            isOwn={item.author_id === user?.id}
-            liked={likedIds.has(item.id)}
-            onToggleLike={async () => {
-              const result = await toggleLike(item.id);
-              if (result.error) toast.show(result.error);
-            }}
-            onDelete={async (p) => {
-              const result = await remove(p);
-              toast.show(result.error ?? 'Postingan dihapus');
-            }}
-            onShareUnavailable={() => toast.show('Berbagi belum didukung di perangkat ini')}
-          />
-        )}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          state === 'loading' ? (
-            <LoadingState label="Memuat feed…" />
-          ) : state === 'error' ? (
-            <ErrorState kind={errorKind} message={error} onRetry={refresh} retrying={refreshing} />
-          ) : (
-            <EmptyState
-              icon={profession.showcase.icon}
-              color={profession.color}
-              title={empty.title}
-              message={empty.message}
-              actionLabel="Unggah"
-              actionIcon="cloud-upload-outline"
-              onAction={() => router.push('/upload')}
-            />
-          )
-        }
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
-        contentContainerStyle={[styles.list, { paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
-        showsVerticalScrollIndicator={false}
-      />
+      <Profiler id="Feed" onRender={onRender}>
+        <FlatList
+          data={visible}
+          keyExtractor={keyOf}
+          renderItem={optimized ? renderOptimized : renderUnoptimized}
+          // Cards are almost a screen tall: start with 3 and keep a small window around the screen
+          initialNumToRender={optimized ? 3 : undefined}
+          maxToRenderPerBatch={optimized ? 3 : undefined}
+          windowSize={optimized ? 7 : undefined}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            state === 'loading' ? (
+              <LoadingState label="Memuat feed…" />
+            ) : state === 'error' ? (
+              <ErrorState kind={errorKind} message={error} onRetry={refresh} retrying={refreshing} />
+            ) : (
+              <EmptyState
+                icon={profession.showcase.icon}
+                color={profession.color}
+                title={empty.title}
+                message={empty.message}
+                actionLabel="Unggah"
+                actionIcon="cloud-upload-outline"
+                onAction={() => router.push('/upload')}
+              />
+            )
+          }
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+          contentContainerStyle={[styles.list, { paddingBottom: TAB_BAR_SPACE + insets.bottom }]}
+          showsVerticalScrollIndicator={false}
+        />
+      </Profiler>
       <Toast message={toast.message} aboveTabBar />
     </View>
   );
 }
+
+const keyOf = (p: Post) => p.id;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

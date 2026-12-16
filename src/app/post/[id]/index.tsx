@@ -36,7 +36,7 @@ export default function PostScreen() {
           author={author}
           isOwn={post.author_id === user?.id}
           liked={likedIds.has(post.id)}
-          onToggleLike={() => toggleLike(post.id)}
+          onToggleLike={toggleLike}
           onDelete={async (p) => {
             const result = await remove(p);
             if (!result.error) back();

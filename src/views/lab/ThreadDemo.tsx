@@ -43,15 +43,33 @@ export function ThreadDemo() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<string | null>(null);
 
+  // Week 13 · Task 03: the demo's timeouts are remembered, so leaving the screen mid-demo cancels
+  // them instead of leaving them to run (and update state) after the screen is gone.
+  const pending = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const later = (fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      pending.current.delete(id);
+      fn();
+    }, ms);
+    pending.current.add(id);
+  };
+  useEffect(() => {
+    const timers = pending.current;
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
+  }, []);
+
   function blockJs() {
     setPhase('blocking');
     setResult(null);
     // Let "JS diblokir…" reach the screen first, then block
-    setTimeout(() => {
+    later(() => {
       const before = ticksRef.current;
       blockJsThread(DEMO_MS);
       // The interval couldn't run during the loop; let it catch up once, then compare
-      setTimeout(() => {
+      later(() => {
         const gained = ticksRef.current - before;
         setResult(
           `JS thread diblokir ${DEMO_MS / 1000} detik: penghitung hanya naik ${gained}× (seharusnya ±${EXPECTED_TICKS}×), tetapi lingkaran tetap berputar karena dijalankan UI thread.`,

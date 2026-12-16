@@ -1,14 +1,20 @@
 // One post in the feed, Instagram-style: author row, swipeable photos, like/comment/share row, caption.
 // The author gets a "•••" menu to edit the caption or delete the post.
+//
+// Week 13 · Task 02: exported wrapped in React.memo with cardPropsEqual (src/models/performance.ts),
+// so liking one post re-renders that one card instead of every card in the feed. <Profiler> counts
+// each render for the Performa & Memori screen. PostCardUnoptimized is the same card without memo,
+// used when the optimization switch is off, to measure "sebelum".
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { memo, Profiler, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { isEdited, type Post } from '@/models/post';
+import { cardPropsEqual, type CardProps } from '@/models/performance';
+import { isEdited } from '@/models/post';
 import { getProfession } from '@/models/profession';
-import type { PublicProfile } from '@/models/profile';
+import { onRender } from '@/services/perf.service';
 import { imageUrl } from '@/services/posts.service';
 import { colors, radius, spacing } from '@/theme';
 import { timeAgo } from '@/utils/time';
@@ -21,18 +27,22 @@ import { AppText } from '@/views/ui/AppText';
 import { Avatar } from '@/views/ui/Avatar';
 import { IconButton } from '@/views/ui/IconButton';
 
-interface PostCardProps {
-  post: Post;
-  author?: PublicProfile;
-  isOwn: boolean;
-  liked: boolean;
-  onToggleLike: () => void;
-  onDelete: (post: Post) => void;
-  /** Shown when sharing isn't available, e.g. as a toast */
-  onShareUnavailable?: () => void;
+/** Each render of a card is counted (React Profiler) for the Performa & Memori screen */
+function PostCardView(props: CardProps) {
+  return (
+    <Profiler id="PostCard" onRender={onRender}>
+      <PostCardBody {...props} />
+    </Profiler>
+  );
 }
 
-export function PostCard({ post, author, isOwn, liked, onToggleLike, onDelete, onShareUnavailable }: PostCardProps) {
+/** Renders again only when one of its own props changed (React.memo + cardPropsEqual) */
+export const PostCard = memo(PostCardView, cardPropsEqual);
+
+/** "Sebelum": the same card without React.memo, so it renders every time the feed renders */
+export const PostCardUnoptimized = PostCardView;
+
+function PostCardBody({ post, author, isOwn, liked, onToggleLike, onDelete, onShareUnavailable }: CardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -43,6 +53,7 @@ export function PostCard({ post, author, isOwn, liked, onToggleLike, onDelete, o
   const share = async () => {
     if (!(await sharePost(post, name))) onShareUnavailable?.();
   };
+  const like = () => onToggleLike(post.id);
 
   return (
     <View style={styles.card}>
@@ -101,7 +112,7 @@ export function PostCard({ post, author, isOwn, liked, onToggleLike, onDelete, o
         uris={post.image_paths.map(imageUrl)}
         label={`Postingan dari ${name}`}
         // Double tap only likes, never unlikes — same as Instagram
-        onDoubleTap={liked ? undefined : onToggleLike}
+        onDoubleTap={liked ? undefined : like}
       />
 
       {/* Like · comment · share */}
@@ -110,7 +121,7 @@ export function PostCard({ post, author, isOwn, liked, onToggleLike, onDelete, o
           icon={liked ? 'heart' : 'heart-outline'}
           color={liked ? colors.danger : colors.ink}
           label={liked ? 'Batal suka' : 'Suka'}
-          onPress={onToggleLike}
+          onPress={like}
         />
         <ActionButton icon="chatbubble-outline" label="Komentar" onPress={openComments} />
         <ActionButton icon="paper-plane-outline" label="Bagikan" onPress={share} />

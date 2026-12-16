@@ -2,7 +2,7 @@
 // One store keeps Beranda, Feed, Profil and the post screens in sync after an upload, edit, like,
 // comment or delete.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import type { LocalImage, Post, PostKind } from '@/models/post';
@@ -22,6 +22,12 @@ function usePostsStore() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [profiles, setProfiles] = useState<Record<string, PublicProfile>>({});
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  // Week 13 · Task 02: toggleLike reads the latest likes from a ref instead of depending on them,
+  // so the function stays the same object after every like and memoized feed cards don't re-render.
+  const likedRef = useRef(likedIds);
+  useEffect(() => {
+    likedRef.current = likedIds;
+  }, [likedIds]);
   const [loaded, setLoaded] = useState<{ userId: string; state: Exclude<LoadState, 'loading'> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** offline, timeout, server… picks the error screen's icon and title */
@@ -106,14 +112,13 @@ function usePostsStore() {
   const toggleLike = useCallback(
     async (postId: string) => {
       if (!userId) return { error: 'Sesi kamu telah berakhir. Silakan masuk kembali.' };
-      const liked = likedIds.has(postId);
+      const liked = likedRef.current.has(postId);
       const flip = (like: boolean) => {
-        setLikedIds((cur) => {
-          const next = new Set(cur);
-          if (like) next.add(postId);
-          else next.delete(postId);
-          return next;
-        });
+        const next = new Set(likedRef.current);
+        if (like) next.add(postId);
+        else next.delete(postId);
+        likedRef.current = next; // a quick second tap already sees this like
+        setLikedIds(next);
         setCount(postId, 'like_count', like ? 1 : -1);
       };
 
@@ -125,7 +130,7 @@ function usePostsStore() {
       }
       return { error: null };
     },
-    [userId, likedIds, setCount],
+    [userId, setCount],
   );
 
   /** Keeps "Lihat semua N komentar" right after commenting on the comments screen. */

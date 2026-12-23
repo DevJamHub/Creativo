@@ -1,6 +1,6 @@
-// Beranda: a showcase seen from a client's point of view (Week 2 · main page).
+// Beranda: a showcase of karya where professionals find people to connect and work with (Week 2 · main page).
 //   Header       avatar, "Halo, <nama>", notifications
-//   Title + info "Temukan profesional untuk proyekmu." on a banner with the newest karya as its image
+//   Title + info "Temukan rekan lewat karya nyata." on a banner with the newest karya as its image
 //   Action       "Lihat Karya" button, and a quick menu (Karya · Teman · Lowongan · Profil)
 //   Content      search, field filters, professionals, latest karya (data from the protected API)
 //   Discover     "Temukan profesional acak": tap it, or shake the phone (Week 7 · accelerometer, useShake)
@@ -156,10 +156,10 @@ export default function HomeScreen() {
               Creativo · Etalase karya
             </AppText>
             <AppText variant="display" color={colors.white}>
-              Temukan profesional untuk proyekmu.
+              Temukan rekan lewat karya nyata.
             </AppText>
             <AppText variant="body" color={colors.white} style={styles.bannerBody}>
-              Lihat karya nyata mereka dulu, lalu ikuti, hubungkan, atau kirim pesan ke kandidat yang cocok.
+              Jelajahi karya para profesional, lalu ikuti, hubungkan, atau kirim pesan untuk berkolaborasi.
             </AppText>
             <Button
               label="Lihat Karya"

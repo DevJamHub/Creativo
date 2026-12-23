@@ -1,5 +1,5 @@
 // Edit profil (modal): photo, name, bio, profession, experience level, focus, and whether you're
-// open to opportunities (shown to recruiters, like LinkedIn's #OpenToWork).
+// open to opportunities (shown to everyone browsing Beranda, like LinkedIn's #OpenToWork).
 // A new photo is uploaded first (POST /uploads), then everything is saved in one update (PATCH /auth/me).
 
 import * as ImagePicker from 'expo-image-picker';
@@ -211,7 +211,7 @@ export default function EditProfileScreen() {
             Terbuka untuk peluang
           </AppText>
           <AppText variant="caption" color={colors.textMuted}>
-            Tampilkan bingkai hijau di fotomu dan muncul di filter &quot;Siap direkrut&quot; untuk recruiter.
+            Tampilkan bingkai hijau di fotomu dan muncul di filter &quot;Siap direkrut&quot; di Beranda.
           </AppText>
         </View>
         <Switch

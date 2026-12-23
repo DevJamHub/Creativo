@@ -1,4 +1,4 @@
-// Creativo logo: a lime tile holding a "C" ring with a node dot (people connected), plus the wordmark.
+// Creativo logo: a terracotta tile holding a "C" ring with a node dot (people connected), plus the wordmark. The app icon, splash and favicon in assets/ draw the same mark.
 
 import { StyleSheet, View } from 'react-native';
 

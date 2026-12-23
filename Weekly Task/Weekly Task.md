@@ -29,6 +29,8 @@ Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `REA
 
 > **Pembaruan 23 Desember 2026 (finalisasi setelah Week 14).** Paket Expo diperbarui ke versi patch terbaru SDK 58 (`npx expo install --fix`; `npx expo-doctor` lolos 20/20), dan aplikasi berhasil di-bundle untuk Android, iOS, dan web. Semua referensi `file:baris` Week 1–14 dicocokkan ulang dengan kode akhir; referensi yang bergeser karena perubahan di minggu-minggu berikutnya sudah diperbaiki.
 
+> **Pembaruan 23 Desember 2026 (branding dan pesan).** Ikon aplikasi, adaptive icon Android (termasuk themed icon), favicon, dan logo splash sekarang memakai logo "C" terakota yang sama dengan `src/views/brand/Logo.tsx`; sebelumnya masih bawaan Expo, dan logo splash putih hampir tidak terlihat di atas latar krem. Ikon iOS berupa bundle Icon Composer `assets/creativo.icon`. Banner Beranda kini menyapa orang yang sama dengan halaman awal, yaitu para profesional: "Temukan rekan lewat karya nyata." Kolom **Baris** di tabel Task 01 Week 2 juga dicocokkan ulang dengan kode akhir.
+
 ---
 
 ## Week 1 — Course Orientation & Project Kickoff
@@ -88,12 +90,12 @@ Ide aplikasi diubah menjadi **antarmuka mobile** dengan **React Native** dan dij
 
 | Elemen minimal di slide | Di Beranda Creativo | Baris |
 |---|---|---|
-| Header | Avatar, sapaan "Selamat sore, **Halo, Rina**", tombol notifikasi | 110–127 |
-| Judul | "Temukan profesional untuk proyekmu." | 142 |
-| Informasi utama | Kalimat penjelasan di banner | 144–146 |
-| Image / visual | Foto karya terbaru sebagai latar banner (`expo-image`) + gradasi | 133–136 |
-| Button / action | Tombol **Lihat Karya →**, menu cepat Karya · Teman · Lowongan · Profil | 147–155, 160–176 |
-| Content section | Cari, filter bidang, daftar Profesional, Karya terbaru | 178–248 |
+| Header | Avatar, sapaan "Selamat sore, **Halo, Rina**", tombol notifikasi | 127–145 |
+| Judul | "Temukan rekan lewat karya nyata." | 158–160 |
+| Informasi utama | Kalimat penjelasan di banner | 161–163 |
+| Image / visual | Foto karya terbaru sebagai latar banner (`expo-image`) + gradasi | 149–153 |
+| Button / action | Tombol **Lihat Karya →**, menu cepat Karya · Teman · Lowongan · Profil | 164–172, 176–193 |
+| Content section | Cari, filter bidang, daftar Profesional, Karya terbaru | 216–285 |
 | Navigation | Tab bawah Beranda · Feed · + · Teman · Profil (`src/views/navigation/TabBar.tsx`) | — |
 
 ### Hubungan syntax (slide → Creativo)
@@ -132,7 +134,7 @@ Ide aplikasi diubah menjadi **antarmuka mobile** dengan **React Native** dan dij
 
 ### Pertanyaan demo
 
-1. **Apa yang dibuat?** Beranda Creativo: etalase karya dan profesional dari sudut pandang klien.
+1. **Apa yang dibuat?** Beranda Creativo: etalase karya dan profesional, tempat pengguna menemukan rekan untuk terhubung dan berkolaborasi lewat karya nyata.
 2. **Component apa yang dipakai?** `View`, `Text` (lewat `AppText`), `Image` (`expo-image`), `Pressable`, `ScrollView`, `FlatList`, `TextInput`, `StyleSheet`.
 3. **Bagaimana layout menyesuaikan layar?** Flexbox, `useWindowDimensions` untuk jumlah kolom grid, `maxWidth` agar tidak melebar di tablet, dan orientasi landscape diizinkan.
 4. **Apa yang membuat interface inklusif?** Teks bisa diperbesar, kontras tinggi, target sentuh besar, dan informasi tidak hanya lewat warna (error selalu disertai teks dan ikon).
@@ -1730,7 +1732,7 @@ Hal yang perlu diketahui tim:
 | App version | `1.0.0` (yang dilihat pengguna) | `app.json:5` |
 | Build number | dikelola EAS (`appVersionSource: "remote"`), naik otomatis setiap build production (`autoIncrement`) | `eas.json:4, 27` |
 | App name | Creativo | `app.json:3` |
-| Icon & splash screen | ikon iOS dan adaptive icon Android, splash `#FAF9F5` | `app.json:7, 12, 16–21, 30–37` |
+| Icon & splash screen | logo "C" terakota yang sama dengan `src/views/brand/Logo.tsx`: ikon iOS (bundle Icon Composer `assets/creativo.icon`), adaptive icon dan themed icon Android, favicon, dan logo splash di atas `#FAF9F5` | `app.json:7, 12, 16–21, 30–37` |
 
 Application ID tidak bisa diganti setelah aplikasi terbit di Play Store, jadi nilainya ditetapkan sekarang. Identitas aplikasi yang sedang berjalan dibaca dari `expo-application` (`src/services/appInfo.ts:22–33`) dan ditampilkan di **Pengaturan → Tentang aplikasi**: *Versi* `1.0.0 (build N)` dan *Environment* (`settings.tsx:230–231`).
 

@@ -75,9 +75,11 @@ export default function LabScreen() {
                 server.status === 'loading'
                   ? 'Memeriksa server…'
                   : server.status === 'error'
-                    ? server.error?.kind === 'offline'
-                      ? 'Tidak ada koneksi internet'
-                      : 'Server tidak dapat dihubungi'
+                    ? server.error?.code === 'api_url_missing'
+                      ? 'Alamat server belum diatur'
+                      : server.error?.kind === 'offline'
+                        ? 'Tidak ada koneksi internet'
+                        : 'Server tidak dapat dihubungi'
                     : 'Server terhubung'
               }
             />

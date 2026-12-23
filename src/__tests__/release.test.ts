@@ -101,6 +101,37 @@ describe('Task 02 · Production configuration & security', () => {
     expect(resolveApiUrl({ env: 'production', configured: 'https://api.creativo.id/' })).toEqual({ url: 'https://api.creativo.id', source: 'env' });
   });
 
+  test('preview build without an address: a clear error and no request, until a test server is typed', async () => {
+    const saved = { env: process.env.EXPO_PUBLIC_APP_ENV, url: process.env.EXPO_PUBLIC_API_URL, fetch: globalThis.fetch };
+    process.env.EXPO_PUBLIC_APP_ENV = 'preview';
+    delete process.env.EXPO_PUBLIC_API_URL;
+    const fetchSpy = jest.fn();
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+    try {
+      await jest.isolateModulesAsync(async () => {
+        const config = jest.requireActual<typeof import('@/services/config')>('@/services/config');
+        const { api: isolatedApi } = jest.requireActual<typeof import('@/services/api')>('@/services/api');
+        const result = await isolatedApi('/posts');
+        expect(result.data).toBeNull();
+        // Lab Developer shows "Alamat server belum diatur" for this code
+        expect(result.error).toMatchObject({ code: 'api_url_missing', message: 'Alamat server belum diatur untuk build ini.' });
+        expect(fetchSpy).not.toHaveBeenCalled();
+
+        // "Server untuk pengujian" (Welcome / Lab Developer): the address is checked, then used
+        expect(await config.setApiUrlOverride('192.168.1.5:4000')).toBe(false);
+        expect(await config.setApiUrlOverride('http://192.168.1.5:4000/')).toBe(true);
+        expect([config.apiUrl(), config.apiUrlSource()]).toEqual(['http://192.168.1.5:4000', 'override']);
+        expect(await config.setApiUrlOverride(null)).toBe(true);
+        expect([config.apiUrl(), config.apiUrlSource()]).toEqual([null, 'missing']);
+      });
+    } finally {
+      globalThis.fetch = saved.fetch;
+      if (saved.env === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
+      else process.env.EXPO_PUBLIC_APP_ENV = saved.env;
+      if (saved.url !== undefined) process.env.EXPO_PUBLIC_API_URL = saved.url;
+    }
+  });
+
   test('a test server typed in Lab Developer wins in preview, and is ignored in production', () => {
     const input = { configured: 'https://api.creativo.id', override: 'http://192.168.1.5:4000' };
     expect(resolveApiUrl({ env: 'preview', ...input })).toEqual({ url: 'http://192.168.1.5:4000', source: 'override' });

@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a35">
+<title>Week 13 — Performance Optimization & Memory Management</title>
+<style>
+:root{
+  --ink:#15234b;--ink2:#30436b;--muted:#68799b;--navy:#101a35;--navy2:#17264a;
+  --blue:#1684d8;--blue-soft:#e9f4ff;--yellow:#f4c928;--yellow-soft:#fff5cf;
+  --purple:#7552cf;--purple-soft:#f0ebff;--green:#15956b;--green-soft:#e7f8f0;
+  --red:#c84d4d;--red-soft:#fff0ef;--line:#dce5f2;--paper:#fbfcff;--white:#fff;
+  --shadow:0 16px 40px rgba(20,40,83,.10);--radius:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0a1226;color:#f6f8fd;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #f4c928;outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-columns:238px minmax(0,1fr);grid-template-rows:62px minmax(0,1fr)}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;border-bottom:1px solid rgba(255,255,255,.09);background:#0c152d;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}.brand-mark{width:33px;height:33px;border-radius:10px;background:var(--yellow);display:grid;place-items:center;color:#172348;font-weight:950;font-size:12px;flex:0 0 33px}.brand-name{font-weight:850;font-size:12px;letter-spacing:.04em}.brand-sub{font-size:9px;color:#9aaaca;letter-spacing:.13em;margin-top:3px;font-weight:750;white-space:nowrap}
+.actions{display:flex;align-items:center;gap:8px}.tool{border:1px solid #304166;background:#17264a;color:#eaf0fc;border-radius:10px;padding:8px 11px;font-size:10px;font-weight:780;white-space:nowrap}.tool:hover{background:#22365f}.tool.active{border-color:var(--yellow);color:var(--yellow)}
+.sidebar{border-right:1px solid rgba(255,255,255,.08);background:#0e1932;padding:16px 12px;display:flex;flex-direction:column;gap:13px;min-height:calc(100vh - 62px)}
+.side-label{font-size:9px;letter-spacing:.16em;color:#8394b6;font-weight:850;padding:4px 8px}.nav{display:grid;gap:5px}.nav button{width:100%;display:grid;grid-template-columns:27px minmax(0,1fr);gap:9px;align-items:center;text-align:left;border:1px solid transparent;border-radius:11px;background:transparent;color:#b8c4db;padding:8px;font-size:10px;line-height:1.25;font-weight:680}.nav button:hover{background:#162648;color:#fff}.nav button.active{background:#1a2d54;border-color:#36517e;color:#fff}.nav-num{width:25px;height:25px;border-radius:8px;background:#20365f;color:#9fc6ef;display:grid;place-items:center;font-size:9px;font-weight:900}.nav button.active .nav-num{background:var(--yellow);color:#172348}.side-foot{margin-top:auto;border:1px solid #293d62;border-radius:13px;padding:11px;color:#9aabc9;font-size:10px;line-height:1.5}.side-foot b{display:block;color:#eef3ff;margin-bottom:3px}
+.main{min-width:0;padding:15px clamp(12px,2.2vw,30px) 15px;display:flex;flex-direction:column;align-items:center;gap:10px}.main-head{width:min(100%,1480px);display:flex;align-items:center;gap:12px;color:#9aabc9;font-size:10px;font-weight:750}.main-head strong{color:#e8eefb}.progress{height:5px;background:#1c2b4a;border-radius:20px;overflow:hidden;flex:1}.progress span{display:block;height:100%;background:linear-gradient(90deg,#1684d8,#f4c928);transition:width .25s}.progress-text{font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+.slide{width:min(100%,1480px);height:min(78vh,850px);min-height:590px;aspect-ratio:16/9;background:var(--paper);color:var(--ink);border-radius:23px;box-shadow:0 20px 60px rgba(0,0,0,.28);padding:clamp(22px,2.3vw,34px);display:flex;flex-direction:column;gap:clamp(11px,1.1vw,16px);overflow:hidden;position:relative;isolation:isolate}
+.slide:before{content:"";position:absolute;right:-100px;top:-140px;width:320px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(244,201,40,.18),transparent 68%);z-index:-1;pointer-events:none}.slide:after{content:"";position:absolute;left:-160px;bottom:-190px;width:360px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(22,132,216,.10),transparent 70%);z-index:-1;pointer-events:none}
+.slide-head{display:flex;align-items:center;gap:10px;min-width:0}.slide-no{background:var(--yellow-soft);color:#765c00;border-radius:7px;padding:6px 9px;font-size:9px;letter-spacing:.08em;font-weight:950;white-space:nowrap}.eyebrow{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#7888a8;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title-block{display:grid;gap:6px}.title{font-size:clamp(27px,2.7vw,40px);line-height:1.06;letter-spacing:-.045em;margin:0;color:#14234d}.subtitle{margin:0;font-size:clamp(11px,1.05vw,14px);line-height:1.45;color:#647596;max-width:1100px}.accent{width:54px;height:4px;border-radius:5px;background:var(--yellow);margin-top:2px}
+.content{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(300px,.96fr);gap:clamp(14px,1.55vw,23px);align-items:stretch}.content.one{grid-template-columns:1fr}.left-col,.right-col{min-width:0;min-height:0;display:flex;flex-direction:column;gap:11px}.left-col{justify-content:space-between}.right-col{justify-content:space-between}.section-kicker{font-size:9px;letter-spacing:.14em;color:#7b8baa;font-weight:900;text-transform:uppercase}.lead{font-size:clamp(18px,1.8vw,25px);line-height:1.22;letter-spacing:-.025em;font-weight:850;color:#1b2c5c;margin:0}.body{font-size:clamp(10px,.96vw,13px);line-height:1.5;color:#5e6f91;margin:0}.small{font-size:10px;line-height:1.45;color:#7584a1}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:clamp(11px,1.15vw,16px);box-shadow:0 7px 18px rgba(35,68,120,.055);min-width:0}.card h3{margin:0 0 5px;font-size:clamp(12px,1.1vw,16px);line-height:1.25;color:#172957}.card p{margin:0;color:#667796;font-size:10px;line-height:1.45}.card.click{cursor:pointer;text-align:left;width:100%;transition:.16s}.card.click:hover{transform:translateY(-2px);border-color:#8db9e4;box-shadow:0 10px 22px rgba(35,68,120,.12)}.card.selected{border-color:#2389d9;box-shadow:0 0 0 2px rgba(35,137,217,.12);background:#f8fbff}
+.tag{display:inline-flex;align-items:center;padding:5px 8px;border-radius:99px;background:var(--blue-soft);color:#176db3;font-size:9px;font-weight:850;letter-spacing:.04em}.tag.yellow{background:var(--yellow-soft);color:#765c00}.tag.purple{background:var(--purple-soft);color:#6946bb}.tag.green{background:var(--green-soft);color:#147f5d}.tag.red{background:var(--red-soft);color:#b74848}
+.number{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:var(--blue-soft);color:#1677c2;font-weight:900;font-size:10px;flex:0 0 27px}.number.yellow{background:var(--yellow-soft);color:#876700}.number.purple{background:var(--purple-soft);color:var(--purple)}.number.green{background:var(--green-soft);color:var(--green)}.row{display:flex;align-items:flex-start;gap:10px;min-width:0}.row>div{min-width:0}
+.callout{background:#172b58;color:#fff;border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:11px}.callout b{font-size:12px;line-height:1.4}.callout span{font-size:10px;color:#c6d5ef;display:block;margin-top:3px;line-height:1.4}.callout-mark{background:var(--yellow);color:#18244a;width:29px;height:29px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:950;flex:0 0 29px}
+.detail{border-radius:15px;background:#142653;color:#f6f8ff;padding:clamp(13px,1.3vw,18px);display:flex;flex-direction:column;gap:8px;min-height:0}.detail .detail-label{font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:#a8c5ef;font-weight:900}.detail h3{margin:0;font-size:clamp(15px,1.35vw,19px);color:#fff;line-height:1.22}.detail p{font-size:10px;line-height:1.5;color:#cad8ef;margin:0}.detail .detail-example{background:#203765;border:1px solid #35517e;padding:9px 10px;border-radius:10px;color:#e9f2ff;font-size:9px;line-height:1.5}
+.actions-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.btn{border:1px solid #d3ddec;background:#fff;color:#23375e;border-radius:9px;padding:8px 10px;font-size:9px;font-weight:820}.btn:hover{border-color:#7faad6;background:#f5faff}.btn.primary{background:#172b58;color:#fff;border-color:#172b58}.btn.yellow{background:var(--yellow);border-color:var(--yellow);color:#17234a}.btn.active{background:#e9f4ff;border-color:#1981d0;color:#146fb5}.btn.good{background:var(--green-soft);border-color:#a9dfc7;color:#137e5b}
+.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric-card{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px}.metric-card:hover{border-color:#8db9e4}.metric-card.active{border:2px solid #2388d1;padding:11px;background:#f5faff}.metric-symbol{font-size:18px;font-weight:950;color:#1684d8}.metric-card b{font-size:11px;color:#1c2f5d}.metric-card small{font-size:9px;line-height:1.4;color:#72819e}.metric-card:nth-child(2) .metric-symbol{color:#7552cf}.metric-card:nth-child(3) .metric-symbol{color:#15956b}.metric-card:nth-child(4) .metric-symbol{color:#d19d00}.metric-card:nth-child(5) .metric-symbol{color:#c84d4d}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.flow-step{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 9px;display:flex;flex-direction:column;gap:7px;min-width:0}.flow-step b{font-size:10px;color:#1d315d}.flow-step small{font-size:9px;line-height:1.4;color:#71809c}.node{width:27px;height:27px;border-radius:9px;background:var(--blue-soft);color:#1676c1;display:grid;place-items:center;font-size:10px;font-weight:950}.flow-step:nth-child(2) .node{background:var(--purple-soft);color:var(--purple)}.flow-step:nth-child(3) .node{background:var(--yellow-soft);color:#927100}.flow-step:nth-child(4) .node{background:var(--green-soft);color:var(--green)}
+.list{display:grid;gap:7px}.list-row{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:#fff}.list-row b{display:block;font-size:10px;color:#1c315d}.list-row small{display:block;color:#7584a0;font-size:9px;line-height:1.4;margin-top:2px}
+.tool-list{display:grid;gap:7px}.tool-item{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px}.tool-item:hover{border-color:#8bb8e1}.tool-item.active{border-color:#2389d9;background:#f4f9ff}.tool-icon{width:32px;height:32px;border-radius:10px;background:var(--blue-soft);color:#1678c5;display:grid;place-items:center;font-size:11px;font-weight:950}.tool-item:nth-child(2) .tool-icon{background:var(--purple-soft);color:var(--purple)}.tool-item:nth-child(3) .tool-icon{background:var(--green-soft);color:var(--green)}.tool-item:nth-child(4) .tool-icon{background:var(--yellow-soft);color:#9a7600}.tool-item b{display:block;font-size:10px;color:#20345f}.tool-item small{display:block;font-size:8px;color:#7b8aa5;line-height:1.35;margin-top:2px}
+.cause-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cause{border:1px solid var(--line);background:#fff;border-radius:12px;text-align:left;padding:11px;display:flex;gap:9px;align-items:flex-start}.cause.active{border:2px solid #2388d1;background:#f5faff;padding:10px}.cause .cause-ico{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:var(--purple-soft);color:var(--purple);font-weight:950;flex:0 0 28px}.cause b{font-size:10px;color:#20345f;display:block}.cause small{font-size:9px;color:#7b8aa5;line-height:1.35;display:block;margin-top:2px}
+.render-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.render-node{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font-size:9px;font-weight:850;color:#29406d;flex:1;min-width:95px;text-align:center}.render-arrow{font-size:15px;color:#1684d8;font-weight:950}.tech-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tech{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;text-align:left;min-width:0}.tech.active{border:2px solid #2585ce;background:#f5faff;padding:10px}.tech b{display:block;color:#1d315d;font-size:11px}.tech code{display:inline-block;margin-top:5px;color:#684ac0;font-size:9px;font-weight:850}.tech small{display:block;font-size:9px;color:#7786a1;line-height:1.4;margin-top:4px}
+.memory-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.memory-step{border:1px solid var(--line);border-radius:13px;background:#fff;padding:11px 9px;text-align:left}.memory-step.active{border:2px solid #2585ce;background:#f5faff;padding:10px}.memory-step .step-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:var(--blue-soft);color:#1678c5;font-size:13px;font-weight:950;margin-bottom:7px}.memory-step:nth-child(2) .step-icon{background:var(--purple-soft);color:var(--purple)}.memory-step:nth-child(3) .step-icon{background:var(--yellow-soft);color:#967200}.memory-step:nth-child(4) .step-icon{background:var(--green-soft);color:var(--green)}.memory-step b{display:block;color:#1b315f;font-size:10px}.memory-step small{display:block;color:#7786a1;font-size:8px;line-height:1.4;margin-top:3px}
+.leak-cause{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;text-align:left;display:flex;gap:9px;align-items:center}.leak-cause.active{border:2px solid #d46a6a;background:#fff8f7;padding:10px}.leak-cause .cause-ico{width:29px;height:29px;border-radius:9px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;font-weight:950;flex:0 0 29px}.leak-cause b{font-size:10px;color:#253963;display:block}.leak-cause small{font-size:8px;color:#7c8ba5;display:block;margin-top:2px;line-height:1.35}
+.codebox{background:#101d3a;color:#dce8fb;border-radius:13px;padding:14px;font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;max-height:250px;border:1px solid #263d69}.code-key{color:#6dd5ff}.code-fn{color:#ffd76b}.code-comment{color:#93a8ca}.code-string{color:#a5e6a2}
+.before-after{display:grid;grid-template-columns:1fr 32px 1fr;gap:8px;align-items:center}.compare-card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;text-align:center}.compare-card.after{background:#f2fbf6;border-color:#bfe6d2}.compare-card b{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#71809d}.compare-card strong{font-size:clamp(17px,1.7vw,24px);display:block;color:#243a6b;margin-top:6px}.compare-card small{font-size:9px;color:#71809d}.compare-arrow{text-align:center;color:#1684d8;font-size:19px;font-weight:950}
+.fake-photo{height:94px;border-radius:11px;background:linear-gradient(160deg,#8ac4f5 0 36%,#e1f2ff 37% 43%,#5a9e66 44% 66%,#3e754b 67% 100%);position:relative;overflow:hidden}.fake-photo:before{content:"";position:absolute;left:8%;right:8%;top:39%;height:26px;background:linear-gradient(145deg,#477f51 0 48%,#7abf69 49%);clip-path:polygon(0 100%,35% 0,55% 52%,75% 10%,100% 100%)}.fake-photo.after{height:75px;margin:9px auto;width:82%;border-radius:9px}
+.task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.task-card{border:1px solid var(--line);border-radius:13px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;min-width:0}.task-card.active{border:2px solid #2485cf;background:#f7fbff;padding:11px}.task-no{font-size:8px;color:#1680cb;font-weight:950;letter-spacing:.1em}.task-card b{color:#1d315d;font-size:11px}.task-card p{color:#71809a;font-size:9px;line-height:1.4;margin:0}.checklist{display:grid;grid-template-columns:1fr 1fr;gap:7px}.check{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px;font-size:9px;color:#3b4d72;line-height:1.35}.check input{margin:1px 0 0;accent-color:#1684d8}.feedback{background:#eef7ff;border-radius:10px;padding:9px 11px;color:#285883;font-size:9px;line-height:1.45}.feedback.good{background:#e8f8f0;color:#146b4f}.feedback.warn{background:#fff6d9;color:#7b6100}
+.bottom{width:min(100%,1480px);display:flex;justify-content:space-between;align-items:center;gap:12px}.bottom-info{font-size:9px;color:#91a1be}.pager{display:flex;align-items:center;gap:7px}.dots{display:flex;gap:4px}.dots button{width:6px;height:6px;border-radius:100%;border:0;background:#344669;padding:0}.dots button.active{width:19px;border-radius:9px;background:var(--yellow)}
+.teacher-notes{width:min(100%,1480px);border:1px solid #33466b;border-radius:13px;background:#111e3c;padding:11px 14px;color:#c6d4eb;font-size:10px;line-height:1.5;display:none}.teacher-notes.show{display:block}.teacher-notes b{color:#fff;display:block;margin-bottom:4px;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.cover{padding:clamp(24px,3vw,44px);background:linear-gradient(135deg,#fbfcff 0%,#f6f8ff 65%,#fff9df 100%)}.cover:before{width:440px;height:400px;right:-100px;top:-160px;background:radial-gradient(circle,rgba(244,201,40,.26),transparent 68%)}.cover-top{display:flex;align-items:center;gap:9px}.cover-label{background:var(--yellow);color:#14234d;padding:8px 12px;border-radius:9px;font-size:10px;font-weight:950;letter-spacing:.09em}.cover-kicker{color:#7182a3;font-size:9px;letter-spacing:.16em;font-weight:900}.cover-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(350px,.98fr);gap:25px;align-items:center;flex:1;min-height:0}.cover-title{font-size:clamp(35px,4.4vw,64px);line-height:.99;letter-spacing:-.055em;color:#14234d;margin:0;font-weight:950}.cover-title em{font-style:normal;color:#1684d8}.cover-desc{font-size:clamp(13px,1.3vw,17px);line-height:1.45;color:#5e7092;max-width:560px;margin:15px 0 0}.cover-question{margin-top:18px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 7px 20px rgba(35,68,120,.07);font-size:clamp(12px,1.1vw,15px);font-weight:800;color:#233763;line-height:1.45}.cover-question span{background:var(--yellow-soft);padding:2px 4px;border-radius:5px}.cover-visual{background:#fff;border:1px solid #e0e8f4;border-radius:22px;padding:17px;box-shadow:0 14px 30px rgba(35,68,120,.10);display:flex;flex-direction:column;gap:12px;min-width:0}.cover-dashboard{background:#13264e;border-radius:15px;padding:14px;color:#fff}.dash-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:850;color:#dce8ff;margin-bottom:11px}.dash-head span:last-child{font-size:8px;color:#a6bfdc}.dash-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dash-metric{background:#203967;border:1px solid #36517e;border-radius:11px;padding:11px 9px}.dash-metric small{display:block;color:#b8cae5;font-size:8px;font-weight:800}.dash-metric b{display:block;font-size:clamp(18px,2.3vw,29px);line-height:1.1;margin-top:5px}.dash-metric:nth-child(1) b{color:#7ee1b2}.dash-metric:nth-child(2) b{color:#ffdb73}.dash-metric:nth-child(3) b{color:#7dc9ff}.dash-bars{display:flex;align-items:end;gap:5px;height:42px;margin-top:12px;border-bottom:1px solid #526a90;padding:0 2px}.dash-bars i{display:block;flex:1;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#55c5fa,#3574cb);height:var(--h)}.cover-path{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.path-step{border-radius:11px;padding:10px 8px;background:#f7f9fd;border:1px solid var(--line);text-align:center}.path-step b{display:block;font-size:9px;color:#1d315d}.path-step small{display:block;font-size:8px;color:#7a89a4;margin-top:3px}.cover-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e3eaf4;padding-top:13px;color:#71809d;font-size:9px;font-weight:800}.cover-bottom strong{color:#243c70}
+.presenter .app{grid-template-columns:1fr}.presenter .sidebar{display:none}.presenter .main{padding:8px 18px}.presenter .slide{width:min(100%,1580px);height:min(84vh,920px)}
+@media(max-width:1100px){.app{grid-template-columns:198px minmax(0,1fr)}.slide{min-height:570px}.content{grid-template-columns:minmax(0,1fr) minmax(270px,.9fr)}.cover-grid{grid-template-columns:minmax(0,1fr) minmax(300px,.95fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.slide:before,.slide:after{display:none}.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}.topbar{grid-column:1;min-width:0;padding:10px 12px;gap:8px;align-items:flex-start}.brand-sub{display:none}.brand-name{font-size:10px}.actions{flex-wrap:wrap;justify-content:flex-end}.tool{font-size:9px;padding:7px 8px}.sidebar{min-width:0;width:100%;min-height:0;border-right:0;border-bottom:1px solid rgba(255,255,255,.08);padding:8px 10px}.side-label,.side-foot{display:none}.nav{display:flex;min-width:0;max-width:100%;width:100%;overflow-x:auto;padding-bottom:3px}.nav button{min-width:155px;grid-template-columns:25px minmax(0,1fr)}.main{width:100%;min-width:0;padding:10px 8px}.main-head{padding:0 4px}.slide{width:100%;min-width:0;height:auto;min-height:0;aspect-ratio:auto;padding:18px;border-radius:16px;overflow:visible}.content{grid-template-columns:1fr;gap:12px}.title{font-size:29px}.subtitle{font-size:11px}.left-col,.right-col{justify-content:flex-start}.cover-grid{grid-template-columns:1fr;gap:15px}.cover-title{font-size:clamp(34px,10vw,54px)}.cover-desc{font-size:13px}.cover-visual{max-width:100%}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.memory-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.task-grid{grid-template-columns:1fr}.checklist{grid-template-columns:1fr}.before-after{grid-template-columns:1fr 25px 1fr}.bottom{padding:0 4px}.dots{display:none}.teacher-notes{font-size:9px}.cover-bottom{align-items:flex-start;flex-direction:column}.cause-grid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.topbar{flex-direction:column}.actions{justify-content:flex-start}.brand-sub{display:none}.slide{padding:15px}.task-grid,.tech-grid,.metric-grid{grid-template-columns:1fr}.dash-metrics{gap:5px}.dash-metric{padding:8px 6px}.dash-metric b{font-size:19px}.cover-path{grid-template-columns:repeat(2,1fr)}.render-arrow{display:none}}
+@media(max-height:740px) and (min-width:781px){.main{padding-top:8px;padding-bottom:8px;gap:7px}.slide{height:calc(100vh - 145px);min-height:520px;padding:19px 24px;gap:9px}.title{font-size:clamp(24px,2.3vw,34px)}.card{padding:10px}.detail{padding:11px}.cover-title{font-size:clamp(33px,3.5vw,52px)}}
+
+/* SLIDE-ONLY PRESENTATION MODE: remove all surrounding application chrome */
+html, body { width:100%; height:100%; min-height:100%; overflow:hidden; }
+.app { display:block; width:100%; min-height:100vh; height:100vh; }
+.topbar, .sidebar, .teacher-notes, .bottom { display:none !important; }
+.main {
+  width:100%; height:100vh; min-height:100vh; min-width:0;
+  padding:0 0 8px; margin:0; gap:8px;
+  display:flex; flex-direction:column; align-items:stretch;
+  overflow:hidden;
+}
+.main-head {
+  width:calc(100% - 16px); max-width:none; height:20px; flex:0 0 20px;
+  margin:0 auto; padding:0; gap:12px; font-size:9px;
+  letter-spacing:.035em; color:#c3cee2;
+}
+.main-head strong { color:#e8eefb; white-space:nowrap; }
+.progress { height:4px; }
+.progress-text { min-width:38px; font-size:9px; }
+.slide {
+  width:calc(100% - 16px); max-width:none; height:auto; min-height:0;
+  max-height:none; flex:1 1 auto; margin:0 8px;
+  aspect-ratio:auto; border-radius:21px; box-shadow:none;
+}
+/* On narrow screens, retain the clean slide-only layout and allow vertical scrolling. */
+@media (max-width:780px) {
+  html, body { height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto; }
+  .app { height:auto; min-height:100vh; }
+  .main { height:auto; min-height:100vh; padding:0 0 8px; overflow:visible; }
+  .main-head { position:sticky; top:0; z-index:10; width:100%; padding:0 8px; background:#0a1226; }
+  .slide { width:calc(100% - 16px); height:auto; min-height:calc(100vh - 36px); max-height:none; flex:0 0 auto; margin:0 8px; overflow:visible; }
+}
+
+/* Projection readability pass — designed for full-screen classroom display */
+@media (min-width: 781px) {
+  .main { gap: 9px; padding-top: 0; padding-bottom: 8px; }
+  .main-head { height: 22px; flex: 0 0 22px; font-size: 11px; gap: 14px; }
+  .main-head strong, .progress-text { font-size: 11px; }
+  .progress { height: 5px; }
+
+  .slide {
+    padding: clamp(24px, 2.2vw, 40px);
+    gap: clamp(12px, 1.05vw, 18px);
+  }
+  .slide-head { gap: 12px; }
+  .slide-no { font-size: 11px; padding: 7px 11px; letter-spacing: .07em; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; }
+  .title-block { gap: 8px; }
+  .title { font-size: clamp(37px, 2.7vw, 52px); line-height: 1.08; letter-spacing: -.04em; }
+  .subtitle { font-size: clamp(14px, .98vw, 17px); line-height: 1.48; max-width: 1250px; }
+  .accent { width: 58px; height: 5px; }
+
+  .content { gap: clamp(18px, 1.65vw, 28px); }
+  .left-col, .right-col { gap: clamp(12px, 1vw, 17px); }
+  .section-kicker { font-size: clamp(11px, .82vw, 13px); letter-spacing: .12em; }
+  .lead { font-size: clamp(23px, 1.85vw, 29px); line-height: 1.25; }
+  .body { font-size: clamp(14px, .96vw, 16px); line-height: 1.52; }
+  .small { font-size: clamp(12.5px, .86vw, 14px); line-height: 1.48; }
+
+  .card { padding: clamp(13px, 1.1vw, 19px); border-radius: 17px; }
+  .card h3 { font-size: clamp(16px, 1.12vw, 19px); line-height: 1.28; margin-bottom: 7px; }
+  .card p { font-size: clamp(13.5px, .9vw, 15px); line-height: 1.48; }
+  .tag { font-size: 11px; padding: 6px 9px; }
+  .number { width: 33px; height: 33px; flex-basis: 33px; border-radius: 10px; font-size: 12px; }
+
+  .callout { padding: 15px 17px; gap: 13px; border-radius: 16px; }
+  .callout b { font-size: clamp(15px, 1.03vw, 17px); line-height: 1.35; }
+  .callout span { font-size: clamp(13px, .88vw, 15px); line-height: 1.45; }
+  .callout-mark { width: 36px; height: 36px; flex-basis: 36px; font-size: 16px; border-radius: 11px; }
+
+  .detail { padding: clamp(15px, 1.35vw, 21px); gap: 10px; border-radius: 17px; }
+  .detail .detail-label { font-size: 11px; letter-spacing: .12em; }
+  .detail h3 { font-size: clamp(19px, 1.48vw, 24px); line-height: 1.25; }
+  .detail p { font-size: clamp(13.5px, .92vw, 15.5px); line-height: 1.5; }
+  .detail .detail-example { padding: 11px 13px; font-size: clamp(12.5px, .84vw, 14px); line-height: 1.5; }
+
+  .btn { font-size: 12px; padding: 10px 13px; border-radius: 10px; }
+  .metric-grid { gap: 11px; }
+  .metric-card { padding: 14px; gap: 7px; border-radius: 16px; }
+  .metric-card.active { padding: 13px; }
+  .metric-symbol { font-size: 23px; }
+  .metric-card b { font-size: 15px; line-height: 1.28; }
+  .metric-card small { font-size: 13px; line-height: 1.45; }
+
+  .flow { gap: 10px; }
+  .flow-step { padding: 14px 12px; gap: 8px; border-radius: 15px; }
+  .flow-step b { font-size: 14.5px; line-height: 1.3; }
+  .flow-step small { font-size: 13px; line-height: 1.45; }
+  .flow-step > div { flex: 1; min-width: 0; }
+  .flow-step > div b, .flow-step > div small { display: block; }
+  .flow-step > div small { margin-top: 4px; }
+  .node { width: 34px; height: 34px; border-radius: 10px; font-size: 12px; flex: 0 0 34px; }
+
+  .list { gap: 9px; }
+  .list-row { padding: 12px 14px; gap: 11px; border-radius: 13px; }
+  .list-row > div { flex: 1; min-width: 0; }
+  .list-row b { font-size: 15px; line-height: 1.3; }
+  .list-row small { font-size: 13px; line-height: 1.45; margin-top: 4px; }
+
+  .tool-list { gap: 9px; }
+  .tool-item { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 13px; }
+  .tool-icon { width: 40px; height: 40px; border-radius: 11px; font-size: 14px; }
+  .tool-item > span:last-child { display: block; min-width: 0; }
+  .tool-item b { font-size: 14.5px; line-height: 1.3; }
+  .tool-item small { font-size: 12.5px; line-height: 1.45; margin-top: 4px; }
+
+  .cause-grid { gap: 10px; }
+  .cause { padding: 13px; gap: 11px; border-radius: 14px; }
+  .cause.active { padding: 12px; }
+  .cause > span:not(.cause-ico) { display: block; min-width: 0; flex: 1; }
+  .cause .cause-ico { width: 35px; height: 35px; flex-basis: 35px; border-radius: 10px; }
+  .cause b { font-size: 14.5px; line-height: 1.3; }
+  .cause small { font-size: 13px; line-height: 1.42; margin-top: 4px; }
+
+  .render-flow { gap: 8px; }
+  .render-node { padding: 11px 12px; font-size: 12.5px; line-height: 1.35; min-width: 110px; }
+  .render-arrow { font-size: 19px; }
+  .tech-grid { gap: 10px; }
+  .tech { padding: 14px; border-radius: 14px; }
+  .tech.active { padding: 13px; }
+  .tech b { font-size: 15px; line-height: 1.3; }
+  .tech code { font-size: 12px; margin-top: 7px; }
+  .tech small { font-size: 13px; line-height: 1.45; margin-top: 5px; }
+
+  .memory-steps { gap: 10px; }
+  .memory-step { padding: 13px; border-radius: 14px; }
+  .memory-step.active { padding: 12px; }
+  .memory-step .step-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 16px; }
+  .memory-step b { font-size: 14px; line-height: 1.3; }
+  .memory-step small { font-size: 12.5px; line-height: 1.42; margin-top: 5px; }
+
+  .leak-cause { padding: 12px; gap: 11px; border-radius: 13px; }
+  .leak-cause.active { padding: 11px; }
+  .leak-cause > span:not(.cause-ico) { display: block; min-width: 0; flex: 1; }
+  .leak-cause .cause-ico { width: 35px; height: 35px; flex-basis: 35px; border-radius: 10px; }
+  .leak-cause b { font-size: 14px; line-height: 1.3; }
+  .leak-cause small { font-size: 12.5px; line-height: 1.42; margin-top: 4px; }
+
+  .before-after { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 10px; }
+  .compare-card { padding: 15px; border-radius: 15px; }
+  .compare-card b { font-size: 11.5px; }
+  .compare-card strong { font-size: clamp(23px, 1.85vw, 30px); margin-top: 8px; }
+  .compare-card small { font-size: 12.5px; line-height: 1.4; }
+  .compare-arrow { font-size: 23px; }
+  .fake-photo { height: 112px; }
+  .fake-photo.after { height: 92px; }
+
+  .task-grid { gap: 9px; }
+  .task-card { padding: 13px; gap: 7px; border-radius: 14px; }
+  .task-card.active { padding: 12px; }
+  .task-no { font-size: 10.5px; }
+  .task-card b { font-size: 14.5px; line-height: 1.3; }
+  .task-card p { font-size: 12.8px; line-height: 1.42; }
+  .checklist { gap: 7px; }
+  .check { padding: 9px 10px; gap: 9px; font-size: 12.5px; line-height: 1.35; border-radius: 11px; }
+  .check input { width: 16px; height: 16px; flex: 0 0 16px; }
+  .feedback { padding: 10px 12px; font-size: 12px; line-height: 1.42; }
+
+  .inline-note { padding: 10px 13px !important; font-size: 12.5px !important; line-height: 1.45 !important; }
+  .codebox { font-size: 12.5px; line-height: 1.55; padding: 15px; max-height: 290px; }
+
+  .cover { padding: clamp(25px, 2.7vw, 46px); }
+  .cover-top { gap: 12px; }
+  .cover-label { padding: 9px 13px; font-size: 11px; }
+  .cover-kicker { font-size: 11px; letter-spacing: .13em; }
+  .cover-grid { gap: clamp(22px, 2.2vw, 34px); }
+  .cover-title { font-size: clamp(48px, 4.25vw, 76px); line-height: 1.02; }
+  .cover-desc { font-size: clamp(16px, 1.18vw, 20px); line-height: 1.48; margin-top: 17px; }
+  .cover-question { padding: 16px 18px; margin-top: 20px; font-size: clamp(14px, .98vw, 17px); line-height: 1.5; }
+  .cover-visual { padding: 20px; gap: 14px; border-radius: 24px; }
+  .cover-dashboard { padding: 17px; }
+  .dash-head { font-size: 12.5px; margin-bottom: 13px; }
+  .dash-head span:last-child { font-size: 10.5px; }
+  .dash-metric { padding: 13px 11px; }
+  .dash-metric small { font-size: 11px; }
+  .dash-metric b { font-size: clamp(22px, 2.25vw, 34px); }
+  .dash-bars { height: 48px; margin-top: 14px; }
+  .cover-path { gap: 8px; }
+  .path-step { padding: 12px 9px; }
+  .path-step b { font-size: 12px; line-height: 1.3; }
+  .path-step small { font-size: 11px; line-height: 1.4; }
+  .cover-bottom { padding-top: 15px; font-size: 11px; line-height: 1.4; }
+}
+
+/* Avoid accidental inline text collisions in the horizontal process cards. */
+#slide .flow-step > div b,
+#slide .flow-step > div small { display: block; }
+#slide .flow-step > div small { margin-top: 4px; }
+
+/* Compact but readable sizing on phones/tablets in portrait orientation. */
+@media (max-width: 780px) {
+  .slide-no, .eyebrow { font-size: 10px; }
+  .title { font-size: clamp(30px, 7vw, 38px); line-height: 1.1; }
+  .subtitle { font-size: 14px; line-height: 1.5; }
+  .section-kicker { font-size: 11px; }
+  .body, .card p, .detail p, .list-row small, .cause small,
+  .tool-item small, .tech small, .memory-step small,
+  .leak-cause small, .task-card p { font-size: 13px; line-height: 1.5; }
+  .small, .check, .feedback, .inline-note { font-size: 12px !important; line-height: 1.45; }
+  .detail h3 { font-size: 19px; }
+  .card h3, .cause b, .tool-item b, .tech b, .task-card b { font-size: 15px; }
+  .flow-step b, .list-row b, .memory-step b, .leak-cause b { font-size: 14px; }
+  .codebox { font-size: 12px; }
+}
+
+/* Fit the enlarged typography to common classroom displays around 720–800 px tall. */
+@media (min-width: 781px) and (max-height: 800px) {
+  .main { gap: 6px; padding-bottom: 4px; }
+  .main-head { height: 18px; flex-basis: 18px; font-size: 10px; }
+  .main-head strong, .progress-text { font-size: 10px; }
+  .progress { height: 4px; }
+  .slide { padding: 19px 27px; gap: 8px; }
+  .slide-head { gap: 10px; }
+  .slide-no { font-size: 10px; padding: 6px 9px; }
+  .eyebrow { font-size: 10px; letter-spacing: .11em; }
+  .title-block { gap: 5px; }
+  .title { font-size: clamp(35px, 2.45vw, 41px); line-height: 1.06; }
+  .subtitle { font-size: 13px; line-height: 1.4; }
+  .accent { height: 4px; width: 50px; }
+  .content { gap: 14px; }
+  .left-col, .right-col { gap: 7px; }
+  .section-kicker { font-size: 10px; letter-spacing: .11em; }
+  .lead { font-size: 21px; line-height: 1.2; }
+  .body { font-size: 13px; line-height: 1.43; }
+  .small { font-size: 12px; line-height: 1.4; }
+
+  .card { padding: 10px 12px; border-radius: 13px; }
+  .card h3 { font-size: 15px; line-height: 1.22; margin-bottom: 4px; }
+  .card p { font-size: 12px; line-height: 1.38; }
+  .tag { font-size: 10px; padding: 4px 7px; }
+  .number { width: 29px; height: 29px; flex-basis: 29px; font-size: 11px; }
+  .callout { padding: 10px 12px; gap: 9px; border-radius: 12px; }
+  .callout b { font-size: 14px; line-height: 1.28; }
+  .callout span { font-size: 12px; line-height: 1.38; }
+  .callout-mark { width: 30px; height: 30px; flex-basis: 30px; font-size: 14px; }
+  .detail { padding: 12px 14px; gap: 6px; border-radius: 13px; }
+  .detail .detail-label { font-size: 10px; letter-spacing: .1em; }
+  .detail h3 { font-size: 18px; line-height: 1.18; }
+  .detail p { font-size: 12.5px; line-height: 1.4; }
+  .detail .detail-example { padding: 8px 10px; font-size: 11.5px; line-height: 1.38; }
+  .btn { font-size: 11px; padding: 8px 10px; }
+
+  .metric-card { padding: 10px; gap: 5px; border-radius: 12px; }
+  .metric-card.active { padding: 9px; }
+  .metric-symbol { font-size: 19px; }
+  .metric-card b { font-size: 13px; line-height: 1.2; }
+  .metric-card small { font-size: 11.5px; line-height: 1.3; }
+  .flow { gap: 7px; }
+  .flow-step { padding: 10px 9px; gap: 5px; border-radius: 12px; }
+  .flow-step b { font-size: 13px; line-height: 1.2; }
+  .flow-step small { font-size: 11.5px; line-height: 1.32; }
+  .flow-step > div small { margin-top: 3px; }
+  .node { width: 29px; height: 29px; flex-basis: 29px; font-size: 11px; }
+  .list { gap: 6px; }
+  .list-row { padding: 8px 10px; gap: 8px; border-radius: 10px; }
+  .list-row b { font-size: 13px; line-height: 1.2; }
+  .list-row small { font-size: 11.5px; line-height: 1.32; margin-top: 2px; }
+  .tool-list { gap: 6px; }
+  .tool-item { grid-template-columns: 34px minmax(0,1fr); gap: 8px; padding: 8px; border-radius: 10px; }
+  .tool-icon { width: 32px; height: 32px; border-radius: 8px; font-size: 11px; }
+  .tool-item b { font-size: 13px; line-height: 1.2; }
+  .tool-item small { font-size: 11px; line-height: 1.28; margin-top: 2px; }
+  .cause-grid { gap: 7px; }
+  .cause { padding: 9px; gap: 8px; border-radius: 11px; }
+  .cause.active { padding: 8px; }
+  .cause .cause-ico { width: 29px; height: 29px; flex-basis: 29px; }
+  .cause b { font-size: 13px; line-height: 1.2; }
+  .cause small { font-size: 11.5px; line-height: 1.3; margin-top: 2px; }
+  .render-node { padding: 8px; font-size: 11px; min-width: 90px; }
+  .render-arrow { font-size: 15px; }
+  .tech-grid { gap: 7px; }
+  .tech { padding: 9px; border-radius: 11px; }
+  .tech.active { padding: 8px; }
+  .tech b { font-size: 13px; }
+  .tech code { font-size: 10.5px; margin-top: 3px; }
+  .tech small { font-size: 11.5px; line-height: 1.3; margin-top: 3px; }
+  .memory-steps { gap: 6px; }
+  .memory-step { padding: 9px; border-radius: 11px; }
+  .memory-step.active { padding: 8px; }
+  .memory-step .step-icon { width: 29px; height: 29px; font-size: 13px; margin-bottom: 4px; }
+  .memory-step b { font-size: 12.5px; line-height: 1.2; }
+  .memory-step small { font-size: 11px; line-height: 1.28; margin-top: 2px; }
+  .leak-cause { padding: 8px; gap: 8px; border-radius: 10px; }
+  .leak-cause.active { padding: 7px; }
+  .leak-cause .cause-ico { width: 29px; height: 29px; flex-basis: 29px; }
+  .leak-cause b { font-size: 12.5px; line-height: 1.2; }
+  .leak-cause small { font-size: 11px; line-height: 1.28; margin-top: 2px; }
+  .compare-card { padding: 10px; border-radius: 12px; }
+  .compare-card b { font-size: 10px; }
+  .compare-card strong { font-size: 24px; margin-top: 5px; }
+  .compare-card small { font-size: 11px; line-height: 1.3; }
+  .compare-arrow { font-size: 18px; }
+  .fake-photo { height: 85px; }
+  .fake-photo.after { height: 70px; }
+  .task-card { padding: 9px; gap: 5px; border-radius: 11px; }
+  .task-card.active { padding: 8px; }
+  .task-no { font-size: 9px; }
+  .task-card b { font-size: 13px; line-height: 1.2; }
+  .task-card p { font-size: 11.5px; line-height: 1.3; }
+  .checklist { gap: 5px; }
+  .check { padding: 7px 8px; gap: 7px; font-size: 11.5px; line-height: 1.25; border-radius: 9px; }
+  .check input { width: 14px; height: 14px; flex-basis: 14px; }
+  .feedback { padding: 7px 9px; font-size: 11px; line-height: 1.3; }
+  .inline-note { padding: 7px 10px !important; font-size: 11.5px !important; line-height: 1.32 !important; }
+  .codebox { padding: 10px; font-size: 11px; line-height: 1.4; max-height: 235px; }
+
+  .cover { padding: 24px 32px; }
+  .cover-title { font-size: clamp(48px, 4vw, 60px); }
+  .cover-desc { font-size: 16px; line-height: 1.4; margin-top: 12px; }
+  .cover-question { padding: 12px 14px; margin-top: 14px; font-size: 13.5px; }
+  .cover-visual { padding: 15px; gap: 10px; }
+  .cover-dashboard { padding: 12px; }
+  .dash-head { font-size: 11px; margin-bottom: 9px; }
+  .dash-head span:last-child { font-size: 9px; }
+  .dash-metric { padding: 9px 8px; }
+  .dash-metric small { font-size: 9.5px; }
+  .dash-metric b { font-size: 25px; }
+  .dash-bars { height: 38px; margin-top: 9px; }
+  .path-step { padding: 8px 6px; }
+  .path-step b { font-size: 10.5px; }
+  .path-step small { font-size: 9.5px; }
+  .cover-bottom { padding-top: 10px; font-size: 9.5px; }
+}
+
+/* Slide 10: use the available left panel as a two-column demo workspace. */
+#slide[data-slide="10"] .left-col {
+  display: grid !important;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  justify-content: stretch;
+  gap: 8px;
+}
+#slide[data-slide="10"] .left-col > .section-kicker { grid-column: 1 / -1; grid-row: 1; }
+#slide[data-slide="10"] .task-grid { grid-column: 1 / -1; grid-row: 2; }
+#slide[data-slide="10"] #taskDetail { grid-column: 1; grid-row: 3 / 6; min-height: 0; justify-content: center; }
+#slide[data-slide="10"] #demoChecklist { grid-column: 2; grid-row: 3; grid-template-columns: 1fr 1fr; align-content: start; gap: 5px; }
+#slide[data-slide="10"] .actions-row { grid-column: 2; grid-row: 4; align-self: end; gap: 6px; }
+#slide[data-slide="10"] #demoFeedback { grid-column: 2; grid-row: 5; align-self: end; }
+#slide[data-slide="10"] #taskDetail { padding: 13px; gap: 7px; }
+#slide[data-slide="10"] #taskDetail h3 { font-size: clamp(16px, 1.2vw, 19px); }
+#slide[data-slide="10"] #taskDetail p { font-size: clamp(12px, .82vw, 13.5px); line-height: 1.38; }
+#slide[data-slide="10"] #taskDetail .detail-example { font-size: clamp(11px, .76vw, 12.5px); padding: 8px 9px; }
+#slide[data-slide="10"] .check { min-height: 31px; padding: 6px 7px; font-size: clamp(10.5px, .78vw, 12px); line-height: 1.22; }
+#slide[data-slide="10"] .task-card p { font-size: clamp(11px, .76vw, 12px); }
+#slide[data-slide="10"] .actions-row .btn { font-size: 10.5px; padding: 7px 9px; }
+#slide[data-slide="10"] #demoCount { font-size: 11px; }
+#slide[data-slide="10"] #demoFeedback { font-size: 11px; padding: 7px 9px; }
+
+@media (min-width: 781px) and (max-height: 800px) {
+  #slide[data-slide="10"] .left-col { gap: 7px; }
+  #slide[data-slide="10"] .task-grid { gap: 7px; }
+  #slide[data-slide="10"] .task-card { padding: 8px; gap: 4px; }
+  #slide[data-slide="10"] .task-card.active { padding: 7px; }
+  #slide[data-slide="10"] #taskDetail { padding: 10px 11px; gap: 5px; }
+  #slide[data-slide="10"] #taskDetail h3 { font-size: 16px; }
+  #slide[data-slide="10"] #taskDetail p { font-size: 11.5px; }
+  #slide[data-slide="10"] #taskDetail .detail-example { font-size: 10.8px; }
+  #slide[data-slide="10"] #demoChecklist { gap: 4px; }
+  #slide[data-slide="10"] .check { font-size: 10.5px; padding: 5px 6px; min-height: 27px; }
+  #slide[data-slide="10"] .actions-row .btn { font-size: 10px; padding: 6px 8px; }
+  #slide[data-slide="10"] #demoFeedback { font-size: 10.5px; padding: 6px 8px; }
+}
+
+/* Final slide-10 layout: readable two-column task cards, then full-width explanation and checklist. */
+#slide[data-slide="10"] .left-col {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+}
+#slide[data-slide="10"] .left-col > * { flex-shrink: 0; }
+#slide[data-slide="10"] #taskDetail { min-height: 0; justify-content: flex-start; }
+#slide[data-slide="10"] #demoChecklist { grid-template-columns: 1fr 1fr; align-content: start; }
+#slide[data-slide="10"] .task-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 781px) and (max-height: 800px) {
+  #slide[data-slide="10"] .left-col { gap: 7px; }
+  #slide[data-slide="10"] #taskDetail { padding: 10px 12px; gap: 5px; }
+  #slide[data-slide="10"] #taskDetail h3 { font-size: 17px; }
+  #slide[data-slide="10"] #taskDetail p { font-size: 12px; line-height: 1.35; }
+  #slide[data-slide="10"] #taskDetail .detail-example { font-size: 11px; padding: 7px 9px; }
+  #slide[data-slide="10"] .check { font-size: 11px; padding: 6px 8px; min-height: 28px; }
+}
+
+/* Distribute Sprint 11 demo elements through the full slide height. */
+#slide[data-slide="10"] .left-col { justify-content: space-between !important; }
+#slide[data-slide="10"] .task-card p { font-size: clamp(12.5px, .84vw, 14px); }
+#slide[data-slide="10"] .check { font-size: 12px; line-height: 1.3; padding: 7px 8px; }
+#slide[data-slide="10"] #taskDetail p { font-size: clamp(12.5px, .84vw, 14px); }
+#slide[data-slide="10"] #taskDetail .detail-example { font-size: clamp(11.5px, .78vw, 13px); }
+@media (min-width: 781px) and (max-height: 800px) {
+  #slide[data-slide="10"] .task-card p { font-size: 12.5px; }
+  #slide[data-slide="10"] .check { font-size: 12px; line-height: 1.3; padding: 7px 8px; }
+  #slide[data-slide="10"] #taskDetail p { font-size: 12.6px; }
+  #slide[data-slide="10"] #taskDetail .detail-example { font-size: 11.5px; }
+}
+
+
+
+/* Targeted spacing refinement: slides 02 and 05.
+   Keep related elements grouped instead of distributing them across the full column. */
+@media (min-width: 781px) {
+  #slide[data-slide="2"] .left-col,
+  #slide[data-slide="2"] .right-col,
+  #slide[data-slide="5"] .left-col,
+  #slide[data-slide="5"] .right-col {
+    justify-content: space-evenly !important;
+    gap: 0 !important;
+  }
+
+  #slide[data-slide="2"] #metricDetail,
+  #slide[data-slide="5"] #renderDetail {
+    margin-top: 1px;
+  }
+
+  #slide[data-slide="2"] .metric-grid,
+  #slide[data-slide="5"] .tech-grid {
+    margin-top: 0;
+    align-content: start;
+  }
+
+  #slide[data-slide="2"] .inline-note,
+  #slide[data-slide="5"] .inline-note {
+    margin-top: 0 !important;
+  }
+
+  #slide[data-slide="5"] .render-flow {
+    margin-top: 0;
+    align-items: center;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">13</div><div><div class="brand-name">INTERACTIVE CLASSROOM</div><div class="brand-sub">WEEK 13 · REACT NATIVE · PERFORMANCE & MEMORY</div></div></div>
+  <div class="actions">
+    <button class="tool" id="notesBtn" type="button">Catatan dosen</button>
+    <button class="tool" id="presentBtn" type="button">Presenter</button>
+    <button class="tool" id="fullBtn" type="button">Fullscreen</button>
+  </div>
+</header>
+<aside class="sidebar">
+  <div class="side-label">ALUR PEMBELAJARAN</div>
+  <nav class="nav" id="nav"></nav>
+  <div class="side-foot"><b>Sprint 11 · PresidentKu</b>Fokus: mengukur performa, mengurangi re-render yang tidak perlu, dan memastikan resource dilepas saat tidak digunakan.</div>
+</aside>
+<main class="main">
+  <div class="main-head"><strong id="headLabel">SLIDE 01 / PEMBUKA</strong><div class="progress"><span id="progressBar"></span></div><span class="progress-text" id="progressText">1 / 10</span></div>
+  <section class="slide cover" id="slide" aria-live="polite"></section>
+  <div class="teacher-notes" id="teacherNotes"><b>Catatan pengajar</b><span id="notesText"></span></div>
+  <div class="bottom">
+    <div class="bottom-info">Gunakan ← → untuk berpindah slide · Klik elemen untuk mengeksplorasi konsep</div>
+    <div class="pager"><button class="tool" id="prevBtn" type="button">← Sebelumnya</button><div class="dots" id="dots"></div><button class="tool" id="nextBtn" type="button">Berikutnya →</button></div>
+  </div>
+</main>
+</div>
+<script>
+const navTitles=[
+  'From Slow App to Optimized App',
+  'Apa itu app performance?',
+  'Ukur sebelum optimasi',
+  'Temukan performance bottleneck',
+  'Rendering optimization',
+  'Mobile memory management',
+  'Mengenali memory leak',
+  'Resource cleanup',
+  'Data & image optimization',
+  'Sprint 11 · Demo & completion'
+];
+const notes=[
+  'Buka dengan pertanyaan utama: bagaimana memastikan aplikasi mobile tetap cepat, responsif, dan tidak menghabiskan sumber daya secara berlebihan? Perkenalkan PresidentKu sebagai aplikasi yang akan diukur dan dioptimalkan.',
+  'Tekankan bahwa performa bukan hanya kecepatan membuka halaman. Bahas respons terhadap interaksi, kelancaran animasi (FPS), startup time, CPU, dan RAM. Hubungkan indikator tersebut dengan gejala yang dapat dirasakan pengguna.',
+  'Tekankan prinsip measure before optimizing. Jelaskan kegunaan React Native DevTools, React Profiler, Android Studio Profiler, Xcode Instruments, dan Expo Development Tools. Mahasiswa perlu mencatat baseline sebelum mengubah kode.',
+  'Ajak mahasiswa mencari sumber masalah, bukan langsung menambahkan memoization. Gunakan alur PresidentKu: dashboard dibuka, banyak komponen render, proses berat, respons melambat, lalu user mengalami lag.',
+  'Jelaskan bahwa perubahan state dapat memicu re-render. Perkenalkan React.memo, useMemo, useCallback, dan component separation sebagai teknik yang dipilih berdasarkan hasil profiling, bukan dipasang pada semua komponen.',
+  'Jelaskan memory allocation, penggunaan RAM, pelepasan memori, dan garbage collection. Tekankan bahwa memory management adalah pengelolaan penggunaan memori selama aplikasi berjalan.',
+  'Gunakan contoh resource yang tertinggal: object masih direferensikan, subscription tidak dihentikan, event listener tidak dibersihkan, dan timer tetap berjalan. Hubungkan dampaknya dengan RAM meningkat, aplikasi melambat, tekanan memori, hingga crash.',
+  'Tunjukkan bahwa resource yang dibuat perlu dibersihkan ketika sudah tidak diperlukan. Bahas event listener, subscription, timer, network request, dan cleanup pada useEffect ketika komponen unmount.',
+  'Jelaskan strategi gambar dan data: resize dan compression, efficient list rendering, pagination, lazy loading, dan optimasi FlatList. Bandingkan contoh gambar 1920×1080 (1.8 MB) dengan 720×405 (230 KB).',
+  'Jelaskan tiga deliverable Sprint 11: monitor performa, optimalkan rendering, dan cegah memory leak. Demo harus membandingkan hasil sebelum dan sesudah optimasi, bukan hanya menunjukkan kode.'
+];
+const slides=[
+{cover:true,label:'WEEK 13 · SPRINT 11',title:'FROM SLOW APP TO OPTIMIZED APP',subtitle:'PERFORMANCE OPTIMIZATION & MEMORY MANAGEMENT',body:()=>`
+ <div class="cover-grid">
+  <div>
+   <h1 class="cover-title">FROM SLOW APP<br>TO <em>OPTIMIZED APP</em></h1>
+   <p class="cover-desc">Membangun aplikasi mobile yang responsif, lancar, dan efisien menggunakan sumber daya perangkat.</p>
+   <div class="cover-question">Pertanyaan utama: bagaimana memastikan aplikasi tetap <span>cepat</span>, <span>responsif</span>, dan tidak menghabiskan resource secara berlebihan?</div>
+  </div>
+  <div class="cover-visual">
+   <div class="cover-dashboard">
+    <div class="dash-head"><span>♛ &nbsp; PRESIDENTKU · PERFORMANCE</span><span>LIVE PROFILE</span></div>
+    <div class="dash-metrics"><div class="dash-metric"><small>FRAME RATE</small><b>58 FPS</b></div><div class="dash-metric"><small>CPU USAGE</small><b>28%</b></div><div class="dash-metric"><small>MEMORY</small><b>1.2 GB</b></div></div>
+    <div class="dash-bars"><i style="--h:38%"></i><i style="--h:56%"></i><i style="--h:48%"></i><i style="--h:76%"></i><i style="--h:61%"></i><i style="--h:88%"></i><i style="--h:72%"></i><i style="--h:94%"></i><i style="--h:81%"></i><i style="--h:99%"></i></div>
+   </div>
+   <div class="cover-path"><div class="path-step"><b>01 · MEASURE</b><small>Ukur performa</small></div><div class="path-step"><b>02 · DIAGNOSE</b><small>Temukan bottleneck</small></div><div class="path-step"><b>03 · OPTIMIZE</b><small>Perbaiki aplikasi</small></div><div class="path-step"><b>04 · VERIFY</b><small>Uji kembali</small></div></div>
+  </div>
+ </div>
+ <div class="cover-bottom"><span><strong>SPRINT 11</strong> · PERFORMANCE MONITORING & MEMORY MANAGEMENT</span><span>REACT NATIVE · PRESIDENTKU</span></div>`},
+{label:'KONSEP · APPLICATION PERFORMANCE',title:'Performa aplikasi bukan sekadar cepat dibuka.',subtitle:'Performa adalah seberapa baik aplikasi berjalan dari sisi kecepatan, kelancaran interaksi, dan efisiensi sumber daya.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Apa yang dirasakan pengguna?</span>
+  <p class="lead">Aplikasi yang baik merespons input tanpa jeda, menampilkan animasi dengan lancar, dan tetap hemat resource.</p>
+  <div class="card"><div class="row"><span class="number yellow">!</span><div><h3>Gejala aplikasi bermasalah</h3><p>Halaman lama dibuka, animasi patah-patah, tombol terlambat merespons, atau penggunaan RAM terlalu besar.</p></div></div></div>
+  <div class="callout"><div class="callout-mark">✓</div><div><b>Inti pengukuran</b><span>Performa dinilai dari responsiveness, frame rate, startup time, CPU, dan RAM — bukan dari satu indikator saja.</span></div></div>
+  <div class="detail" id="metricDetail"><span class="detail-label">Indikator terpilih · FPS</span><h3>Frame Rate</h3><p>Mengukur kelancaran tampilan dan animasi dalam frame per second. Frame rate yang rendah dapat membuat transisi terasa patah-patah.</p><div class="detail-example">Fokus observasi: apakah scrolling dan animasi PresidentKu terasa mulus?</div></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Pilih indikator performa</span>
+  <div class="metric-grid">
+   <button class="metric-card active" data-action="metric" data-metric="fps"><span class="metric-symbol">◴</span><b>Frame Rate</b><small>Kelancaran tampilan (FPS)</small></button>
+   <button class="metric-card" data-action="metric" data-metric="startup"><span class="metric-symbol">◷</span><b>Startup Time</b><small>Waktu aplikasi mulai berjalan</small></button>
+   <button class="metric-card" data-action="metric" data-metric="response"><span class="metric-symbol">↯</span><b>Responsiveness</b><small>Respons terhadap interaksi</small></button>
+   <button class="metric-card" data-action="metric" data-metric="cpu"><span class="metric-symbol">▦</span><b>CPU Usage</b><small>Beban pemrosesan perangkat</small></button>
+   <button class="metric-card" data-action="metric" data-metric="ram"><span class="metric-symbol">▤</span><b>RAM Usage</b><small>Memori yang dipakai aplikasi</small></button>
+  </div>
+  <div class="inline-note" style="border-left:3px solid var(--yellow);background:#fff9df;padding:10px 12px;border-radius:0 10px 10px 0;color:#725c13;font-size:9px;line-height:1.45">Aplikasi bisa terasa cepat saat startup, tetapi tetap buruk jika interaksi lambat atau penggunaan memori terus meningkat.</div>
+ </div>
+</div>`},
+{label:'MONITORING · MEASURE BEFORE OPTIMIZING',title:'Ukur kondisi awal sebelum mengubah kode.',subtitle:'Profiling membantu menemukan bagian yang benar-benar bermasalah dan membuktikan apakah optimasi memberi dampak.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Baseline PresidentKu · contoh hasil monitoring</span>
+  <div class="card" style="background:#13264e;border-color:#13264e;color:white;padding:15px">
+   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:11px;color:#f5f8ff">♛ PresidentKu — Dashboard</b><span class="tag green">BASELINE</span></div>
+   <div class="metric-grid" style="margin-top:11px">
+    <div class="metric-card" style="background:#203967;border-color:#36517e"><small style="color:#bdd0ed">FPS</small><b style="font-size:22px;color:#7ee1b2">58</b><small style="color:#9db4d8">frame/sec</small></div>
+    <div class="metric-card" style="background:#203967;border-color:#36517e"><small style="color:#bdd0ed">CPU</small><b style="font-size:22px;color:#ffdb73">32%</b><small style="color:#9db4d8">utilization</small></div>
+    <div class="metric-card" style="background:#203967;border-color:#36517e"><small style="color:#bdd0ed">RAM</small><b style="font-size:22px;color:#7dc9ff">1.4 GB</b><small style="color:#9db4d8">memory</small></div>
+   </div>
+  </div>
+  <div class="flow">
+   <div class="flow-step"><span class="node">1</span><b>Run app</b><small>Jalankan PresidentKu di perangkat.</small></div>
+   <div class="flow-step"><span class="node">2</span><b>Open dashboard</b><small>Buka halaman yang ingin diuji.</small></div>
+   <div class="flow-step"><span class="node">3</span><b>Monitor</b><small>Amati FPS, CPU, dan RAM.</small></div>
+   <div class="flow-step"><span class="node">4</span><b>Record</b><small>Catat baseline pengukuran.</small></div>
+  </div>
+  <div class="inline-note" style="border-left:3px solid var(--yellow);background:#fff9df;padding:9px 11px;border-radius:0 10px 10px 0;color:#725c13;font-size:9px;line-height:1.45">Baseline = data pembanding sebelum optimasi. Uji pada alur penggunaan dan perangkat yang sama.</div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Tools untuk profiling</span>
+  <div class="tool-list">
+   <button class="tool-item active" data-action="tool" data-tool="devtools"><span class="tool-icon">RN</span><span><b>React Native DevTools</b><small>Inspeksi aplikasi dan debugging.</small></span></button>
+   <button class="tool-item" data-action="tool" data-tool="profiler"><span class="tool-icon">◎</span><span><b>React Profiler</b><small>Analisis rendering komponen.</small></span></button>
+   <button class="tool-item" data-action="tool" data-tool="android"><span class="tool-icon">A</span><span><b>Android Studio Profiler</b><small>Monitoring CPU, memory, dan aktivitas Android.</small></span></button>
+   <button class="tool-item" data-action="tool" data-tool="xcode"><span class="tool-icon">X</span><span><b>Xcode Instruments</b><small>Analisis performa dan resource iOS.</small></span></button>
+   <button class="tool-item" data-action="tool" data-tool="expo"><span class="tool-icon">E</span><span><b>Expo Development Tools</b><small>Debugging dan monitoring aplikasi Expo.</small></span></button>
+  </div>
+  <div class="detail" id="toolDetail"><span class="detail-label">Tool terpilih</span><h3>React Native DevTools</h3><p>Gunakan untuk menginspeksi aplikasi dan membantu proses debugging sebelum menentukan bagian yang perlu dioptimalkan.</p></div>
+ </div>
+</div>`},
+{label:'DIAGNOSIS · PERFORMANCE BOTTLENECK',title:'Temukan sumber bottleneck, bukan menebak.',subtitle:'Performance bottleneck adalah kondisi yang membatasi kinerja aplikasi dan membuat aplikasi berjalan lebih lambat.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Penyebab umum</span>
+  <div class="cause-grid">
+   <button class="cause active" data-action="bottleneck" data-bottleneck="render"><span class="cause-ico">▱</span><span><b>Excessive rendering</b><small>Komponen terlalu sering re-render.</small></span></button>
+   <button class="cause" data-action="bottleneck" data-bottleneck="compute"><span class="cause-ico">▦</span><span><b>Heavy computation</b><small>Proses perhitungan terlalu berat.</small></span></button>
+   <button class="cause" data-action="bottleneck" data-bottleneck="data"><span class="cause-ico">▤</span><span><b>Large data processing</b><small>Memproses data dalam jumlah besar.</small></span></button>
+   <button class="cause" data-action="bottleneck" data-bottleneck="network"><span class="cause-ico">⇅</span><span><b>Network-dependent UI</b><small>Tampilan terlalu bergantung pada jaringan.</small></span></button>
+   <button class="cause" data-action="bottleneck" data-bottleneck="structure"><span class="cause-ico">⌘</span><span><b>Inefficient structure</b><small>Struktur komponen tidak efisien.</small></span></button>
+  </div>
+  <div class="detail" id="bottleneckDetail"><span class="detail-label">Bottleneck terpilih · excessive rendering</span><h3>Render lebih sering dari yang dibutuhkan.</h3><p>Perubahan state atau props dapat memicu render ulang. Periksa komponen yang benar-benar berubah dan berapa banyak komponen lain yang ikut dirender.</p><div class="detail-example">Tindakan: gunakan React Profiler untuk menemukan komponen yang sering re-render.</div></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Contoh alur masalah di PresidentKu</span>
+  <div class="flow" style="grid-template-columns:1fr">
+   <div class="flow-step" style="flex-direction:row;align-items:center"><span class="node">01</span><div><b>User opens dashboard</b><small>Pengguna membuka halaman dashboard.</small></div></div>
+   <div style="text-align:center;color:#1684d8;font-weight:950">↓</div>
+   <div class="flow-step" style="flex-direction:row;align-items:center"><span class="node">02</span><div><b>Multiple components render</b><small>Banyak komponen melakukan rendering.</small></div></div>
+   <div style="text-align:center;color:#1684d8;font-weight:950">↓</div>
+   <div class="flow-step" style="flex-direction:row;align-items:center"><span class="node">03</span><div><b>Heavy processing</b><small>Perhitungan dan pemrosesan menjadi berat.</small></div></div>
+   <div style="text-align:center;color:#1684d8;font-weight:950">↓</div>
+   <div class="flow-step" style="flex-direction:row;align-items:center;background:#fff5f4;border-color:#f1d1cf"><span class="node" style="background:#fff0ef;color:#c84d4d">04</span><div><b style="color:#b13f3f">Slow response · UX lag</b><small>UI terlambat merespons interaksi.</small></div></div>
+  </div>
+  <div class="callout"><div class="callout-mark">!</div><div><b>Urutan kerja yang benar</b><span>Measure → identify bottleneck → optimize → test again. Jangan mengoptimalkan semua bagian tanpa bukti.</span></div></div>
+ </div>
+</div>`},
+{label:'OPTIMIZATION · RENDERING',title:'Kurangi re-render yang tidak diperlukan.',subtitle:'Optimasi rendering menjaga UI tetap efisien tanpa mengubah fungsionalitas aplikasi.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Alur rendering</span>
+  <div class="render-flow"><div class="render-node">State change</div><span class="render-arrow">→</span><div class="render-node">Component re-render</div><span class="render-arrow">→</span><div class="render-node">Check dependencies</div></div>
+  <div class="callout"><div class="callout-mark">✓</div><div><b>Target optimasi</b><span>Hindari pekerjaan berulang yang tidak mengubah hasil UI dan pertahankan perilaku aplikasi.</span></div></div>
+  <div class="detail" id="renderDetail"><span class="detail-label">Teknik terpilih · React.memo</span><h3>Mencegah re-render komponen saat props tidak berubah.</h3><p>React.memo melakukan memoization pada hasil render komponen fungsi. Komponen dapat melewati render ulang ketika props yang diterima tetap sama.</p><div class="detail-example">Gunakan ketika profiling menunjukkan komponen sering re-render dengan props yang tidak berubah.</div></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Pilih teknik optimasi</span>
+  <div class="tech-grid">
+   <button class="tech active" data-action="render-tech" data-tech="memo"><b>React.memo</b><code>React.memo(Component)</code><small>Mencegah re-render ketika props tidak berubah.</small></button>
+   <button class="tech" data-action="render-tech" data-tech="usememo"><b>useMemo</b><code>useMemo(fn, deps)</code><small>Menyimpan hasil komputasi agar tidak dihitung ulang.</small></button>
+   <button class="tech" data-action="render-tech" data-tech="callback"><b>useCallback</b><code>useCallback(fn, deps)</code><small>Menjaga referensi fungsi tetap stabil antar-render.</small></button>
+   <button class="tech" data-action="render-tech" data-tech="separation"><b>Component separation</b><code>Small components</code><small>Memisahkan komponen sesuai tanggung jawabnya.</small></button>
+  </div>
+  <div class="inline-note" style="border-left:3px solid var(--yellow);background:#fff9df;padding:10px 12px;border-radius:0 10px 10px 0;color:#725c13;font-size:9px;line-height:1.45">Gunakan memoization berdasarkan hasil profiling. Menerapkannya secara berlebihan juga menambah kompleksitas dan overhead.</div>
+ </div>
+</div>`},
+{label:'MEMORY · RESOURCE MANAGEMENT',title:'Memori perlu dialokasikan, digunakan, lalu dilepas.',subtitle:'Memory management mengelola penggunaan memori aplikasi selama berjalan agar resource perangkat tetap efisien.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Siklus penggunaan memori</span>
+  <div class="memory-steps">
+   <button class="memory-step active" data-action="memory-step" data-step="allocate"><span class="step-icon">＋</span><b>Allocation</b><small>Memesan memori saat dibutuhkan.</small></button>
+   <button class="memory-step" data-action="memory-step" data-step="use"><span class="step-icon">▣</span><b>In use</b><small>Aplikasi menggunakan RAM.</small></button>
+   <button class="memory-step" data-action="memory-step" data-step="release"><span class="step-icon">−</span><b>Deallocation</b><small>Melepas memori yang tidak digunakan.</small></button>
+   <button class="memory-step" data-action="memory-step" data-step="gc"><span class="step-icon">↻</span><b>Garbage collection</b><small>Membersihkan objek yang tidak lagi terjangkau.</small></button>
+  </div>
+  <div class="detail" id="memoryDetail"><span class="detail-label">Tahap terpilih · allocation</span><h3>Memory allocation</h3><p>Memori disediakan untuk data dan objek yang dibutuhkan aplikasi. Penggunaan memori perlu dipantau selama aplikasi berjalan.</p><div class="detail-example">Contoh: aplikasi memuat daftar pengumuman dan menyimpan data yang diperlukan untuk menampilkannya.</div></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Konsep utama</span>
+  <div class="list">
+   <div class="list-row"><span class="number purple">01</span><div><b>RAM & application memory</b><small>Ruang memori perangkat yang digunakan oleh aplikasi.</small></div></div>
+   <div class="list-row"><span class="number">02</span><div><b>Memory allocation</b><small>Proses menyediakan memori untuk kebutuhan aplikasi.</small></div></div>
+   <div class="list-row"><span class="number yellow">03</span><div><b>Memory deallocation</b><small>Proses melepaskan memori yang sudah tidak digunakan.</small></div></div>
+   <div class="list-row"><span class="number green">04</span><div><b>Resource utilization</b><small>Efisiensi penggunaan CPU, RAM, dan sumber daya lain.</small></div></div>
+  </div>
+  <div class="callout"><div class="callout-mark">!</div><div><b>Waspadai memori yang terus meningkat</b><span>Objek atau resource yang tertahan dapat membuat penggunaan RAM bertambah dari waktu ke waktu.</span></div></div>
+ </div>
+</div>`},
+{label:'MEMORY · LEAK PREVENTION',title:'Memory leak terjadi saat resource tidak dilepas.',subtitle:'Memory leak adalah kondisi ketika memori tetap digunakan meskipun resource tersebut sudah tidak diperlukan.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Penyebab utama</span>
+  <div class="list">
+   <button class="leak-cause active" data-action="leak" data-leak="objects"><span class="cause-ico">▱</span><span><b>Object references</b><small>Objek masih direferensikan sehingga tidak dapat dibersihkan.</small></span></button>
+   <button class="leak-cause" data-action="leak" data-leak="subscriptions"><span class="cause-ico">◉</span><span><b>Unreleased subscriptions</b><small>Subscription tidak dihentikan ketika sudah tidak diperlukan.</small></span></button>
+   <button class="leak-cause" data-action="leak" data-leak="listeners"><span class="cause-ico">⌁</span><span><b>Uncleaned event listeners</b><small>Listener tetap aktif setelah komponen tidak digunakan.</small></span></button>
+   <button class="leak-cause" data-action="leak" data-leak="timers"><span class="cause-ico">◷</span><span><b>Unmanaged timers</b><small>Timer tetap berjalan setelah layar ditinggalkan.</small></span></button>
+  </div>
+  <div class="detail" id="leakDetail"><span class="detail-label">Penyebab terpilih · object references</span><h3>Objek masih tertahan.</h3><p>Referensi yang masih aktif membuat objek tetap dianggap digunakan, sehingga memori tidak dapat dibebaskan oleh garbage collection.</p></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Alur dan dampak</span>
+  <div class="flow" style="grid-template-columns:1fr">
+   <div class="flow-step" style="flex-direction:row;align-items:center"><span class="node">01</span><div><b>Component mount</b><small>Komponen dibuat dan memasang resource.</small></div></div>
+   <div style="text-align:center;color:#1684d8;font-weight:950">↓</div>
+   <div class="flow-step" style="flex-direction:row;align-items:center"><span class="node">02</span><div><b>Create listener / timer</b><small>Resource mulai digunakan.</small></div></div>
+   <div style="text-align:center;color:#1684d8;font-weight:950">↓</div>
+   <div class="flow-step" style="flex-direction:row;align-items:center"><span class="node" style="background:#fff0ef;color:#c84d4d">03</span><div><b>Component unmount</b><small>Komponen dilepas tetapi resource tertinggal.</small></div></div>
+   <div style="text-align:center;color:#c84d4d;font-weight:950">↓</div>
+   <div class="flow-step" style="flex-direction:row;align-items:center;background:#fff5f4;border-color:#f1d1cf"><span class="node" style="background:#fff0ef;color:#c84d4d">04</span><div><b style="color:#b13f3f">Memory leak risk</b><small>RAM naik, aplikasi melambat, bahkan dapat crash.</small></div></div>
+  </div>
+  <div class="detail" style="background:#fff5f4;color:#8f3434;border:1px solid #f1d1cf"><span class="detail-label" style="color:#b95454">Dampak yang harus dikenali</span><h3 style="color:#9e3333">RAM meningkat · UI melambat · risiko crash</h3><p style="color:#8f5a5a">Perhatikan tren penggunaan memori, khususnya setelah navigasi berulang atau layar dibuka dan ditutup berkali-kali.</p></div>
+ </div>
+</div>`},
+{label:'IMPLEMENTASI · RESOURCE CLEANUP',title:'Bersihkan resource ketika tidak lagi digunakan.',subtitle:'Pasang resource ketika dibutuhkan dan lepaskan melalui cleanup agar listener, subscription, timer, dan request tidak tertinggal.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Pola cleanup pada React Native</span>
+  <div class="codebox" id="cleanupCode"><span class="code-key">useEffect</span>(() =&gt; {
+  <span class="code-comment">// Pasang listener</span>
+  const sub = AppState.addEventListener(
+    <span class="code-string">'change'</span>, handleAppStateChange
+  );
+
+  <span class="code-comment">// Cleanup saat komponen dilepas</span>
+  return () =&gt; {
+    sub.remove();
+  };
+}, []);</div>
+  <div class="actions-row"><button class="btn primary" data-action="copy-code">Salin contoh kode</button><button class="btn" data-action="cleanup" data-cleanup="listener">Event listener</button><button class="btn" data-action="cleanup" data-cleanup="timer">Timer</button><button class="btn" data-action="cleanup" data-cleanup="request">Network request</button></div>
+  <div class="detail" id="cleanupDetail"><span class="detail-label">Cleanup terpilih · event listener</span><h3>Panggil remove() ketika listener tidak lagi dibutuhkan.</h3><p>Subscription yang dibuat melalui addEventListener perlu dilepas agar tidak terus menerima event setelah komponen tidak digunakan.</p></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Resource yang harus dikelola</span>
+  <div class="list">
+   <div class="list-row"><span class="number">01</span><div><b>Event listener</b><small>Hapus listener ketika tidak diperlukan.</small></div></div>
+   <div class="list-row"><span class="number purple">02</span><div><b>Subscription</b><small>Berhenti dari stream atau observer.</small></div></div>
+   <div class="list-row"><span class="number yellow">03</span><div><b>Timer</b><small>Hentikan setTimeout atau setInterval.</small></div></div>
+   <div class="list-row"><span class="number green">04</span><div><b>Network request</b><small>Batalkan request yang tidak lagi dibutuhkan, bila memungkinkan.</small></div></div>
+  </div>
+  <div class="flow" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+   <div class="flow-step"><span class="node">1</span><b>Create resource</b><small>Pasang listener, timer, atau request.</small></div>
+   <div class="flow-step"><span class="node">2</span><b>Use resource</b><small>Resource bekerja saat dibutuhkan.</small></div>
+   <div class="flow-step"><span class="node">3</span><b>Unmount</b><small>Komponen tidak lagi digunakan.</small></div>
+   <div class="flow-step"><span class="node">4</span><b>Cleanup</b><small>Lepaskan semua resource.</small></div>
+  </div>
+ </div>
+</div>`},
+{label:'OPTIMIZATION · DATA & IMAGE',title:'Gunakan resource secara bijak saat memuat data.',subtitle:'Optimasi gambar dan daftar data mengurangi penggunaan CPU, RAM, dan bandwidth ketika aplikasi menampilkan banyak konten.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Teknik optimasi</span>
+  <div class="list">
+   <div class="list-row"><span class="number">01</span><div><b>Image resizing & compression</b><small>Sesuaikan dimensi gambar dengan kebutuhan UI dan perkecil ukuran file.</small></div></div>
+   <div class="list-row"><span class="number purple">02</span><div><b>Efficient list rendering</b><small>Render daftar secara efisien; optimalkan FlatList bila menampilkan banyak item.</small></div></div>
+   <div class="list-row"><span class="number yellow">03</span><div><b>Pagination</b><small>Bagi dataset menjadi beberapa halaman dan ambil data yang diperlukan.</small></div></div>
+   <div class="list-row"><span class="number green">04</span><div><b>Lazy loading</b><small>Muat data atau gambar saat dibutuhkan, bukan semuanya sekaligus.</small></div></div>
+  </div>
+  <div class="detail"><span class="detail-label">Alur di PresidentKu</span><h3>Large dataset → pagination → load required data → render visible items.</h3><p>Tampilkan item yang diperlukan terlebih dahulu. Hindari memuat dan merender seluruh dataset sekaligus.</p></div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Contoh optimasi gambar</span>
+  <div class="before-after">
+   <div class="compare-card"><b>Before</b><div class="fake-photo"></div><strong>1.8 MB</strong><small>1920 × 1080</small></div>
+   <div class="compare-arrow">→</div>
+   <div class="compare-card after"><b>After</b><div class="fake-photo after"></div><strong style="color:#15956b">230 KB</strong><small>720 × 405</small></div>
+  </div>
+  <div class="detail" style="background:#eaf8f0;color:#176447;border:1px solid #c7ead7"><span class="detail-label" style="color:#21845e">Hasil optimasi</span><h3 style="color:#176447">Ukuran gambar lebih kecil, memori lebih efisien.</h3><p style="color:#477e67">Contoh pada materi: dimensi gambar disesuaikan dari 1920 × 1080 menjadi 720 × 405, dengan ukuran file dari 1.8 MB menjadi 230 KB.</p></div>
+  <div class="inline-note" style="border-left:3px solid var(--yellow);background:#fff9df;padding:9px 11px;border-radius:0 10px 10px 0;color:#725c13;font-size:9px;line-height:1.45">Tujuan optimasi bukan sekadar memperkecil file, tetapi menjaga kualitas visual yang tetap sesuai kebutuhan UI.</div>
+ </div>
+</div>`},
+{label:'SPRINT 11 · DEMO & COMPLETION',title:'Buktikan optimasi melalui pengukuran sebelum dan sesudah.',subtitle:'Sprint 11 selesai ketika PresidentKu lebih efisien, resource dibersihkan, dan hasilnya dapat ditunjukkan saat demo.',body:()=>`
+<div class="content">
+ <div class="left-col">
+  <span class="section-kicker">Tiga deliverable Sprint 11</span>
+  <div class="task-grid">
+   <button class="task-card active" data-action="task" data-task="monitor"><span class="task-no">TASK 01</span><b>Monitor performance</b><p>Ukur FPS, CPU, RAM dan catat baseline.</p></button>
+   <button class="task-card" data-action="task" data-task="render"><span class="task-no">TASK 02</span><b>Optimize rendering</b><p>Identifikasi komponen lambat dan kurangi re-render.</p></button>
+   <button class="task-card" data-action="task" data-task="memory"><span class="task-no">TASK 03</span><b>Prevent memory leak</b><p>Bersihkan resource dan verifikasi penggunaan memori.</p></button>
+  </div>
+  <div class="detail" id="taskDetail"><span class="detail-label">Task 01 · Monitor performance</span><h3>Miliki data baseline PresidentKu.</h3><p>Jalankan aplikasi, buka dashboard, ukur FPS, CPU, dan RAM, lalu catat kondisi awal sebelum optimasi.</p><div class="detail-example">Output: data awal yang dapat dibandingkan dengan hasil setelah optimasi.</div></div>
+  <div class="checklist" id="demoChecklist">
+   <label class="check"><input type="checkbox" class="demo-check">Aplikasi PresidentKu dijalankan</label>
+   <label class="check"><input type="checkbox" class="demo-check">Performa awal diukur</label>
+   <label class="check"><input type="checkbox" class="demo-check">FPS, CPU, dan RAM ditampilkan</label>
+   <label class="check"><input type="checkbox" class="demo-check">Komponen re-render diidentifikasi</label>
+   <label class="check"><input type="checkbox" class="demo-check">Hasil optimasi rendering ditunjukkan</label>
+   <label class="check"><input type="checkbox" class="demo-check">Resource cleanup didemonstrasikan</label>
+   <label class="check"><input type="checkbox" class="demo-check">Hasil sebelum/sesudah dibandingkan</label>
+  </div>
+  <div class="actions-row"><button class="btn primary" data-action="validate-demo">Validasi demo</button><button class="btn" data-action="reset-demo">Reset checklist</button><span class="small" id="demoCount">0 / 7 kriteria</span></div>
+  <div class="feedback" id="demoFeedback">Centang kriteria yang sudah ditunjukkan saat demo.</div>
+ </div>
+ <div class="right-col">
+  <span class="section-kicker">Contoh hasil pengujian pada materi</span>
+  <div class="before-after">
+   <div class="compare-card"><b>Sebelum</b><strong>38 FPS</strong><small>CPU 42% · RAM 1.8 GB</small></div>
+   <div class="compare-arrow">→</div>
+   <div class="compare-card after"><b>Sesudah</b><strong style="color:#15956b">58 FPS</strong><small>CPU 28% · RAM 1.2 GB</small></div>
+  </div>
+  <div class="list">
+   <div class="list-row"><span class="number green">✓</span><div><b>Rendering lebih efisien</b><small>Komponen tidak melakukan render ulang yang tidak diperlukan.</small></div></div>
+   <div class="list-row"><span class="number green">✓</span><div><b>Resource dibersihkan</b><small>Listener, subscription, timer, dan request ditangani.</small></div></div>
+   <div class="list-row"><span class="number green">✓</span><div><b>Performa aplikasi meningkat</b><small>Perubahan dibuktikan dengan hasil monitoring.</small></div></div>
+  </div>
+  <div class="callout"><div class="callout-mark">🏁</div><div><b>Sprint 11 selesai</b><span>Demo optimasi performa PresidentKu dan penyelesaian tiga deliverable.</span></div></div>
+ </div>
+</div>`}
+];
+const $=id=>document.getElementById(id);
+let current=0,showNotes=false,presenter=false;
+const nav=$('nav');
+nav.innerHTML=navTitles.map((t,i)=>`<button type="button" data-go="${i}"><span class="nav-num">${String(i+1).padStart(2,'0')}</span><span>${t}</span></button>`).join('');
+$('dots').innerHTML=slides.map((_,i)=>`<button type="button" data-go="${i}" aria-label="Slide ${i+1}"></button>`).join('');
+function go(index){current=Math.max(0,Math.min(slides.length-1,index));render();}
+function render(){
+ const s=slides[current],el=$('slide');
+ el.dataset.slide=String(current+1);
+ el.className='slide'+(s.cover?' cover':'');
+ if(s.cover){el.innerHTML=`<div class="cover-top"><span class="cover-label">WEEK 13 · SPRINT 11</span><span class="cover-kicker">${s.subtitle}</span></div>${s.body()}`;}
+ else{el.innerHTML=`<div class="slide-head"><span class="slide-no">SLIDE ${String(current+1).padStart(2,'0')}</span><span class="eyebrow">${s.label}</span></div><div class="title-block"><h1 class="title">${s.title}</h1><p class="subtitle">${s.subtitle}</p><div class="accent"></div></div>${s.body()}`;}
+ $('headLabel').textContent=`SLIDE ${String(current+1).padStart(2,'0')} / ${s.cover?'PEMBUKA':s.label}`;
+ $('progressBar').style.width=((current+1)/slides.length*100)+'%';$('progressText').textContent=`${current+1} / ${slides.length}`;
+ document.querySelectorAll('#nav button').forEach((b,i)=>b.classList.toggle('active',i===current));
+ document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('active',i===current));
+ $('prevBtn').disabled=current===0;$('prevBtn').style.opacity=current===0?'.45':'1';$('nextBtn').disabled=current===slides.length-1;$('nextBtn').style.opacity=current===slides.length-1?'.45':'1';
+ $('notesText').textContent=notes[current];$('teacherNotes').classList.toggle('show',showNotes);
+ if(current===9)updateDemoCount();
+}
+function setInner(id,label,title,desc,example=''){$(id).innerHTML=`<span class="detail-label">${label}</span><h3>${title}</h3><p>${desc}</p>${example?`<div class="detail-example">${example}</div>`:''}`;}
+function setMetric(key){
+ const d={fps:['FPS','Frame Rate','Mengukur kelancaran tampilan dan animasi dalam frame per second. Frame rate yang rendah dapat membuat transisi terasa patah-patah.','Fokus observasi: apakah scrolling dan animasi PresidentKu terasa mulus?'],startup:['Startup time','Startup Time','Mengukur waktu yang dibutuhkan aplikasi sejak dijalankan hingga siap digunakan.','Fokus observasi: berapa lama sampai pengguna dapat berinteraksi dengan dashboard?'],response:['Responsiveness','UI Responsiveness','Mengukur seberapa cepat aplikasi merespons tindakan pengguna seperti tap, scroll, dan navigasi.','Fokus observasi: apakah tombol dan perpindahan halaman merespons tanpa jeda?'],cpu:['CPU utilization','CPU Usage','Mengukur beban pemrosesan pada prosesor perangkat saat aplikasi berjalan.','Fokus observasi: apakah ada proses berat yang membuat CPU terus bekerja tinggi?'],ram:['Memory utilization','RAM Usage','Mengukur jumlah memori perangkat yang digunakan aplikasi.','Fokus observasi: apakah penggunaan memori naik terus setelah navigasi berulang?']};const x=d[key];document.querySelectorAll('[data-action="metric"]').forEach(b=>b.classList.toggle('active',b.dataset.metric===key));setInner('metricDetail',`Indikator terpilih · ${x[0]}`,x[1],x[2],x[3]);
+}
+function setTool(key){const d={devtools:['React Native DevTools','Gunakan untuk menginspeksi aplikasi dan membantu proses debugging sebelum menentukan bagian yang perlu dioptimalkan.'],profiler:['React Profiler','Analisis proses rendering komponen dan identifikasi komponen yang sering melakukan re-render.'],android:['Android Studio Profiler','Pantau CPU, memory, dan aktivitas perangkat Android ketika aplikasi dijalankan.'],xcode:['Xcode Instruments','Analisis performa dan penggunaan resource pada aplikasi iOS.'],expo:['Expo Development Tools','Mendukung proses debugging dan monitoring aplikasi yang dikembangkan dengan Expo.']};const x=d[key];document.querySelectorAll('[data-action="tool"]').forEach(b=>b.classList.toggle('active',b.dataset.tool===key));setInner('toolDetail','Tool terpilih',x[0],x[1]);}
+function setBottleneck(key){const d={render:['Excessive rendering','Render lebih sering dari yang dibutuhkan.','Perubahan state atau props dapat memicu render ulang. Periksa komponen yang benar-benar berubah dan berapa banyak komponen lain yang ikut dirender.','Tindakan: gunakan React Profiler untuk menemukan komponen yang sering re-render.'],compute:['Heavy computation','Perhitungan yang mahal menghambat UI.','Proses komputasi yang terlalu berat dapat menggunakan CPU dan membuat respons interaksi tertunda.','Tindakan: ukur bagian yang mahal, lalu optimalkan perhitungan yang terbukti menjadi bottleneck.'],data:['Large data processing','Dataset besar diproses sekaligus.','Memuat atau mengolah banyak data dalam satu waktu dapat menambah penggunaan CPU, RAM, dan waktu render.','Tindakan: gunakan pagination, lazy loading, dan render item yang terlihat.'],network:['Network-dependent UI','UI terlalu bergantung pada jaringan.','Pengguna menunggu respons jaringan sebelum melihat konten atau melakukan interaksi.','Tindakan: tampilkan loading state yang tepat dan muat data sesuai kebutuhan.'],structure:['Inefficient component structure','Tanggung jawab komponen tidak terpisah dengan baik.','Komponen yang terlalu besar atau saling terkait dapat menyebabkan pembaruan UI yang tidak efisien.','Tindakan: pisahkan komponen berdasarkan tanggung jawab dan kebutuhan render.']};const x=d[key];document.querySelectorAll('[data-action="bottleneck"]').forEach(b=>b.classList.toggle('active',b.dataset.bottleneck===key));setInner('bottleneckDetail',`Bottleneck terpilih · ${key}`,x[1],x[2],x[3]);}
+function setRenderTech(key){const d={memo:['React.memo','Mencegah re-render komponen saat props tidak berubah.','React.memo melakukan memoization pada hasil render komponen fungsi. Komponen dapat melewati render ulang ketika props yang diterima tetap sama.','Gunakan ketika profiling menunjukkan komponen sering re-render dengan props yang tidak berubah.'],usememo:['useMemo','Simpan hasil komputasi yang mahal.','useMemo menyimpan hasil pemanggilan fungsi dan menghitung ulang ketika dependency berubah.','Cocok untuk hasil kalkulasi yang mahal dan dapat digunakan kembali antar-render.'],callback:['useCallback','Jaga referensi fungsi tetap stabil.','useCallback menyimpan referensi fungsi selama dependency tidak berubah. Hal ini berguna ketika fungsi diteruskan sebagai props ke komponen yang dimemoisasi.','Pilih ketika perubahan referensi fungsi memicu render yang tidak perlu.'],separation:['Component separation','Pisahkan UI sesuai tanggung jawab komponen.','Komponen yang lebih kecil dan memiliki tanggung jawab jelas membantu mengisolasi pembaruan UI.','Hindari membuat satu komponen besar yang menangani banyak bagian UI sekaligus.']};const x=d[key];document.querySelectorAll('[data-action="render-tech"]').forEach(b=>b.classList.toggle('active',b.dataset.tech===key));setInner('renderDetail',`Teknik terpilih · ${x[0]}`,x[1],x[2],x[3]);}
+function setMemoryStep(key){const d={allocate:['Allocation','Memory allocation','Memori disediakan untuk data dan objek yang dibutuhkan aplikasi. Penggunaan memori perlu dipantau selama aplikasi berjalan.','Contoh: aplikasi memuat daftar pengumuman dan menyimpan data yang diperlukan untuk menampilkannya.'],use:['In use','Application uses RAM','Aplikasi menggunakan memori yang telah dialokasikan untuk menyimpan dan mengolah data selama fitur berjalan.','Contoh: daftar, gambar, dan state yang sedang dipakai oleh layar PresidentKu.'],release:['Deallocation','Memory deallocation','Memori yang tidak lagi dibutuhkan perlu dilepas agar tidak terus tertahan.','Contoh: data sementara atau resource yang tidak lagi diperlukan setelah layar ditinggalkan.'],gc:['Garbage collection','Garbage collection','Mekanisme otomatis mengidentifikasi dan membersihkan memori dari objek yang tidak lagi dapat dijangkau.','Catatan: objek yang masih memiliki referensi aktif tidak dapat dibersihkan oleh garbage collection.']};const x=d[key];document.querySelectorAll('[data-action="memory-step"]').forEach(b=>b.classList.toggle('active',b.dataset.step===key));setInner('memoryDetail',`Tahap terpilih · ${key}`,x[1],x[2],x[3]);}
+function setLeak(key){const d={objects:['Object references','Objek masih tertahan.','Referensi yang masih aktif membuat objek tetap dianggap digunakan, sehingga memori tidak dapat dibebaskan oleh garbage collection.'],subscriptions:['Unreleased subscriptions','Subscription tidak dihentikan.','Subscription yang tidak di-unsubscribe dapat terus menerima event atau mempertahankan referensi setelah komponen tidak digunakan.'],listeners:['Uncleaned event listeners','Listener masih aktif setelah komponen unmount.','Event listener yang tidak dilepas dapat memicu handler berulang dan mempertahankan resource yang sebenarnya tidak lagi dibutuhkan.'],timers:['Unmanaged timers','Timer tetap berjalan setelah layar ditinggalkan.','Interval atau timeout yang tidak dibersihkan dapat terus menjalankan pekerjaan dan mempertahankan referensi.']};const x=d[key];document.querySelectorAll('[data-action="leak"]').forEach(b=>b.classList.toggle('active',b.dataset.leak===key));setInner('leakDetail',`Penyebab terpilih · ${x[0]}`,x[1],x[2]);}
+function setCleanup(key){const d={listener:['Event listener','Panggil remove() ketika listener tidak lagi dibutuhkan.','Subscription yang dibuat melalui addEventListener perlu dilepas agar tidak terus menerima event setelah komponen tidak digunakan.'],timer:['Timer','Hentikan timer saat komponen tidak lagi membutuhkan proses tersebut.','Gunakan clearTimeout atau clearInterval untuk menghentikan timer yang telah dibuat.'],request:['Network request','Batalkan request yang sudah tidak relevan bila memungkinkan.','Gunakan mekanisme pembatalan request yang sesuai dengan API yang digunakan agar proses lama tidak terus berjalan setelah layar ditinggalkan.']};const x=d[key];document.querySelectorAll('[data-action="cleanup"]').forEach(b=>b.classList.toggle('active',b.dataset.cleanup===key));setInner('cleanupDetail',`Cleanup terpilih · ${x[0]}`,x[1],x[2]);}
+function setTask(key){const d={monitor:['Task 01 · Monitor performance','Miliki data baseline PresidentKu.','Jalankan aplikasi, buka dashboard, ukur FPS, CPU, dan RAM, lalu catat kondisi awal sebelum optimasi.','Output: data awal yang dapat dibandingkan dengan hasil setelah optimasi.'],render:['Task 02 · Optimize application rendering','Tingkatkan efisiensi rendering tanpa mengubah fungsionalitas.','Identifikasi komponen lambat, analisis re-render, terapkan teknik yang sesuai seperti React.memo, useMemo, atau useCallback, lalu uji ulang.','Output: hasil profiling dan perbandingan performa sebelum dan sesudah optimasi.'],memory:['Task 03 · Prevent memory leak','Pastikan resource dilepas saat tidak lagi dibutuhkan.','Identifikasi listener dan subscription yang aktif, hapus timer yang tidak digunakan, lakukan cleanup pada useEffect, lalu uji memori setelah navigasi berulang.','Output: penggunaan resource lebih terkendali dan risiko memory leak berkurang.']};const x=d[key];document.querySelectorAll('[data-action="task"]').forEach(b=>b.classList.toggle('active',b.dataset.task===key));setInner('taskDetail',x[0],x[1],x[2],x[3]);}
+function updateDemoCount(){const n=document.querySelectorAll('.demo-check:checked').length;if($('demoCount'))$('demoCount').textContent=`${n} / 7 kriteria`;}
+function toast(msg){const el=document.createElement('div');el.textContent=msg;el.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#172b58;color:white;padding:10px 15px;border-radius:10px;font-size:11px;z-index:20;box-shadow:0 8px 24px #0004';document.body.appendChild(el);setTimeout(()=>el.remove(),1800);}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go!==undefined){go(+b.dataset.go);return;}
+ const a=b.dataset.action;if(!a)return;
+ if(a==='metric')setMetric(b.dataset.metric);
+ if(a==='tool')setTool(b.dataset.tool);
+ if(a==='bottleneck')setBottleneck(b.dataset.bottleneck);
+ if(a==='render-tech')setRenderTech(b.dataset.tech);
+ if(a==='memory-step')setMemoryStep(b.dataset.step);
+ if(a==='leak')setLeak(b.dataset.leak);
+ if(a==='cleanup')setCleanup(b.dataset.cleanup);
+ if(a==='task')setTask(b.dataset.task);
+ if(a==='copy-code'){
+  const code="useEffect(() => {\n  const sub = AppState.addEventListener(\n    'change', handleAppStateChange\n  );\n\n  return () => {\n    sub.remove();\n  };\n}, []);";
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(()=>toast('Kode berhasil disalin.')).catch(()=>toast('Clipboard tidak tersedia.'));else toast('Clipboard tidak tersedia pada browser ini.');
+ }
+ if(a==='validate-demo'){const n=document.querySelectorAll('.demo-check:checked').length;$('demoFeedback').className='feedback '+(n===7?'good':'warn');$('demoFeedback').textContent=n===7?'Lengkap: seluruh kriteria demo telah ditunjukkan.':'Belum lengkap: '+(7-n)+' kriteria masih perlu diperlihatkan.';}
+ if(a==='reset-demo'){document.querySelectorAll('.demo-check').forEach(x=>x.checked=false);updateDemoCount();$('demoFeedback').className='feedback';$('demoFeedback').textContent='Checklist direset. Centang kriteria yang sudah ditunjukkan saat demo.';}
+});
+document.addEventListener('change',e=>{if(e.target.classList.contains('demo-check'))updateDemoCount();});
+$('notesBtn').addEventListener('click',()=>{showNotes=!showNotes;$('teacherNotes').classList.toggle('show',showNotes);$('notesBtn').classList.toggle('active',showNotes);});
+$('presentBtn').addEventListener('click',()=>{presenter=!presenter;document.body.classList.toggle('presenter',presenter);$('presentBtn').classList.toggle('active',presenter);});
+$('fullBtn').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();});
+$('prevBtn').addEventListener('click',()=>go(current-1));$('nextBtn').addEventListener('click',()=>go(current+1));
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(current+1);if(e.key==='ArrowLeft')go(current-1);if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();}});
+render();
+</script>
+</body>
+</html>

@@ -293,6 +293,14 @@ export default function ProfileScreen() {
             }}
           />
           <MenuRow
+            icon="speedometer-outline"
+            label="Performa & Memori"
+            onPress={() => {
+              setMenuOpen(false);
+              router.push('/performance');
+            }}
+          />
+          <MenuRow
             icon="shield-checkmark-outline"
             label="Keamanan & Sesi"
             onPress={() => {

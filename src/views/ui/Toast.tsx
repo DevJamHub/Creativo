@@ -2,7 +2,7 @@
 // Works on web too, where React Native's Alert does nothing.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +23,14 @@ export function useToast(duration = 2200) {
     },
     [duration],
   );
+
+  // Week 13 · Task 03: leaving the screen while a toast is showing used to leave its timer running
+  // (it then called setMessage on a screen that was gone). Cleanup on unmount stops it.
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
 
   return { message, show };
 }

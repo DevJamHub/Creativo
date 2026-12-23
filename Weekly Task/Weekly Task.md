@@ -20,7 +20,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 161 tes Week 3–12, tanpa server dan tanpa internet
+npm test              # 176 tes Week 3–13, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -1140,7 +1140,7 @@ Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Recei
 
 ### Task 03 — Handle Notification Response
 
-Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:94`), sehingga bekerja di halaman mana pun:
+Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:99`), sehingga bekerja di halaman mana pun:
 
 1. **Notification tap listener**: `addNotificationResponseReceivedListener` (`PushProvider.tsx:175`) untuk notifikasi yang ditekan saat aplikasi terbuka atau di background, dan `getLastNotificationResponse()` (baris 180) untuk notifikasi yang ditekan saat aplikasi **ditutup** (aplikasi dibuka oleh notifikasi itu).
 2. **Membaca data payload**: `toPushData()` (`src/models/push.ts:32`) hanya mengambil `screen`, `id`, dan `type` yang bertipe benar.
@@ -1277,14 +1277,14 @@ Profil pengguna hanya ada di **satu tempat**: `AuthProvider` (Context API, `src/
 |---|---|---|
 | **Beranda** | "Halo, Rina" + avatar | `src/app/(tabs)/home.tsx:77, 136` |
 | **Profil** | nama, headline, avatar | `src/app/(tabs)/profile.tsx:59` |
-| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:51–73` |
+| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:51–74` |
 | **State & Lifecycle** (baru) | sumber state + daftar halaman yang membacanya | `src/app/app-state.tsx:114–148` |
 
 Saat nama diubah di **Edit Profil**, `updateProfile()` mengirim `PATCH /auth/me`, lalu `setLoadedProfile()` (`src/controllers/useAuth.ts:179`) mengganti objek profil di context. Semua komponen yang memakai `useAuthContext()` otomatis render ulang dengan nilai baru, tanpa memuat ulang halaman. Terminal Metro mencetak `[state] Profil diperbarui → "Nana Kartika" (Beranda, Profil, Pengaturan membaca nilai yang sama)`. Beranda hanya menampilkan nama depan ("Halo, Nana"), sedangkan Profil dan Pengaturan menampilkan nama lengkap.
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:92` |
+| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:93` |
 | Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:34` |
 | `const [isOpen, setIsOpen] = useState(false)` (local) | state lokal tetap `useState`, misalnya `const [query, setQuery] = useState('')` di Beranda | `home.tsx:75` |
 
@@ -1304,7 +1304,7 @@ Halaman **State & Lifecycle** (`app-state.tsx:150–183`) menampilkan waktu hydr
 
 ### Task 03 — Handle App Lifecycle
 
-Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:91`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
+Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:92`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
 
 1. **Subscribe** (`AppLifecycleProvider.tsx:32`) → `subscribeAppState()` (`src/services/lifecycle.service.ts:15–17`) memanggil `AppState.addEventListener('change', …)`.
 2. **Receive**: status berikutnya diproses `nextLifecycle()` (`src/models/lifecycle.ts:43`). Laporan status yang sama diabaikan; dicatat berapa kali aplikasi kembali ke depan dan berapa lama aplikasi berada di belakang.
@@ -1382,6 +1382,184 @@ Tests:       161 passed, 161 total
 
 ---
 
+## Week 13 — Performance Optimization & Memory Management (Sprint 11)
+
+> Slide: `Weekly Task/week13.html` (deck interaktif, buka di browser). Contoh di slide memakai aplikasi **PresidentKu**; di Creativo buktinya dikumpulkan di halaman **Performa & Memori** (Pengaturan → Akun, atau Profil → ☰ → Performa & Memori).
+
+### Penjelasan: bagaimana prosesnya
+
+**Pertanyaan utama slide: bagaimana memastikan aplikasi tetap cepat, responsif, dan tidak menghabiskan resource secara berlebihan?** Performa bukan hanya "cepat dibuka". Slide menilainya dari beberapa indikator sekaligus: **responsiveness** (tombol langsung bereaksi), **frame rate/FPS** (scroll dan animasi mulus, idealnya 60 FPS), **startup time**, **CPU**, dan **RAM**.
+
+Prinsip utama slide: **ukur sebelum optimasi**. Alurnya:
+
+```
+Measure → Diagnose → Optimize → Verify
+(ukur)    (cari penyebab)  (perbaiki)  (ukur lagi, bandingkan)
+```
+
+Di Creativo alur itu dijalankan pada bagian yang paling sering dipakai, yaitu **Feed**:
+
+1. **Measure.** Halaman Performa & Memori mengukur frame rate JavaScript, JS heap, berapa kali kartu feed render (React Profiler), dan berapa timer/listener yang masih berjalan.
+2. **Diagnose.** Hasil pengukuran menunjukkan *excessive rendering*: menyukai **satu** postingan membuat **semua** `PostCard` yang sedang dimuat render ulang. Penyebabnya ada tiga: `PostCard` belum memakai `React.memo`, `renderItem` dan callback ditulis inline sehingga menjadi fungsi baru di setiap render, dan `toggleLike` ikut berganti setiap kali ada like.
+3. **Optimize.** `React.memo` untuk kartu, `useCallback` untuk callback dan `renderItem`, `toggleLike` dibuat stabil, dan jendela render FlatList diperkecil. Untuk memori: timer yang tidak dibersihkan (Toast, demo JS thread) diberi cleanup.
+4. **Verify.** Ukur lagi dengan langkah yang sama, lalu bandingkan sebelum → sesudah di tabel.
+
+**Memory management.** Memori melewati siklus *allocation → in use → deallocation*, dan garbage collection membersihkan objek yang sudah tidak direferensikan. **Memory leak** terjadi kalau resource masih dipegang padahal sudah tidak dipakai, misalnya timer yang terus berjalan atau listener yang tidak dilepas setelah layar ditutup. Akibatnya RAM terus naik, aplikasi melambat, bahkan bisa crash. Polanya di React Native: *create resource → use → unmount → **cleanup*** (`return () => { … }` di `useEffect`).
+
+**Kenapa tidak semua komponen diberi memo?** Sesuai pesan slide, memoization dipakai **berdasarkan hasil profiling**. Memo yang berlebihan menambah kompleksitas dan biaya perbandingan props. Karena itu yang dioptimalkan hanya kartu feed, yang terbukti paling sering render dan paling berat (foto, tombol, caption).
+
+### Task 01 — Monitor Performance
+
+Halaman **Performa & Memori** (`src/app/performance.tsx:142–217`) menampilkan pengukuran langsung dari `usePerfMonitor()` (`src/controllers/usePerfMonitor.ts:24`):
+
+| Indikator | Cara mengukur | File:baris |
+|---|---|---|
+| **Frame rate JS** | `requestAnimationFrame` dipanggil sekali per frame selama JS thread bebas. Jumlah frame dalam 1 detik terakhir = FPS (maksimal 60). Kalau JS sibuk, frame terlewat dan angkanya turun | `usePerfMonitor.ts:35–43`, `fpsFromFrames()` di `src/models/performance.ts:24` |
+| **JS heap** | dibaca dari mesin Hermes (`HermesInternal.getInstrumentedStats()`) setiap 1 detik | `src/services/perf.service.ts:42–46` |
+| **Render kartu & daftar feed** | `<Profiler id="PostCard">` dan `<Profiler id="Feed">` melaporkan setiap render beserta durasinya ke `onRender` | `perf.service.ts:20`, `PostCard.tsx:33`, `feed.tsx:160` |
+| **Timer/listener aktif** | setiap resource yang dipantau dihitung dari dibuat sampai dibersihkan | `createResourceTracker()` di `performance.ts:163` |
+| **CPU dan RAM aplikasi** | tidak bisa dibaca dari JavaScript. Dibaca dari menu developer Expo → **Toggle performance monitor** (RAM, JS heap, FPS UI dan JS), Android Studio Profiler (CPU, memori), atau Xcode Instruments | keterangan di `performance.tsx:213` |
+
+Tombol **Reset penghitung**, **Simpan SEBELUM**, dan **Simpan SESUDAH** (`performance.tsx:160–162`) menyimpan *snapshot* (`take()`, baris 99). Setelah keduanya ada, `compareSnapshots()` (`performance.ts:87`) membuat tabel sebelum → sesudah. Angka yang membaik berwarna hijau, yang memburuk merah. Terminal Metro mencetak `[perf] Baseline (sebelum): JS 52 FPS, heap 41.3 MB, 15 render kartu …`.
+
+Monitor ini juga membersihkan dirinya sendiri: saat halaman ditinggalkan, `cancelAnimationFrame` dan `clearInterval` (`usePerfMonitor.ts:48–49`) menghentikan kedua loop, sehingga alat ukur tidak ikut membebani aplikasi.
+
+### Task 02 — Optimize Rendering
+
+**Masalah yang ditemukan:** di Feed, menyukai satu postingan mengubah `posts` dan `likedIds` di `PostsProvider`. Feed render ulang, lalu semua `PostCard` ikut render, padahal hanya satu kartu yang berubah.
+
+**Perbaikan:**
+
+| Teknik di slide | Di Creativo | File:baris |
+|---|---|---|
+| `React.memo(Component)` | `export const PostCard = memo(PostCardView, cardPropsEqual)`: kartu hanya render ulang kalau props-nya berubah. `cardPropsEqual()` membandingkan post, author, isOwn, liked, dan callback | `src/views/feed/PostCard.tsx:40`, `performance.ts:125` |
+| `useCallback(fn, deps)` | `onToggleLike`, `onDelete`, `onShareUnavailable`, dan `renderItem` dibuat sekali, jadi setiap kartu menerima fungsi yang sama di setiap render | `src/app/(tabs)/feed.tsx:108–137` |
+| Referensi fungsi stabil | `toggleLike` membaca like terbaru dari `likedRef`, bukan dari dependency, sehingga fungsinya tidak berganti setiap kali ada like | `src/controllers/PostsProvider.tsx:27–30, 112–133` |
+| `useMemo(fn, deps)` | filter tab Untukmu/Diikuti/Bidangku sudah memakai `useMemo` (tidak dihitung ulang kalau datanya sama) | `feed.tsx:61` |
+| Component separation | kartu dipisah menjadi pembungkus pengukur (`PostCardView`) dan isi kartu (`PostCardBody`); tombol aksi dan menu sudah komponen kecil sendiri | `PostCard.tsx:31–45` |
+| Efficient list rendering | FlatList merender 3 kartu dulu (`initialNumToRender`), 3 per batch, dan jendela 7 layar (`windowSize`, bawaan 21), karena satu kartu hampir setinggi layar. `keyExtractor` dipindah keluar komponen | `feed.tsx:163–168, 197` |
+
+Supaya hasilnya bisa **dibandingkan** di HP yang sama, halaman Performa & Memori punya tombol **Sebelum (tanpa memo) / Sesudah (React.memo)** (`performance.tsx:220–246`). Mode *Sebelum* menjalankan lagi versi lama: `PostCardUnoptimized` tanpa memo dengan callback inline (`feed.tsx:141–156`). Mode *Sesudah* adalah versi yang dioptimalkan dan menjadi bawaan aplikasi.
+
+Contoh before → after untuk **satu kali like**, dengan 5 kartu termuat:
+
+| | Kartu yang render ulang |
+|---|---|
+| Sebelum (tanpa memo, fungsi inline) | 5 (semua kartu) |
+| Hanya `React.memo`, fungsi masih inline | 5 (fungsi baru dianggap props berubah) |
+| **Sesudah** (memo + `useCallback` + `toggleLike` stabil) | **1** (hanya kartu yang disukai) |
+
+Ketiga baris ini dibuktikan oleh tes di `performance.test.ts:158–175`.
+
+### Task 03 — Prevent Memory Leak
+
+**Leak yang ditemukan dan diperbaiki di aplikasi:**
+
+| Resource | Masalah | Perbaikan | File:baris |
+|---|---|---|---|
+| Timer Toast (`useToast`) | toast ditampilkan lalu layarnya ditutup: `setTimeout` tetap berjalan dan memanggil `setMessage` di layar yang sudah hilang | cleanup saat unmount: `clearTimeout` | `src/views/ui/Toast.tsx:29–33` |
+| Timer demo JS thread | keluar dari Uji Kondisi API di tengah demo: `setTimeout` berantai tetap berjalan | semua timeout dicatat (`later()`), lalu dibatalkan saat unmount | `src/views/lab/ThreadDemo.tsx:48–62` |
+
+**Resource lain yang sudah punya cleanup sejak minggu sebelumnya (dicek ulang):**
+
+| Resource | Cleanup | File:baris |
+|---|---|---|
+| Event listener `AppState` | `subscription.remove()` | `AppLifecycleProvider.tsx:42`, `useSensor.ts:95`, `useLocation.ts:108` |
+| Subscription sensor | `stop()` | `useSensor.ts:144` |
+| Polling pesan & notifikasi | `unsubscribe()` | `MessagesProvider.tsx:32`, `SocialProvider.tsx:46`, `useChat.ts:43` |
+| Network request | `AbortController.abort()` | `useTodos.ts:66`, `useRequest.ts:80`, `useJobs.ts:66` |
+
+**Demo kebocoran** (`src/views/perf/LeakDemo.tsx`). Widget *Jam demo* memasang `setInterval` dan listener `AppState` saat dibuka (baris 35–38). Keduanya dihitung oleh resource tracker:
+
+- **Dengan cleanup**: `useEffect` mengembalikan cleanup (`clearInterval` + `subscription.remove()`, baris 40–48). Dibuka ulang berapa kali pun, yang berjalan tetap 1 timer + 1 listener, dan menjadi 0 setelah widget ditutup.
+- **Tanpa cleanup**: cleanup tidak pernah dikembalikan (baris 49). Setiap kali dibuka ulang, timer dan listener lama tertinggal, sehingga angkanya naik 2, 4, 6, … dan kotaknya berubah merah ("memory leak"). Tombol **Bersihkan sisa** (baris 122) menghentikan sisa itu setelah demo.
+
+| Syntax di slide | Di Creativo | File:baris |
+|---|---|---|
+| `const sub = AppState.addEventListener('change', …)` | `const stopListening = subscribeAppState(() => {})` | `LeakDemo.tsx:37`, `lifecycle.service.ts:16` |
+| `return () => { sub.remove(); }` | `if (withCleanup) return cleanup;` → `stopListening()` + `clearInterval(timer)` | `LeakDemo.tsx:41–48` |
+| Timer → `clearInterval` | `clearInterval(timer)` | `LeakDemo.tsx:41`, `usePerfMonitor.ts:49` |
+| Network request → batalkan | `return () => controller.abort()` | `useTodos.ts:66` |
+
+### Data & image optimization (slide 09)
+
+Sudah diterapkan di Creativo, jadi tidak ada perubahan minggu ini:
+
+- **Gambar:** foto memakai `expo-image` (cache disk bawaan) di feed, grid, dan avatar (`ImageCarousel.tsx:64`, `PostGrid.tsx:37`, `Avatar.tsx:36`). Foto upload dikompresi `quality: 0.8` (`upload.tsx:49, 68`).
+- **Daftar:** feed memakai `FlatList` (hanya kartu di sekitar layar yang dirender), dengan jendela yang diperkecil minggu ini.
+- **Lazy loading:** foto baru dimuat saat kartunya dirender oleh FlatList.
+
+### Tes (`src/__tests__/performance.test.ts`)
+
+- **Task 01** (baris 48): FPS dari timestamp frame (60, 38, maksimal 60, frame lama tidak dihitung), timestamp lama dibuang, hitungan render dari `onRender`, JS heap dari Hermes (dan `—` kalau tidak tersedia), tabel sebelum → sesudah, serta snapshot dan log terminal.
+- **Task 02** (baris 137): setelah satu like, kartu yang render ulang: memo + callback stabil = 1, tanpa memo = 5, memo dengan fungsi inline = 5. Juga perbandingan props kartu dan sakelar optimasi yang memberi tahu semua layar.
+- **Task 03** (baris 197): dengan cleanup, 5 kali buka-tutup menyisakan 0 resource. Tanpa cleanup tersisa 10 (5 timer + 5 listener). Cleanup ganda dihitung sekali. `setInterval` yang dipantau berhenti berdetak setelah cleanup.
+
+Hasil `npm test` (16 Des 2026):
+
+```
+Test Suites: 10 passed, 10 total
+Tests:       176 passed, 176 total
+```
+
+### File
+
+| Status | File |
+|---|---|
+| Ditambah | `src/app/performance.tsx` (halaman Performa & Memori), `src/models/performance.ts`, `src/services/perf.service.ts`, `src/controllers/usePerfMonitor.ts`, `src/views/perf/LeakDemo.tsx`, `src/__tests__/performance.test.ts` |
+| Diubah | `src/app/(tabs)/feed.tsx` (`useCallback`, `renderItem` stabil, jendela FlatList, `<Profiler>`, mode sebelum/sesudah), `src/views/feed/PostCard.tsx` (`React.memo` + `cardPropsEqual`, `<Profiler>`), `src/controllers/PostsProvider.tsx` (`toggleLike` stabil), `src/app/post/[id]/index.tsx` (callback like baru), `src/views/ui/Toast.tsx` + `src/views/lab/ThreadDemo.tsx` (cleanup timer), `src/app/_layout.tsx` (layar `performance`), `src/app/settings.tsx` + `src/app/(tabs)/profile.tsx` (menu Performa & Memori), `README.md`. Tidak ada paket baru |
+
+### Checklist Sprint 11
+
+**Task 01:** ✅ FPS (JS) dan JS heap diukur di aplikasi · ✅ CPU dan RAM dari Performance monitor / Android Studio Profiler · ✅ Baseline (Simpan SEBELUM) tercatat
+
+**Task 02:** ✅ Komponen yang sering re-render ditemukan (PostCard di Feed) · ✅ `React.memo` + `useCallback` + `toggleLike` stabil · ✅ FlatList dioptimalkan · ✅ Fungsi aplikasi tidak berubah
+
+**Task 03:** ✅ Timer Toast dan demo JS thread dibersihkan · ✅ Listener, subscription, timer, dan request dicek punya cleanup · ✅ Kebocoran dan pencegahannya didemokan (Jam demo)
+
+**Demo (slide 10):** ✅ Aplikasi dijalankan · ✅ Performa awal diukur · ✅ FPS, CPU, RAM ditampilkan · ✅ Komponen re-render diidentifikasi · ✅ Hasil optimasi rendering ditunjukkan · ✅ Resource cleanup didemonstrasikan · ✅ Hasil sebelum/sesudah dibandingkan · ⬜ Commit · ⬜ Push
+
+### Cara mendemokan
+
+**Persiapan:** `npm run server` (terminal 1), `npx expo start` (terminal 2), buka di Expo Go, lalu masuk dengan `rina@creativo.id` / `Creativo123`. Buka di VS Code: `feed.tsx`, `PostCard.tsx`, `LeakDemo.tsx`, `usePerfMonitor.ts`.
+
+| No | Langkah | Yang ditunjukkan |
+|---|---|---|
+| 1 | Goyangkan HP (atau tekan `m` di terminal) → **Toggle performance monitor** | Overlay RAM, JS heap, dan FPS UI/JS dari Expo |
+| 2 | **Pengaturan → Performa & Memori** | Task 01: Frame rate JS, JS heap, render kartu, timer/listener aktif |
+| 3 | Task 02: pilih **Sebelum (tanpa memo)** → **Reset penghitung** → buka **Feed**, sukai 3 postingan → kembali → **Simpan SEBELUM** | Baseline: render kartu banyak (semua kartu yang termuat ikut render di setiap like) |
+| 4 | Pilih **Sesudah (React.memo)** → **Reset penghitung** → Feed, sukai 3 postingan lain (atau batalkan yang tadi) → kembali → **Simpan SESUDAH** | **Bukti 1 · Rendering**: tabel sebelum → sesudah, render kartu turun menjadi ±3 (1 per like) dan angkanya hijau |
+| 5 | Task 03: **Tanpa cleanup** → tekan **Buka ulang widget** 3 kali → **Tutup widget** | **Bukti 2 · Leak**: angka timer/listener naik dan tetap ada walaupun widget ditutup (kotak merah) |
+| 6 | **Bersihkan sisa** → pilih **Dengan cleanup** → **Buka ulang widget** 3 kali → **Tutup widget** | **Bukti 3 · Cleanup**: selama terbuka hanya 1 timer + 1 listener, setelah ditutup 0 (kotak hijau) |
+| 7 | Tunjukkan kode | `memo(PostCardView, cardPropsEqual)` (`PostCard.tsx:40`), `useCallback` (`feed.tsx:108–137`), cleanup `useEffect` (`LeakDemo.tsx:40–48`), perbaikan Toast (`Toast.tsx:29–33`) |
+| 8 | Terminal Metro | `[perf] Optimasi rendering AKTIF …`, `[perf] Baseline (sebelum): …`, `[perf] Hasil (sesudah): …` |
+
+**Hasil pengukuran di HP** (iPhone 15, Expo Go, 16 Des 2026; 3 like di Feed per ronde, dari halaman Performa & Memori dan Performance monitor Expo):
+
+| Indikator | Sebelum (tanpa memo) | Sesudah (React.memo) | Keterangan |
+|---|---|---|---|
+| **Render kartu feed** | 94× | **27×** | **71% lebih sedikit** render untuk 3 like yang sama |
+| Rata-rata per render | 1,76 ms | 3,35 ms | naik karena render ringan yang sia-sia sudah dibuang; yang tersisa hanya render yang memang perlu (kartu yang di-like, kartu baru) |
+| **Total waktu render** (render × rata-rata) | ±165 ms | **±90 ms** | total kerja React **turun ±45%** |
+| JS FPS | 60 | 60 | tetap mulus |
+| JS heap (Hermes) | 46,0 MB | 67,7 MB | naik-turun mengikuti garbage collection (selama tes terbaca 30,7–67,7 MB), jadi satu angka tidak menunjukkan kebocoran |
+| UI FPS / JS FPS (Performance monitor) | — | 60 / 60 fps | diukur di mode Sesudah |
+| RAM aplikasi (Performance monitor) | — | 520,81 MB | diukur di mode Sesudah; Hermes 43,40 MB |
+| Timer/listener aktif setelah "Jam demo" dibuka 3× lalu ditutup | **3 timer + 3 listener** (tanpa cleanup, "Tertinggal: 6 resource") | **0** (dengan cleanup) | bukti memory leak dan pencegahannya |
+
+**Jawaban pertanyaan demo**
+
+1. **Apa itu performa aplikasi?** Seberapa baik aplikasi berjalan dari sisi kecepatan, kelancaran interaksi, dan efisiensi resource. Diukur dari beberapa indikator (FPS, responsiveness, startup time, CPU, RAM), bukan satu indikator saja.
+2. **Kenapa harus mengukur sebelum optimasi?** Supaya yang dioptimalkan memang penyebab masalahnya, dan hasilnya bisa dibuktikan dengan angka. Di Creativo, pengukuran menunjukkan kartu feed yang render berlebihan, jadi hanya bagian itu yang dioptimalkan.
+3. **Alat apa yang dipakai?** Menu developer Expo → Performance monitor (RAM, JS heap, FPS UI/JS), React Profiler (dipakai di dalam aplikasi lewat `<Profiler>`, juga tersedia di React Native DevTools), Android Studio Profiler atau Xcode Instruments untuk CPU dan memori native, serta halaman Performa & Memori.
+4. **Apa bottleneck yang ditemukan di Creativo?** *Excessive rendering* di Feed: satu like membuat semua kartu render ulang, karena kartu tanpa `React.memo` dan callback-nya selalu fungsi baru.
+5. **Apa beda React.memo, useMemo, dan useCallback?** `React.memo` melewati render komponen kalau props-nya sama. `useMemo` menyimpan **hasil perhitungan** (filter feed). `useCallback` menyimpan **fungsi** supaya referensinya tetap sama antar-render, sehingga `React.memo` di komponen anak bisa bekerja.
+6. **Kenapa tidak semua komponen di-memo?** Memo juga punya biaya (membandingkan props, kode lebih rumit). Teknik ini dipakai di tempat yang terbukti lambat dari hasil profiling.
+7. **Apa itu memory leak dan penyebabnya?** Memori tetap dipakai padahal resource-nya sudah tidak diperlukan. Penyebabnya: objek yang masih direferensikan, subscription yang tidak dihentikan, listener yang tidak dilepas, dan timer yang tetap berjalan. Dampaknya RAM naik, aplikasi melambat, dan bisa crash.
+8. **Bagaimana mencegahnya?** Setiap resource yang dibuat di `useEffect` dilepas di fungsi cleanup: `subscription.remove()`, `clearInterval`/`clearTimeout`, `unsubscribe()`, dan `controller.abort()` untuk request. Lalu diverifikasi: setelah layar ditutup, tidak ada resource yang tersisa.
+
+---
+
 ## Ringkasan: modul → fitur Creativo
 
 | Week | Materi | Di Creativo | Tes |
@@ -1397,6 +1575,7 @@ Tests:       161 passed, 161 total
 | 10 | GPS & location provider, location permission, Maps SDK, reverse geocoding, geofencing, battery optimization | Lokasi Saya (latitude/longitude/akurasi, peta + marker, alamat, geofence Kampus UMM dengan banner + getar, mode hemat baterai) | `location.test.ts` |
 | 11 | Push notification, notification provider (Expo), push token, payload, permission, notification states, deep linking | Notifikasi Push (izin → token → `POST /devices`, kirim uji dari server), push otomatis untuk like/komentar/follow/pesan, notifikasi ditekan membuka halaman tujuan | `push.test.ts` |
 | 12 | State management (local/global/server), Context API, persistence & hydration, app lifecycle (AppState) | Profil satu sumber di Beranda/Profil/Pengaturan, preferensi dipulihkan setelah restart, satu listener AppState (polling dijeda di background), halaman State & Lifecycle | `state.test.ts` |
+| 13 | Performance monitoring (FPS, CPU, RAM, profiler), rendering optimization (React.memo, useMemo, useCallback), memory management & memory leak, resource cleanup | Halaman Performa & Memori (FPS JS, JS heap, hitungan render, sebelum → sesudah), Feed dengan `React.memo` + `useCallback` + FlatList hemat (1 kartu render per like), cleanup timer Toast dan demo JS thread, demo kebocoran timer/listener | `performance.test.ts` |
 
 ---
 

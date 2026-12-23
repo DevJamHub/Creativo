@@ -68,6 +68,7 @@ export default function SettingsScreen() {
           <View style={styles.buttonRow}>
             <Button label="Ubah profil" icon="create-outline" size="sm" variant="secondary" onPress={() => router.push('/edit-profile')} />
             <Button label="State & Lifecycle" icon="git-network-outline" size="sm" variant="secondary" onPress={() => router.push('/app-state')} />
+            <Button label="Performa & Memori" icon="speedometer-outline" size="sm" variant="secondary" onPress={() => router.push('/performance')} />
           </View>
         </View>
       </View>

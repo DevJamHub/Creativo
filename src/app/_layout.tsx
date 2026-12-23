@@ -78,6 +78,7 @@ function RootStack() {
         <Stack.Screen name="location" />
         <Stack.Screen name="push" />
         <Stack.Screen name="app-state" />
+        <Stack.Screen name="performance" />
         <Stack.Screen name="todos" />
       </Stack.Protected>
     </Stack>

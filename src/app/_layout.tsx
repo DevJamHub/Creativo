@@ -80,6 +80,7 @@ function RootStack() {
         <Stack.Screen name="app-state" />
         <Stack.Screen name="performance" />
         <Stack.Screen name="todos" />
+        <Stack.Screen name="lab" />
       </Stack.Protected>
     </Stack>
   );

@@ -1,42 +1,68 @@
-// Pengaturan: display and sensor preferences, and information about the app.
+// Pengaturan: what the user can set, and information about the app.
 // Preferences are ordinary data, so they are saved in LOCAL storage (AsyncStorage); compare Keamanan,
 // where the login token lives in SECURE storage (Week 3 · normal data vs sensitive data).
-// Sensor perangkat (Week 7): shake-to-discover on Beranda, and the answer given on Sensor Perangkat.
-// Lokasi (Week 10): the way into Lokasi Saya. Notifikasi push (Week 11): the way into Notifikasi Push.
 // Akun (Week 12 · Task 01 Global State): the profile from AuthProvider, the same source Beranda and Profil
-// read, so a name changed in Edit Profil shows here at once. Also the way into State & Lifecycle.
+// read, so a name changed in Edit Profil shows here at once.
+// Goyang & Temukan (Week 7): the switch, and the motion permission it needs. Notifikasi push (Week 11):
+// turning notifications on asks for the permission and registers this phone on the server.
+// The course's demo screens (API conditions, sensors, location, push test, state, performance) are
+// reached from Lab Developer, so this screen only holds settings for users.
 
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { usePreferences, type MotionAccess, type TextSize } from '@/controllers/PreferencesProvider';
+import { usePush } from '@/controllers/PushProvider';
 import { getProfession } from '@/models/profession';
-import { useRequest } from '@/controllers/useRequest';
-import { api, API_URL } from '@/services/api';
+import { tokenProblemText } from '@/models/push';
+import type { PushPermission } from '@/services/notifications.service';
+import { getSensorPermission, openAppSettings, requestSensorPermission, type SensorPermission } from '@/services/sensor.service';
 import { colors, radius, spacing } from '@/theme';
 import { InfoRow } from '@/views/profile/ProfileTabs';
 import { AppText } from '@/views/ui/AppText';
 import { Avatar } from '@/views/ui/Avatar';
 import { Button } from '@/views/ui/Button';
-import { DataStatus } from '@/views/ui/DataStatus';
 import { IconButton } from '@/views/ui/IconButton';
 import { Screen } from '@/views/ui/Screen';
 import { SegmentedControl } from '@/views/ui/SegmentedControl';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
-const accessLabels: Record<MotionAccess, string> = { ask: 'Belum ditanya', allowed: 'Diizinkan', denied: 'Ditolak' };
+/** The user's answer in Creativo, then what the operating system says */
+function motionLabel(access: MotionAccess, system: SensorPermission | null): string {
+  if (access === 'ask') return 'Belum diizinkan';
+  if (access === 'denied') return 'Ditolak';
+  return system === 'blocked' ? 'Diblokir di pengaturan HP' : 'Diizinkan';
+}
+
+function pushLabel(permission: PushPermission | null, registered: boolean): string {
+  if (permission === null) return 'Memeriksa…';
+  if (permission === 'blocked') return 'Diblokir di pengaturan HP';
+  if (permission === 'denied') return 'Ditolak';
+  if (permission === 'undetermined') return 'Belum diaktifkan';
+  return registered ? 'Aktif · HP ini terdaftar' : 'Diizinkan · HP belum terdaftar';
+}
 
 export default function SettingsScreen() {
   const { textSize, setTextSize, motionAccess, setMotionAccess, shakeToDiscover, setShakeToDiscover } = usePreferences();
   const { profile, user } = useAuthContext();
+  const push = usePush();
   const name = profile?.full_name || user?.email?.split('@')[0] || 'Akun';
-  // GET / on the API: is the server reachable from this phone?
-  const server = useRequest((signal) => api<{ status: string }>('/', { auth: false, signal, timeoutMs: 5_000 }), {
-    isEmpty: () => false,
-  });
+
+  // The system's motion permission (iOS asks once; Android always allows motion sensors)
+  const [motionSystem, setMotionSystem] = useState<SensorPermission | null>(null);
+  useEffect(() => {
+    getSensorPermission('accelerometer').then(setMotionSystem);
+  }, []);
+
+  /** "Izinkan": remember the answer, then ask the operating system (same as Sensor Perangkat) */
+  async function allowMotion() {
+    setMotionAccess('allowed');
+    setMotionSystem(await requestSensorPermission('accelerometer'));
+  }
 
   return (
     <Screen
@@ -67,8 +93,6 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.buttonRow}>
             <Button label="Ubah profil" icon="create-outline" size="sm" variant="secondary" onPress={() => router.push('/edit-profile')} />
-            <Button label="State & Lifecycle" icon="git-network-outline" size="sm" variant="secondary" onPress={() => router.push('/app-state')} />
-            <Button label="Performa & Memori" icon="speedometer-outline" size="sm" variant="secondary" onPress={() => router.push('/performance')} />
           </View>
         </View>
       </View>
@@ -100,7 +124,7 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <AppText variant="overline" color={colors.textMuted}>
-          Sensor perangkat
+          Goyang & Temukan
         </AppText>
         <View style={styles.card}>
           <View style={styles.statusRow}>
@@ -122,71 +146,73 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.statusRow}>
             <View style={styles.flex}>
-              <InfoRow icon="radio-outline" label="Akses sensor" value={accessLabels[motionAccess]} />
+              <InfoRow icon="radio-outline" label="Akses sensor gerak" value={motionLabel(motionAccess, motionSystem)} />
             </View>
-            {motionAccess !== 'ask' && (
+            {motionAccess === 'allowed' && motionSystem === 'blocked' ? (
+              <Button label="Buka Pengaturan HP" size="sm" variant="secondary" onPress={openAppSettings} />
+            ) : motionAccess === 'allowed' ? (
               <Button
                 label="Tanya ulang"
                 size="sm"
                 variant="secondary"
-                accessibilityHint="Halaman Sensor Perangkat akan menanyakan izin lagi"
+                accessibilityHint="Sensor dimatikan sampai kamu mengizinkannya lagi"
                 onPress={() => setMotionAccess('ask')}
               />
+            ) : (
+              <Button label="Izinkan" size="sm" onPress={allowMotion} accessibilityHint="Mengizinkan Creativo membaca sensor gerak" />
             )}
           </View>
           {shakeToDiscover && motionAccess !== 'allowed' && (
             <AppText variant="caption" color={colors.textMuted}>
-              Fitur ini baru bekerja setelah kamu memilih “Izinkan” di halaman Sensor Perangkat.
+              Fitur ini baru bekerja setelah akses sensor gerak diizinkan.
             </AppText>
           )}
         </View>
-        <Button label="Buka Sensor Perangkat" icon="pulse-outline" variant="secondary" onPress={() => router.push('/sensors')} />
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="overline" color={colors.textMuted}>
-          Lokasi
-        </AppText>
-        <AppText variant="caption" color={colors.textMuted}>
-          Lihat posisimu di peta, alamat saat ini, dan notifikasi saat masuk atau keluar area Kampus UMM. Lokasi hanya dibaca saat halaman
-          Lokasi Saya terbuka.
-        </AppText>
-        <Button label="Buka Lokasi Saya" icon="location-outline" variant="secondary" onPress={() => router.push('/location')} />
       </View>
 
       <View style={styles.section}>
         <AppText variant="overline" color={colors.textMuted}>
           Notifikasi push
         </AppText>
-        <AppText variant="caption" color={colors.textMuted}>
-          Terima notifikasi saat karyamu disukai atau dikomentari, ada pengikut baru, atau pesan masuk, meskipun Creativo tidak sedang dibuka.
-        </AppText>
-        <Button label="Buka Notifikasi Push" icon="notifications-outline" variant="secondary" onPress={() => router.push('/push')} />
+        <View style={styles.card}>
+          <AppText variant="caption" color={colors.textMuted}>
+            Terima notifikasi saat karyamu disukai atau dikomentari, ada pengikut baru, atau pesan masuk, meskipun Creativo tidak sedang dibuka.
+          </AppText>
+          <InfoRow icon="notifications-outline" label="Status" value={pushLabel(push.permission, push.registered)} />
+          {push.permission === 'granted' && push.problem ? (
+            <AppText variant="caption" color={colors.textMuted}>
+              {tokenProblemText[push.problem]}
+            </AppText>
+          ) : null}
+          {push.error ? (
+            <AppText variant="caption" color={colors.danger} accessibilityRole="alert">
+              {push.error}
+            </AppText>
+          ) : null}
+          {push.permission === 'blocked' ? (
+            <Button label="Buka Pengaturan HP" icon="settings-outline" variant="secondary" onPress={openAppSettings} />
+          ) : (
+            !push.registered && (
+              <Button
+                label={push.permission === 'granted' ? 'Daftarkan ulang HP ini' : 'Aktifkan notifikasi'}
+                icon="notifications-outline"
+                loading={push.busy}
+                onPress={push.enable}
+                accessibilityHint="Meminta izin notifikasi, lalu mendaftarkan HP ini ke server Creativo"
+              />
+            )
+          )}
+        </View>
       </View>
 
       <View style={styles.section}>
         <AppText variant="overline" color={colors.textMuted}>
-          Server API
+          Lab Developer
         </AppText>
-        <View style={styles.card}>
-          <InfoRow icon="server-outline" label="Alamat" value={API_URL} />
-          <View style={styles.statusRow}>
-            <DataStatus
-              status={server.status === 'loading' ? 'loading' : server.status === 'error' ? 'error' : 'success'}
-              label={
-                server.status === 'loading'
-                  ? 'Memeriksa server…'
-                  : server.status === 'error'
-                    ? server.error?.kind === 'offline'
-                      ? 'Tidak ada koneksi internet'
-                      : 'Server tidak dapat dihubungi'
-                    : 'Server terhubung'
-              }
-            />
-            <Button label="Periksa" icon="refresh" size="sm" variant="secondary" onPress={server.retry} />
-          </View>
-        </View>
-        <Button label="Uji kondisi API (error, offline, async)" icon="flask-outline" variant="secondary" onPress={() => router.push('/api-lab')} />
+        <AppText variant="caption" color={colors.textMuted}>
+          Halaman demo materi kuliah (Week 5–13): uji kondisi API, sensor, lokasi, notifikasi uji, state & lifecycle, dan performa.
+        </AppText>
+        <Button label="Buka Lab Developer" icon="flask-outline" variant="secondary" onPress={() => router.push('/lab')} />
       </View>
 
       <View style={styles.section}>

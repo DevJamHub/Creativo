@@ -4,7 +4,7 @@ Aplikasi mobile (Expo / React Native) yang memadukan media sosial dan LinkedIn. 
 
 Data aplikasi berasal dari **Creativo Mock API** (`server/`): REST API kecil berbasis Node.js yang menyimpan datanya di file JSON dan memakai **JWT** untuk login. Supabase ditunda dulu; skema lamanya tetap ada di `supabase/migrations/` untuk dipakai lagi nanti.
 
-Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan syntax slide ↔ kode) ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md), dan versi PDF-nya beserta panduan demo di [`Weekly Task/penjelasanweek1-6.pdf`](Weekly%20Task/penjelasanweek1-6.pdf).
+Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan syntax slide ↔ kode, cara mendemokan) ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md).
 
 ## Aturan kerja tim (Weekly Task)
 
@@ -34,7 +34,7 @@ git commit -m "week 10: <ringkasan materi week 10>"
 git push
 ```
 
-Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalankan di folder yang path-nya tanpa tanda kurung, misalnya hasil `git clone <url-repo> creativo`. Di folder seperti `CREATIVO (Pem. Mobile)`, `jest-expo` dan resolver ESLint salah membaca path, sehingga tes dan lint gagal meskipun kodenya benar.
+Slide tiap week ada di `Weekly Task/week<nomor>.pdf` (mulai Week 12 berupa deck `week<nomor>.html` yang dibuka di browser). Tes dan lint harus dijalankan di folder yang path-nya tanpa tanda kurung, misalnya hasil `git clone <url-repo> creativo`. Di folder seperti `CREATIVO (Pem. Mobile)`, `jest-expo` dan resolver ESLint salah membaca path, sehingga tes dan lint gagal meskipun kodenya benar.
 
 ## Fitur
 
@@ -45,14 +45,17 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf`. Tes dan lint harus dijalan
 - **Profil** (gaya LinkedIn), **profil orang lain**, **Koneksi** (saling mengikuti), **Teman** (pesan langsung), **Notifikasi**.
 - **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
-- **Pengaturan**: kartu Akun (profil yang sama dengan Beranda dan Profil), ukuran teks (disimpan di AsyncStorage), Goyang & Temukan, akses sensor, Lokasi Saya, Notifikasi Push, State & Lifecycle, status server API.
+- **Pengaturan**: kartu Akun (profil yang sama dengan Beranda dan Profil), ukuran teks (disimpan di AsyncStorage), Goyang & Temukan beserta izin sensor gerak, aktivasi notifikasi push, dan pintu masuk **Lab Developer**.
 - **Daftar Tugas** (Profil → Daftar Tugas): to-do list milik sendiri di Creativo API, yaitu tambah (POST), centang selesai (PATCH), hapus, muat ulang, dan "Tandai semua selesai" (request paralel dengan `Promise.allSettled`).
-- **Sensor Perangkat**: accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar. Di Beranda, goyangkan HP untuk membuka profil profesional acak.
-- **Lokasi Saya** (Profil → ☰ → Lokasi Saya, atau Pengaturan): GPS lewat `expo-location` (latitude, longitude, akurasi), peta dengan marker lewat `react-native-maps`, alamat dari reverse geocoding, dan geofencing area Kampus UMM (notifikasi + getar saat masuk/keluar area), dengan mode pelacakan hemat baterai.
-- **Notifikasi Push** (Profil → ☰ → Notifikasi Push, atau Pengaturan): izin notifikasi, Expo Push Token yang disimpan di server, notifikasi uji dari server, dan push otomatis saat karyamu disukai/dikomentari, ada pengikut baru, atau pesan masuk. Menekan notifikasi membuka halaman yang dimaksud (deep linking). Butuh `npx eas-cli@latest init` sekali (lihat "Notifikasi push" di bawah).
-- **State & Lifecycle** (Pengaturan → Akun): bukti Week 12, yaitu profil dari satu sumber (Context API), preferensi yang dipulihkan dari AsyncStorage saat aplikasi dibuka (hydration), dan riwayat AppState. Pengecekan pesan dan notifikasi dijeda saat aplikasi di background dan dimuat ulang saat kembali.
-- **Performa & Memori** (Pengaturan → Akun, atau Profil → ☰): bukti Week 13, yaitu frame rate JS, JS heap, hitungan render kartu feed (React Profiler), dan perbandingan sebelum → sesudah. Feed memakai `React.memo` + `useCallback`, jadi menyukai satu postingan hanya merender ulang kartu itu. Ada juga demo memory leak: timer/listener yang tertinggal tanpa cleanup, dan yang bersih dengan cleanup.
-- **Uji Kondisi API**: kirim request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu lihat tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah demo Week 9: request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
+- **Goyang & Temukan** (Beranda): goyangkan HP untuk membuka profil profesional acak (accelerometer + getar). Dinyalakan dan diberi izin di Pengaturan.
+- **Notifikasi push**: push otomatis saat karyamu disukai/dikomentari, ada pengikut baru, atau pesan masuk, dan menekan notifikasi membuka halaman yang dimaksud (deep linking). Diaktifkan di Pengaturan → Notifikasi push. Butuh `npx eas-cli@latest init` sekali (lihat "Notifikasi push" di bawah).
+- **Lab Developer** (Pengaturan → Lab Developer): halaman demo materi kuliah, dipisah dari fitur pengguna supaya menu Profil dan Pengaturan tetap bersih. Di sini juga ada alamat dan status server API.
+  - **Uji Kondisi API** (Week 5, 6, 9): request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
+  - **Sensor Perangkat** (Week 7): accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar.
+  - **Lokasi Saya** (Week 10): GPS lewat `expo-location` (latitude, longitude, akurasi), peta dengan marker lewat `react-native-maps`, alamat dari reverse geocoding, dan geofencing area Kampus UMM (notifikasi + getar saat masuk/keluar area), dengan mode pelacakan hemat baterai.
+  - **Notifikasi Push** (Week 11): langkah izin → Expo Push Token → token tersimpan di server, notifikasi uji dari server, dan riwayat notifikasi yang diterima/ditekan.
+  - **State & Lifecycle** (Week 12): profil dari satu sumber (Context API), preferensi yang dipulihkan dari AsyncStorage saat aplikasi dibuka (hydration), dan riwayat AppState. Pengecekan pesan dan notifikasi dijeda saat aplikasi di background dan dimuat ulang saat kembali.
+  - **Performa & Memori** (Week 13): frame rate JS, JS heap, hitungan render kartu feed (React Profiler), dan perbandingan sebelum → sesudah. Feed memakai `React.memo` + `useCallback`, jadi menyukai satu postingan hanya merender ulang kartu itu. Ada juga demo memory leak: timer/listener yang tertinggal tanpa cleanup, dan yang bersih dengan cleanup.
 
 ## Menjalankan
 
@@ -139,7 +142,7 @@ npx eas-cli@latest init      # membuat project dan menulis extra.eas.projectId +
 | Perangkat | Push dari server | Catatan |
 |---|---|---|
 | iPhone + Expo Go | ✓ | Cara demo utama |
-| Android + Expo Go | ✗ | Dihapus dari Expo Go sejak SDK 53. Halaman Notifikasi Push menyediakan **notifikasi uji lokal** (tampilan dan aksi saat ditekan tetap bisa dicoba). Push dari server butuh development build (`npx eas-cli@latest build --profile development`) |
+| Android + Expo Go | ✗ | Dihapus dari Expo Go sejak SDK 53. Halaman Notifikasi Push (Lab Developer) menyediakan **notifikasi uji lokal** (tampilan dan aksi saat ditekan tetap bisa dicoba). Push dari server butuh development build (`npx eas-cli@latest build --profile development`) |
 | Emulator / simulator, web | ✗ | Tidak ada layanan push |
 
 Laptop yang menjalankan `npm run server` harus terhubung ke internet, karena server mengirim ke `https://exp.host`. Log pengiriman muncul di terminal server sebagai `[push] … · ok`.

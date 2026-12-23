@@ -21,7 +21,7 @@ import { IconButton } from '@/views/ui/IconButton';
 import { Screen } from '@/views/ui/Screen';
 import { SegmentedControl } from '@/views/ui/SegmentedControl';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+const back = () => (router.canGoBack() ? router.back() : router.replace('/lab'));
 const time = (ms: number) => new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 type StepState = 'done' | 'waiting' | 'failed';

@@ -20,12 +20,12 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 176 tes Week 3–13, tanpa server dan tanpa internet
+npm test              # 187 tes Week 3–13 + audit Lab Developer, tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
 
-Versi PDF dengan screenshot aplikasi dan panduan demo lengkap: **`Weekly Task/penjelasanweek1-6.pdf`**.
+> **Pembaruan 23 Desember 2026 (audit akhir Week 1–13).** Halaman yang isinya demo materi, yaitu Uji Kondisi API, Sensor Perangkat, Lokasi Saya, Notifikasi Push, State & Lifecycle, dan Performa & Memori, sekarang dibuka dari satu tempat: **Pengaturan → Lab Developer** (`src/app/lab.tsx`, daftarnya di `src/models/lab.ts`). Menu ☰ di Profil dan halaman Pengaturan hanya berisi fitur untuk pengguna. Izin sensor gerak (Goyang & Temukan) dan aktivasi notifikasi push bisa diberikan langsung di Pengaturan, sedangkan alamat dan status server API pindah ke Lab Developer. Jalur demo dan nomor baris di dokumen ini sudah mengikuti susunan tersebut. Tesnya ada di `src/__tests__/lab.test.ts`.
 
 ---
 
@@ -310,7 +310,7 @@ Lima poin checklist Task 03: **1** request berhasil (baris 71) · **2** JSON ter
 - **Interceptor** `api()` membaca token dari SecureStore dan menambahkan `Authorization: Bearer` di setiap request terproteksi.
 - **Protected endpoint**: semua data (`/posts`, `/profiles`, `/auth/me`, …) menolak request tanpa token dengan 401. Token yang dipalsukan, kedaluwarsa (lebih dari 60 menit), atau sudah logout juga ditolak.
 - **Session**: 401 di mana pun membuat aplikasi menghapus token dan kembali ke Masuk ("Sesi kamu telah berakhir"). Logout mencabut token di server (daftar `jti` yang dicabut) lalu menghapusnya dari HP.
-- **Uji Kondisi API** (Keamanan & Sesi → Uji protected API): tombol **Dengan token** (200) dan **Tanpa token** (401) untuk demo.
+- **Uji Kondisi API** (Pengaturan → Lab Developer → Uji Kondisi API): tombol **Dengan token** (200) dan **Tanpa token** (401) untuk demo.
 - Log development mengikuti format slide (lihat contoh log di bawah).
 
 ### Hubungan syntax (slide → Creativo)
@@ -413,7 +413,7 @@ Setiap request punya **state UI**: *idle → loading → success / error / empty
 - **Task 01 · Handle API error**: `response.ok` dan status code selalu dicek. Status dibedakan: 400 validasi, 401 belum login/token tidak valid, 403 tidak punya akses, 404 tidak ditemukan, 409 sudah ada, 5xx server error. Pesan error dari server ditampilkan, dan data tidak ditampilkan saat request gagal.
 - **Task 02 · Loading, error & retry**: `useRequest` (state idle → loading → success / empty / error, dengan hitungan percobaan). `ErrorState` memilih ikon dan judul sesuai jenis error ("Data tidak ditemukan", "Terjadi kesalahan pada server", "Waktu habis", "Tidak ada koneksi internet"). Tombol **Coba Lagi** berubah menjadi "Mencoba lagi…".
 - **Task 03 · Handle offline**: sebelum request, aplikasi memeriksa koneksi (`expo-network`). Tanpa koneksi → langsung state offline tanpa mengirim request. Setelah request gagal, dicek lagi untuk membedakan "tidak ada internet" dan "server tidak bisa dihubungi". **Banner merah** muncul di atas layar selama HP offline.
-- **Uji Kondisi API** (Pengaturan atau Keamanan & Sesi): tombol untuk 200 (lambat 2 detik), data kosong, 404, 500, 503, timeout, dengan/tanpa token. Offline dicoba dengan mode pesawat.
+- **Uji Kondisi API** (Pengaturan → Lab Developer): tombol untuk 200 (lambat 2 detik), data kosong, 404, 500, 503, timeout, dengan/tanpa token. Offline dicoba dengan mode pesawat.
 
 **Penyesuaian aplikasi dengan modul 1–6 (dikerjakan di minggu yang sama):**
 
@@ -522,7 +522,7 @@ Tests:       68 passed, 68 total
 |---|---|---|
 | 1 · Online (success) | Buka aplikasi → masuk → Beranda | "Memuat etalase…" lalu karya dan profesional tampil |
 | 2 · Offline → retry | Nyalakan mode pesawat → tarik untuk memuat ulang di Beranda | Banner merah + "Tidak ada koneksi internet" + Coba Lagi. Matikan mode pesawat → Coba Lagi → data tampil |
-| 3 · HTTP error | Pengaturan → Uji kondisi API → 404 / 500 / 503 | "Data tidak ditemukan" / "Terjadi kesalahan pada server", baris `HTTP 404 · demo_404` |
+| 3 · HTTP error | Pengaturan → Lab Developer → Uji Kondisi API → 404 / 500 / 503 | "Data tidak ditemukan" / "Terjadi kesalahan pada server", baris `HTTP 404 · demo_404` |
 | 4 · Timeout | Uji kondisi API → Timeout (5 dtk) | Loading 5 detik lalu "Waktu habis" + Coba Lagi |
 | 5 · Empty | Uji kondisi API → Data kosong | "Belum ada data" (bukan error) |
 | 6 · Protected | Uji kondisi API → Dengan token / Tanpa token | 200 + data / 401 "Akses ditolak: token tidak ada" |
@@ -571,7 +571,7 @@ Sensor yang dipakai:
 
 ### Task 01 — Connect Creativo to Sensor
 
-Membuat halaman yang membaca data accelerometer dengan `expo-sensors`, menangani izin, lalu menampilkan X, Y, Z di console dan di UI. Di Creativo, halamannya adalah **Sensor Perangkat** (`src/app/sensors.tsx`), dibuka dari **Profil → menu ☰ → Sensor Perangkat** atau **Pengaturan → Buka Sensor Perangkat**.
+Membuat halaman yang membaca data accelerometer dengan `expo-sensors`, menangani izin, lalu menampilkan X, Y, Z di console dan di UI. Di Creativo, halamannya adalah **Sensor Perangkat** (`src/app/sensors.tsx`), dibuka dari **Pengaturan → Lab Developer → Sensor Perangkat**.
 
 Langkahnya di kode:
 
@@ -629,7 +629,7 @@ Membuat interaksi: kalau HP **digoyangkan** melewati ambang (*threshold*), aplik
    - console mencetak `Accelerometer: x=…, y=…, z=…  ← Gerakan terdeteksi`.
 4. **Dipakai di fitur Creativo sungguhan, "Goyang & Temukan"**: di **Beranda**, goyangkan HP untuk membuka **profil profesional acak** yang cocok dengan filter (`src/controllers/useShake.ts`, dipasang di `home.tsx:117`). Threshold-nya lebih ketat, yaitu **2 hentakan > 1,8 g dalam 1 detik**, supaya HP yang sekadar diletakkan di meja tidak ikut membuka profil.
    - Tombol **"Temukan profesional acak"** tetap ada di Beranda sebagai alternatif bagi orang yang tidak bisa menggoyangkan HP (prinsip aksesibilitas Week 2).
-   - Fitur goyang bisa dimatikan di **Pengaturan → Sensor perangkat**.
+   - Fitur goyang bisa dimatikan di **Pengaturan → Goyang & Temukan**. Izin sensor gerak juga bisa diberikan di sana (`src/app/settings.tsx:125–171`).
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
@@ -682,14 +682,14 @@ Tests:       87 passed, 87 total
 **Persiapan**
 
 1. `npm install`, lalu `npm run server` (terminal 1) dan `npx expo start` (terminal 2). Scan QR dengan Expo Go di **HP sungguhan**, karena simulator tidak punya sensor gerak.
-2. Supaya dialog izin muncul lagi saat demo: **Pengaturan → Sensor perangkat → Tanya ulang**.
+2. Supaya dialog izin muncul lagi saat demo: **Pengaturan → Goyang & Temukan → Tanya ulang**.
 3. Buka di VS Code: `src/services/sensor.service.ts`, `src/controllers/useSensor.ts`, `src/models/sensor.ts`.
 
 **Urutan demo** (mengikuti slide *Run → Request Permission → Sensor Active → Move Device → Data Changes → UI Updates*):
 
 | No | Langkah | Yang ditunjukkan |
 |---|---|---|
-| 1 | **Run**: masuk dengan `rinakartika` / `Creativo123`, lalu **Profil → ☰ → Sensor Perangkat** | Aplikasi berjalan normal |
+| 1 | **Run**: masuk dengan `rinakartika` / `Creativo123`, lalu **Pengaturan → Lab Developer → Sensor Perangkat** | Aplikasi berjalan normal |
 | 2 | **Request permission**: muncul kartu "Izinkan akses sensor?" beserta alasannya. Tekan **Tolak** dulu | "Akses sensor ditolak", sensor tidak dinyalakan dan tidak ada data. Ini jawaban pertanyaan "apa yang terjadi jika permission ditolak?" |
 | 3 | Tekan **Izinkan sekarang** | Status **Sensor aktif** (titik hijau). Di terminal Metro: `[sensor] Accelerometer aktif → listener dipasang, data setiap 100 ms` |
 | 4 | **Move device**: pegang HP tegak, lalu miringkan dan baringkan | Kartu X/Y/Z berubah. Saat tegak Y ≈ 9,81 m/s². "Posisi HP" berganti Tegak → Miring → Datar |
@@ -788,7 +788,7 @@ Slide Week 9 tidak membagi tugas menjadi Task 1–3, tetapi menjadi **6 fitur wa
 
 ### Demo materi: serial vs paralel, dan JS thread vs UI thread
 
-Supaya teori di slide bisa **dilihat**, halaman **Pengaturan → Uji kondisi API** punya dua bagian Week 9 (`src/app/api-lab.tsx:227, 234`).
+Supaya teori di slide bisa **dilihat**, halaman **Pengaturan → Lab Developer → Uji Kondisi API** punya dua bagian Week 9 (`src/app/api-lab.tsx:227, 234`).
 
 **Beberapa proses asinkron** (`src/views/lab/ParallelDemo.tsx`). Setiap tombol mengirim dua request sungguhan ke server: A = `GET /demo/slow?ms=300` (menunggu 300 ms), lalu B. Waktu totalnya diukur oleh `runScenario()` (`asyncDemo.ts:58`):
 
@@ -865,7 +865,7 @@ Tests:       108 passed, 108 total
 | 8 | Matikan server (Ctrl+C di terminal 1), lalu tambah tugas | **05**: Alert "Gagal menambah tugas · Tidak dapat terhubung ke server…". Aplikasi tidak crash |
 | 9 | Kembali, buka lagi Daftar Tugas (server masih mati) | Layar error + **Coba Lagi**. Nyalakan server lagi, lalu tekan Coba Lagi untuk memuat data |
 | 10 | Tekan ↻ atau tarik ke bawah | **06**: daftar terbaru diambil ulang dari server |
-| 11 | **Pengaturan → Uji kondisi API → Week 9**: tekan **Berurutan**, lalu **Paralel** | ±600 ms vs ±300 ms, sesuai contoh slide |
+| 11 | **Pengaturan → Lab Developer → Uji Kondisi API → Week 9**: tekan **Berurutan**, lalu **Paralel** | ±600 ms vs ±300 ms, sesuai contoh slide |
 | 12 | **Promise.all + 1 gagal**, lalu **allSettled + 1 gagal** | all: langsung ditolak, A "belum selesai"; allSettled: A berhasil, gagal() gagal |
 | 13 | **Blokir JS 3 detik**, lalu **Tunggu 3 detik (async)** | Blokir: angka berhenti, lingkaran tetap berputar (UI thread ≠ JS thread). Async: keduanya jalan |
 | 14 | Tunjukkan kode | `useEffect` + `AbortController` (`useTodos.ts:51–67`), `try/catch` (`useTodos.ts:91–110`), `apiOrThrow` (`api.ts:149`) |
@@ -914,7 +914,7 @@ Lokasi Saya dibuka
 
 ### Task 01 — Implement GPS Location
 
-Halaman **Lokasi Saya** (`src/app/location.tsx`) dibuka dari **Profil → ☰ → Lokasi Saya** atau **Pengaturan → Buka Lokasi Saya**. Alurnya sama dengan slide: *Location Permission → Get Current Location → Latitude & Longitude → Display Coordinates*.
+Halaman **Lokasi Saya** (`src/app/location.tsx`) dibuka dari **Pengaturan → Lab Developer → Lokasi Saya**. Alurnya sama dengan slide: *Location Permission → Get Current Location → Latitude & Longitude → Display Coordinates*.
 
 1. **Cek izin dan GPS**: `getLocationPermission()` dan `isLocationServiceEnabled()` (`src/services/location.service.ts:23, 46`). Statusnya ditentukan `locationStatus()` (`src/controllers/useLocation.ts:63`): `checking` → `ask` / `denied` / `blocked` / `services-off` → `ready`.
 2. **Minta izin**: `LocationPermissionCard` menampilkan "Izinkan akses lokasi?" beserta alasannya. Tombol **Izinkan** menjalankan `allow()` (`useLocation.ts:207`) → `requestLocationPermission()` (`location.service.ts:35`) → dialog sistem.
@@ -1036,7 +1036,7 @@ Tests:       130 passed, 130 total
 
 | No | Langkah | Yang ditunjukkan |
 |---|---|---|
-| 1 | Masuk dengan `rinakartika` / `Creativo123`, lalu **Profil → ☰ → Lokasi Saya** | Kartu "Izinkan akses lokasi?" beserta alasannya |
+| 1 | Masuk dengan `rinakartika` / `Creativo123`, lalu **Pengaturan → Lab Developer → Lokasi Saya** | Kartu "Izinkan akses lokasi?" beserta alasannya |
 | 2 | Tekan **Nanti saja** | "Akses lokasi ditolak": fitur lokasi tidak aktif, tidak ada koordinat |
 | 3 | Tekan **Izinkan sekarang** → pilih **Saat aplikasi digunakan** | **1. Mengakses GPS**: dialog izin sistem, lalu lokasi diambil |
 | 4 | Lihat kartu **Lokasi Saat Ini** dan terminal Metro | **2. Membaca koordinat**: Latitude, Longitude, Accuracy (±… m, label tinggi/sedang/rendah); terminal `[lokasi] Lokasi saat ini: lat=…, lng=…` |
@@ -1095,7 +1095,7 @@ Task 03  notifikasi ditekan → Creativo membaca data { screen, id } → membuka
 
 ### Task 01 — Register Device for Notification
 
-Alur slide: *PresidentKu → Request Permission → Register Device → Get Push Token → Send Token to Server*. Halaman **Notifikasi Push** (`src/app/push.tsx`), dibuka dari **Profil → ☰ → Notifikasi Push** atau **Pengaturan → Buka Notifikasi Push**, menampilkan keempat langkah itu dengan tanda ✓ (`push.tsx:90–125`).
+Alur slide: *PresidentKu → Request Permission → Register Device → Get Push Token → Send Token to Server*. Halaman **Notifikasi Push** (`src/app/push.tsx`), dibuka dari **Pengaturan → Lab Developer → Notifikasi Push**, menampilkan keempat langkah itu dengan tanda ✓ (`push.tsx:90–125`). Pengguna biasa cukup menekan **Aktifkan notifikasi** di **Pengaturan → Notifikasi push** (`src/app/settings.tsx:173–206`), yang menjalankan alur yang sama (`enable()` di `PushProvider`).
 
 1. **Persiapan** (`setupNotifications()`, `src/services/notifications.service.ts:32`): `setNotificationHandler` (baris 35) supaya notifikasi tetap tampil sebagai banner walaupun aplikasi sedang terbuka. Di Android dibuat **Notification Channel** "Notifikasi Creativo" (baris 44), karena Android 13+ baru menampilkan dialog izin setelah ada channel (slide *Android Notification Channel*).
 2. **Permission handling**: tombol **Aktifkan notifikasi** menjalankan `enable()` (`src/controllers/PushProvider.tsx:112`) → `requestPushPermission()` (`notifications.service.ts:73`) → dialog sistem. Jawabannya dipetakan ke `granted` / `denied` / `blocked` / `undetermined` oleh `toPushPermission()` (baris 57). Kalau diblokir, muncul tombol **Buka Pengaturan**.
@@ -1140,7 +1140,7 @@ Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Recei
 
 ### Task 03 — Handle Notification Response
 
-Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:99`), sehingga bekerja di halaman mana pun:
+Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:100`), sehingga bekerja di halaman mana pun:
 
 1. **Notification tap listener**: `addNotificationResponseReceivedListener` (`PushProvider.tsx:175`) untuk notifikasi yang ditekan saat aplikasi terbuka atau di background, dan `getLastNotificationResponse()` (baris 180) untuk notifikasi yang ditekan saat aplikasi **ditutup** (aplikasi dibuka oleh notifikasi itu).
 2. **Membaca data payload**: `toPushData()` (`src/models/push.ts:32`) hanya mengambil `screen`, `id`, dan `type` yang bertipe benar.
@@ -1219,7 +1219,7 @@ Tests:       152 passed, 152 total
 
 | No | Langkah | Yang ditunjukkan |
 |---|---|---|
-| 1 | Masuk dengan `rina@creativo.id` / `Creativo123` → **Profil → ☰ → Notifikasi Push** | **1. Jalankan aplikasi**: langkah 1–4 masih kosong |
+| 1 | Masuk dengan `rina@creativo.id` / `Creativo123` → **Pengaturan → Lab Developer → Notifikasi Push** | **1. Jalankan aplikasi**: langkah 1–4 masih kosong |
 | 2 | Tekan **Aktifkan notifikasi** → **Izinkan** | **2. Minta permission**: dialog sistem iOS |
 | 3 | Lihat langkah 2–4 berubah ✓ | **3. Registrasi perangkat** dan **4. Dapatkan push token** (`ExponentPushToken[…]`); terminal Metro: `[push] Expo Push Token didapat…`; terminal server: `[push] Perangkat terdaftar: rina@creativo.id · ios · …` |
 | 4 | Pilih **Daftar Tugas**, **Kirim sekarang** → **Kirim dari server** | **5. Kirim notifikasi**: terminal server `[push] "Pengingat Tugas" → … · ok`. **6. Terima notifikasi**: banner muncul walaupun aplikasi terbuka (foreground) |
@@ -1277,15 +1277,15 @@ Profil pengguna hanya ada di **satu tempat**: `AuthProvider` (Context API, `src/
 |---|---|---|
 | **Beranda** | "Halo, Rina" + avatar | `src/app/(tabs)/home.tsx:77, 136` |
 | **Profil** | nama, headline, avatar | `src/app/(tabs)/profile.tsx:59` |
-| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:51–74` |
+| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:77–98` |
 | **State & Lifecycle** (baru) | sumber state + daftar halaman yang membacanya | `src/app/app-state.tsx:114–148` |
 
 Saat nama diubah di **Edit Profil**, `updateProfile()` mengirim `PATCH /auth/me`, lalu `setLoadedProfile()` (`src/controllers/useAuth.ts:179`) mengganti objek profil di context. Semua komponen yang memakai `useAuthContext()` otomatis render ulang dengan nilai baru, tanpa memuat ulang halaman. Terminal Metro mencetak `[state] Profil diperbarui → "Nana Kartika" (Beranda, Profil, Pengaturan membaca nilai yang sama)`. Beranda hanya menampilkan nama depan ("Halo, Nana"), sedangkan Profil dan Pengaturan menampilkan nama lengkap.
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:93` |
-| Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:34` |
+| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:94` |
+| Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:51` |
 | `const [isOpen, setIsOpen] = useState(false)` (local) | state lokal tetap `useState`, misalnya `const [query, setQuery] = useState('')` di Beranda | `home.tsx:75` |
 
 ### Task 02 — Implement Persistence
@@ -1304,7 +1304,7 @@ Halaman **State & Lifecycle** (`app-state.tsx:150–183`) menampilkan waktu hydr
 
 ### Task 03 — Handle App Lifecycle
 
-Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:92`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
+Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:93`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
 
 1. **Subscribe** (`AppLifecycleProvider.tsx:32`) → `subscribeAppState()` (`src/services/lifecycle.service.ts:15–17`) memanggil `AppState.addEventListener('change', …)`.
 2. **Receive**: status berikutnya diproses `nextLifecycle()` (`src/models/lifecycle.ts:43`). Laporan status yang sama diabaikan; dicatat berapa kali aplikasi kembali ke depan dan berapa lama aplikasi berada di belakang.
@@ -1363,7 +1363,7 @@ Tests:       161 passed, 161 total
 | 1 | Beranda: lihat "Halo, Rina". **Pengaturan**: lihat kartu **Akun** | Data yang sama dari satu sumber |
 | 2 | **Profil → Edit profil**: ubah **nama depan**, misalnya menjadi "Nana Kartika" → Simpan (Beranda hanya menampilkan nama depan, jadi yang diubah harus nama depan) | Terminal: `[state] Profil diperbarui → "Nana Kartika" …` |
 | 3 | Buka Beranda, lalu Pengaturan | **Bukti 1 · Sinkronisasi**: Beranda langsung "Halo, Nana" dan kartu Akun "Nana Kartika", tanpa memuat ulang. Setelah demo, kembalikan nama ke "Rina Kartika" |
-| 4 | **Pengaturan → State & Lifecycle** → Task 02: pilih **Teks besar** | Terminal: `[state] Disimpan ke AsyncStorage: ukuran teks = large` |
+| 4 | **Pengaturan → Lab Developer → State & Lifecycle** → Task 02: pilih **Teks besar** | Terminal: `[state] Disimpan ke AsyncStorage: ukuran teks = large` |
 | 5 | Tutup Expo Go dari app switcher, lalu buka Creativo lagi → State & Lifecycle | **Bukti 2 · Pemulihan**: teks tetap besar, baris "Ukuran teks" menjadi "dipulihkan dari penyimpanan"; terminal `[state] Hydration …`; tetap login |
 | 6 | Di State & Lifecycle, geser ke layar Home, tunggu ±10 detik, lalu buka Creativo lagi | **Bukti 3 · Lifecycle**: terminal `[lifecycle] active → inactive → background`, lalu `background → active (kembali setelah 10 detik)`; Riwayat dan "Terakhir di background" terisi; halaman tetap di posisi yang sama |
 | 7 | Lihat terminal Metro tepat setelah `background → active` | Langsung muncul `GET /conversations`, `GET /users/…/connections`, dan `GET /notifications`: data dimuat ulang saat kembali. (Request polling rutin memang tidak dicetak di terminal supaya log tidak penuh, jadi buktinya adalah muatan ulang ini.) |
@@ -1384,7 +1384,7 @@ Tests:       161 passed, 161 total
 
 ## Week 13 — Performance Optimization & Memory Management (Sprint 11)
 
-> Slide: `Weekly Task/week13.html` (deck interaktif, buka di browser). Contoh di slide memakai aplikasi **PresidentKu**; di Creativo buktinya dikumpulkan di halaman **Performa & Memori** (Pengaturan → Akun, atau Profil → ☰ → Performa & Memori).
+> Slide: `Weekly Task/week13.html` (deck interaktif, buka di browser). Contoh di slide memakai aplikasi **PresidentKu**; di Creativo buktinya dikumpulkan di halaman **Performa & Memori** (Pengaturan → Lab Developer → Performa & Memori).
 
 ### Penjelasan: bagaimana prosesnya
 
@@ -1526,7 +1526,7 @@ Tests:       176 passed, 176 total
 | No | Langkah | Yang ditunjukkan |
 |---|---|---|
 | 1 | Goyangkan HP (atau tekan `m` di terminal) → **Toggle performance monitor** | Overlay RAM, JS heap, dan FPS UI/JS dari Expo |
-| 2 | **Pengaturan → Performa & Memori** | Task 01: Frame rate JS, JS heap, render kartu, timer/listener aktif |
+| 2 | **Pengaturan → Lab Developer → Performa & Memori** | Task 01: Frame rate JS, JS heap, render kartu, timer/listener aktif |
 | 3 | Task 02: pilih **Sebelum (tanpa memo)** → **Reset penghitung** → buka **Feed**, sukai 3 postingan → kembali → **Simpan SEBELUM** | Baseline: render kartu banyak (semua kartu yang termuat ikut render di setiap like) |
 | 4 | Pilih **Sesudah (React.memo)** → **Reset penghitung** → Feed, sukai 3 postingan lain (atau batalkan yang tadi) → kembali → **Simpan SESUDAH** | **Bukti 1 · Rendering**: tabel sebelum → sesudah, render kartu turun menjadi ±3 (1 per like) dan angkanya hijau |
 | 5 | Task 03: **Tanpa cleanup** → tekan **Buka ulang widget** 3 kali → **Tutup widget** | **Bukti 2 · Leak**: angka timer/listener naik dan tetap ada walaupun widget ditutup (kotak merah) |
@@ -1581,7 +1581,7 @@ Tests:       176 passed, 176 total
 
 ## Panduan demo & presentasi
 
-Versi lengkap (skrip per langkah dengan kalimat yang diucapkan, screenshot, dan rencana cadangan) ada di **`Weekly Task/penjelasanweek1-6.pdf`**, bagian *Demo*.
+Langkah demo lengkap ada di bagian **Cara mendemokan** / **Demo** setiap week di atas. Semua halaman demo materi dibuka dari **Pengaturan → Lab Developer**.
 
 **Persiapan sebelum kelas**
 
@@ -1589,7 +1589,7 @@ Versi lengkap (skrip per langkah dengan kalimat yang diucapkan, screenshot, dan 
 2. Terminal 1: `npm run server`. Catat alamat Wi-Fi yang tercetak, misalnya `http://192.168.1.5:4000`.
 3. Terminal 2: `npx expo start`, scan QR dengan Expo Go. HP dan laptop harus satu Wi-Fi (atau laptop memakai hotspot HP).
 4. Buka `http://IP-laptop:4000` di browser HP: harus muncul JSON "Creativo Mock API".
-5. Daftarkan sidik jari di HP Android. Jalankan `npm test` sekali (68 passed).
+5. Daftarkan sidik jari di HP Android. Jalankan `npm test` sekali (187 passed).
 6. Buka di VS Code: `src/app/(tabs)/home.tsx`, `src/app/(auth)/login.tsx`, `src/services/storage.ts`, `server/data/users.json`, `src/services/http.ts`, `src/services/api.ts`, `server/app.js`.
 
 **Urutan presentasi (±10 menit)**
@@ -1600,8 +1600,8 @@ Versi lengkap (skrip per langkah dengan kalimat yang diucapkan, screenshot, dan 
 | 1–3 | Week 2 | Beranda (header, judul, gambar, tombol, konten), putar ke landscape, Pengaturan → Ukuran teks Besar |
 | 3–5 | Week 3 | Daftar dengan form kosong (validasi) → daftar akun baru → `users.json` (hash) → login salah → login `rinakartika` / `Creativo123` → aktifkan Sidik Jari → Keamanan & Sesi → Keluar → masuk dengan Sidik Jari |
 | 5–6 | Week 4 | Lowongan: loading → data, ganti bidang, tarik untuk muat ulang |
-| 6–8 | Week 5 | Log token di terminal server, Uji protected API: Dengan token (200) vs Tanpa token (401), `api.ts` baris 73–74, Keluar → token dicabut |
-| 8–10 | Week 6 | Uji kondisi API: 404, 500, data kosong, timeout → Coba Lagi; mode pesawat → banner offline → matikan → Coba Lagi |
+| 6–8 | Week 5 | Log token di terminal server, Lab Developer → Uji Kondisi API: Dengan token (200) vs Tanpa token (401), `api.ts` baris 73–74, Keluar → token dicabut |
+| 8–10 | Week 6 | Lab Developer → Uji Kondisi API: 404, 500, data kosong, timeout → Coba Lagi; mode pesawat → banner offline → matikan → Coba Lagi |
 | 10+ | Tanya jawab | Jawaban di bagian "Pertanyaan demo" tiap week |
 
 **Kalau ada masalah saat demo**

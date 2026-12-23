@@ -261,46 +261,6 @@ export default function ProfileScreen() {
             }}
           />
           <MenuRow
-            icon="pulse-outline"
-            label="Sensor Perangkat"
-            onPress={() => {
-              setMenuOpen(false);
-              router.push('/sensors');
-            }}
-          />
-          <MenuRow
-            icon="location-outline"
-            label="Lokasi Saya"
-            onPress={() => {
-              setMenuOpen(false);
-              router.push('/location');
-            }}
-          />
-          <MenuRow
-            icon="notifications-outline"
-            label="Notifikasi Push"
-            onPress={() => {
-              setMenuOpen(false);
-              router.push('/push');
-            }}
-          />
-          <MenuRow
-            icon="git-network-outline"
-            label="State & Lifecycle"
-            onPress={() => {
-              setMenuOpen(false);
-              router.push('/app-state');
-            }}
-          />
-          <MenuRow
-            icon="speedometer-outline"
-            label="Performa & Memori"
-            onPress={() => {
-              setMenuOpen(false);
-              router.push('/performance');
-            }}
-          />
-          <MenuRow
             icon="shield-checkmark-outline"
             label="Keamanan & Sesi"
             onPress={() => {

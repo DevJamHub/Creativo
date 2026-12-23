@@ -23,7 +23,7 @@ import { LoadingState } from '@/views/ui/LoadingState';
 import { Screen } from '@/views/ui/Screen';
 import { SegmentedControl } from '@/views/ui/SegmentedControl';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+const back = () => (router.canGoBack() ? router.back() : router.replace('/lab'));
 
 const thresholdText = `${DEMO_SHAKE.thresholdG.toString().replace('.', ',')} g (${(DEMO_SHAKE.thresholdG * STANDARD_GRAVITY).toFixed(1).replace('.', ',')} m/s²)`;
 

@@ -6,7 +6,7 @@
 //   Task 03  memory     a widget that leaks its timer/listener without cleanup, and doesn't with it
 // CPU and native RAM come from the phone's tools (Expo dev menu → Performance monitor, Android
 // Studio Profiler, Xcode Instruments); this screen says where to read them.
-// Opened from Pengaturan → Akun → Performa & Memori, or Profil → ☰ → Performa & Memori.
+// Opened from Pengaturan → Lab Developer → Performa & Memori.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -25,7 +25,7 @@ import { IconButton } from '@/views/ui/IconButton';
 import { Screen } from '@/views/ui/Screen';
 import { SegmentedControl } from '@/views/ui/SegmentedControl';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+const back = () => (router.canGoBack() ? router.back() : router.replace('/lab'));
 
 function Metric({
   icon,

@@ -43,7 +43,10 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf` (mulai Week 12 berupa deck 
 - **Feed** (Untukmu · Diikuti · Bidangku): foto + caption, suka, komentar dengan balasan, bagikan. Pemilik bisa edit caption atau hapus.
 - **+**: upload cepat dari galeri atau kamera.
 - **Profil** (gaya LinkedIn), **profil orang lain**, **Koneksi** (saling mengikuti), **Teman** (pesan langsung), **Notifikasi**.
-- **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
+- **Lowongan** (tiga tab):
+  - **Di Creativo**: lowongan yang dipasang sesama anggota. Siapa pun bisa memasang lowongan lewat tombol **Pasang**. Pelamar menekan **Kirim pesan**, lalu chat dengan pemasang terbuka berisi pesan pertama yang sudah disiapkan dan masih bisa diubah.
+  - **Remote global**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
+  - **Lowongan saya**: lowongan yang kamu pasang, termasuk yang sudah ditutup. Lowongan bisa diedit, ditutup (tidak terlihat orang lain), dibuka lagi, atau dihapus.
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
 - **Pengaturan**: kartu Akun (profil yang sama dengan Beranda dan Profil), ukuran teks (disimpan di AsyncStorage), Goyang & Temukan beserta izin sensor gerak, aktivasi notifikasi push, Tentang aplikasi (versi, build number, environment), dan pintu masuk **Lab Developer** (tidak ada di build production).
 - **Daftar Tugas** (Profil → Daftar Tugas): to-do list milik sendiri di Creativo API, yaitu tambah (POST), centang selesai (PATCH), hapus, muat ulang, dan "Tandai semua selesai" (request paralel dengan `Promise.allSettled`).
@@ -104,7 +107,7 @@ Semua akun memakai kata sandi **`Creativo123`**. Masuk bisa dengan email atau us
 | 9 | Intan Permata | intan@creativo.id | intanpermata | Engineer Informatika · Mahasiswa |
 | 10 | Yoga Firmansyah | yoga@creativo.id | yogafirmansyah | Kreator Video & Konten · Menengah |
 
-Akun-akun ini sudah saling mengikuti, punya 23 karya/post, suka, komentar, pesan, dan notifikasi, jadi aplikasi langsung terlihat hidup.
+Akun-akun ini sudah saling mengikuti, punya 23 karya/post, suka, komentar, pesan, notifikasi, dan 8 lowongan (Rina punya 1 lowongan terbuka dan 1 yang sudah ditutup), jadi aplikasi langsung terlihat hidup. Kalau `server/data/db.json` dibuat sebelum fitur lowongan ada, lowongan contoh ikut dimuat otomatis tanpa `server:reset`.
 
 ## Daftar & masuk: datanya disimpan di mana?
 
@@ -192,6 +195,7 @@ npx eas-cli@latest build --platform android --profile production   # AAB
 | `GET /notifications` · `GET /notifications/status` · `POST /notifications/read-all` | ✓ | Notifikasi |
 | `GET /conversations` · `GET/POST /messages/:id` · `POST /messages/:id/read` · `GET /inbox/updates` | ✓ | Pesan langsung |
 | `GET /todos?_limit=` · `POST /todos` · `PATCH/DELETE /todos/:id` | ✓ | Daftar tugas milik sendiri (Week 9) |
+| `GET /jobs?profession=&mine=1` · `POST /jobs` · `GET/PATCH/DELETE /jobs/:id` | ✓ | Lowongan dari anggota (Pasang lowongan). Lowongan yang ditutup hanya terlihat oleh pemasangnya, dan hanya pemasang yang bisa mengubah atau menghapusnya |
 | `GET/POST /devices` · `DELETE /devices/:token` · `POST /push/test` | ✓ | Push token perangkat dan notifikasi uji lewat Expo Push Service (Week 11) |
 | `GET /demo/status/:code` · `GET /demo/empty` · `GET /demo/slow?ms=` | – | Simulasi 404/500/503, data kosong, timeout (Week 6) |
 | `GET /demo/invalid` · `GET /demo/invalid?shape=wrong` | – | Respons tidak valid: halaman HTML, atau JSON dengan format salah (Week 14) |
@@ -235,13 +239,14 @@ src/
 │   ├── network.ts          cek koneksi (expo-network)
 │   ├── tokenLog.ts         log alur token di console development
 │   ├── posts.service.ts · social.service.ts · messages.service.ts   konten
+│   ├── jobPosts.service.ts lowongan dari anggota (Pasang lowongan)
 │   └── jobs.service.ts     Himalayas Jobs API
 ├── controllers/    State dan aksi (React context + hooks)
 │   ├── useAuth.ts / AuthProvider.tsx       status login, token, profil
 │   ├── BiometricProvider.tsx               login biometrik
 │   ├── PreferencesProvider.tsx             ukuran teks
 │   ├── useRequest.ts                       state request: idle → loading → success / empty / error
-│   ├── useJobs.ts                          lowongan
+│   ├── useJobs.ts · useJobPosts.ts         lowongan Himalayas · lowongan dari anggota
 │   └── PostsProvider · SocialProvider · MessagesProvider · useChat · useComments · useConnections
 ├── views/          Komponen tampilan (ui/, auth/, feed/, profile/, jobs/, …)
 ├── theme/          Token desain "Notion + Claude"

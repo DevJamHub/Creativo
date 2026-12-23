@@ -1,6 +1,6 @@
 'use strict';
 // Builds server/seed/users.json and server/seed/db.json: the 10 demo accounts and their content
-// (karya, likes, comments, follows, messages, notifications, todos).
+// (karya, likes, comments, follows, messages, notifications, todos, jobs).
 //   npm run seed            regenerate the seed files
 //   npm run server:reset    copy them into server/data/ (the files the running API uses)
 // Every demo account uses the password below. users.json only gets its scrypt hash.
@@ -375,6 +375,131 @@ const todos = Object.entries(todoSpecs).flatMap(([key, specs]) =>
 );
 
 // ---------------------------------------------------------------------------
+// Jobs: openings posted by the demo accounts (Pasang lowongan). Applying happens in direct messages.
+// Rina (the account in the README) has one open and one closed job, so "Lowongan saya" shows both.
+// ---------------------------------------------------------------------------
+
+const jobSpecs = [
+  {
+    poster: 'maya',
+    hours: 8,
+    title: 'Desainer Grafis Junior',
+    company: 'Studio Anggraini',
+    profession: 'graphic',
+    employment_type: 'full_time',
+    work_mode: 'onsite',
+    location: 'Malang',
+    salary: [4_500_000, 6_000_000, 'month'],
+    description:
+      'Bergabung dengan studio kecil kami untuk mengerjakan identitas visual, kemasan, dan konten media sosial klien UMKM. Menguasai Figma atau Adobe Illustrator. Fresh graduate dipersilakan, asal punya portofolio.',
+  },
+  {
+    poster: 'rina',
+    hours: 16,
+    title: 'UX Researcher Freelance',
+    company: null,
+    profession: 'uiux',
+    employment_type: 'freelance',
+    work_mode: 'hybrid',
+    location: 'Malang',
+    salary: [2_500_000, 3_500_000, 'project'],
+    description:
+      'Membantu wawancara 8 pengguna aplikasi kasir di Malang, lalu merangkum temuannya dalam satu laporan. Pengalaman riset kualitatif diutamakan; mahasiswa dengan studi kasus yang bagus juga boleh melamar.',
+  },
+  {
+    poster: 'dewi',
+    hours: 20,
+    title: 'Asisten Fotografer Pernikahan',
+    company: 'Dewi Lestari Photography',
+    profession: 'photographer',
+    employment_type: 'freelance',
+    work_mode: 'onsite',
+    location: 'Yogyakarta',
+    salary: [400_000, 600_000, 'project'],
+    description:
+      'Membantu sesi foto pernikahan di Yogyakarta dan sekitarnya, biasanya akhir pekan: mengatur lighting, membawa peralatan, dan memotret momen candid tamu. Punya kamera sendiri lebih baik. Kirim pesan dengan 5 foto terbaikmu.',
+  },
+  {
+    poster: 'reza',
+    hours: 30,
+    title: 'Content Creator untuk Brand Kopi Lokal',
+    company: 'Rumah Kopi Arunika',
+    profession: 'creator',
+    employment_type: 'freelance',
+    work_mode: 'remote',
+    location: null,
+    salary: [3_000_000, 5_000_000, 'project'],
+    description:
+      'Membuat 12 video pendek (Reels/TikTok) dalam satu bulan untuk peluncuran menu baru: konsep, pengambilan gambar, dan editing. Produk dan brief dikirim ke rumahmu. Sertakan 2–3 contoh video saat mengirim pesan.',
+  },
+  {
+    poster: 'andi',
+    hours: 44,
+    title: 'Drafter Arsitektur (Magang)',
+    company: 'Saputra Arsitek',
+    profession: 'architect',
+    employment_type: 'internship',
+    work_mode: 'hybrid',
+    location: 'Bandung',
+    salary: [2_000_000, 2_500_000, 'month'],
+    description:
+      'Magang 3–6 bulan membantu gambar kerja rumah tinggal: denah, tampak, potongan, dan detail di AutoCAD atau ArchiCAD. Dua hari di studio Bandung, sisanya dari rumah. Cocok untuk mahasiswa arsitektur semester akhir.',
+  },
+  {
+    poster: 'bagas',
+    hours: 54,
+    title: 'UI/UX Designer untuk Aplikasi Kasir',
+    company: null,
+    profession: 'uiux',
+    employment_type: 'contract',
+    work_mode: 'remote',
+    location: null,
+    salary: null,
+    description:
+      'Kontrak 2 bulan merancang ulang alur transaksi dan laporan aplikasi kasir Android untuk warung. Kamu bekerja langsung dengan saya sebagai developer: riset singkat ke 5 pemilik warung, wireframe, lalu desain akhir di Figma.',
+  },
+  {
+    poster: 'fajar',
+    hours: 70,
+    title: 'Data Analyst Paruh Waktu',
+    company: null,
+    profession: 'data',
+    employment_type: 'part_time',
+    work_mode: 'remote',
+    location: null,
+    salary: [4_000_000, 6_000_000, 'month'],
+    description:
+      'Membantu merapikan data penjualan toko online dan membuat dashboard mingguan di Looker Studio atau Power BI. Sekitar 20 jam per minggu, jam kerja fleksibel. Wajib nyaman dengan SQL dan spreadsheet.',
+  },
+  {
+    poster: 'rina',
+    hours: 120,
+    closedHours: 50,
+    title: 'Ilustrator untuk Onboarding Aplikasi',
+    company: null,
+    profession: 'graphic',
+    employment_type: 'freelance',
+    work_mode: 'remote',
+    location: null,
+    salary: [1_500_000, 2_500_000, 'project'],
+    description:
+      'Membuat 4 ilustrasi onboarding bergaya flat untuk aplikasi belajar anak, lengkap dengan file sumbernya. Posisi ini sudah terisi, terima kasih untuk semua yang melamar.',
+  },
+];
+
+const jobs = jobSpecs.map(({ poster, hours, closedHours, salary, ...fields }, i) => ({
+  id: stableId(`job:${i}`),
+  poster_id: id[poster],
+  ...fields,
+  salary_min: salary ? salary[0] : null,
+  salary_max: salary ? salary[1] : null,
+  salary_period: salary ? salary[2] : null,
+  status: closedHours ? 'closed' : 'open',
+  created_at: hoursAgo(hours),
+  updated_at: hoursAgo(closedHours ?? hours),
+}));
+
+// ---------------------------------------------------------------------------
 
 const db = {
   meta: { seq: messages.length },
@@ -386,6 +511,7 @@ const db = {
   notifications,
   messages,
   todos,
+  jobs,
   revoked_tokens: [],
 };
 
@@ -395,5 +521,5 @@ fs.writeFileSync(path.join(seedDir, 'users.json'), `${JSON.stringify(users, null
 fs.writeFileSync(path.join(seedDir, 'db.json'), `${JSON.stringify(db, null, 2)}\n`);
 
 console.log(`Seed dibuat: ${users.length} akun, ${posts.length} postingan, ${post_likes.length} suka, ${comments.length} komentar,`);
-console.log(`${follows.length} ikuti, ${messages.length} pesan, ${notifications.length} notifikasi, ${todos.length} tugas → server/seed/`);
+console.log(`${follows.length} ikuti, ${messages.length} pesan, ${notifications.length} notifikasi, ${todos.length} tugas, ${jobs.length} lowongan → server/seed/`);
 console.log(`Kata sandi semua akun demo: ${DEMO_PASSWORD}`);

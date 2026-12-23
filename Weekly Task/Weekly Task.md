@@ -20,7 +20,7 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 npm install
 npm run server        # terminal 1: API di port 4000, data di server/data/*.json
 npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 210 tes Week 3–14 + audit Lab Developer, tanpa server dan tanpa internet
+npm test              # 231 tes Week 3–14, audit Lab Developer, dan Pasang Lowongan; tanpa server dan tanpa internet
 ```
 
 Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
@@ -30,6 +30,8 @@ Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `REA
 > **Pembaruan 23 Desember 2026 (finalisasi setelah Week 14).** Paket Expo diperbarui ke versi patch terbaru SDK 58 (`npx expo install --fix`; `npx expo-doctor` lolos 20/20), dan aplikasi berhasil di-bundle untuk Android, iOS, dan web. Semua referensi `file:baris` Week 1–14 dicocokkan ulang dengan kode akhir; referensi yang bergeser karena perubahan di minggu-minggu berikutnya sudah diperbaiki.
 
 > **Pembaruan 23 Desember 2026 (branding dan pesan).** Ikon aplikasi, adaptive icon Android (termasuk themed icon), favicon, dan logo splash sekarang memakai logo "C" terakota yang sama dengan `src/views/brand/Logo.tsx`; sebelumnya masih bawaan Expo, dan logo splash putih hampir tidak terlihat di atas latar krem. Ikon iOS berupa bundle Icon Composer `assets/creativo.icon`. Banner Beranda kini menyapa orang yang sama dengan halaman awal, yaitu para profesional: "Temukan rekan lewat karya nyata." Kolom **Baris** di tabel Task 01 Week 2 juga dicocokkan ulang dengan kode akhir.
+
+> **Pembaruan 23 Desember 2026 (pasang lowongan).** Sebelumnya semua lowongan di Creativo diambil dari Himalayas, dan belum ada cara untuk memasang lowongan sendiri. Sekarang setiap akun bisa **memasang lowongan** (Lowongan → **Pasang**, `src/app/post-job.tsx`). Lowongan itu tampil di tab **Di Creativo**, dan pelamar menghubungi pemasangnya lewat **Kirim pesan**, yang membuka chat dengan pesan pertama yang sudah disiapkan (`src/app/job/[id].tsx`). Pemasang bisa mengedit, menutup atau membuka lagi, dan menghapus lowongannya di tab **Lowongan saya**. Endpoint baru di server: `GET/POST /jobs` dan `GET/PATCH/DELETE /jobs/:id`. Hanya pemasang yang boleh mengubah lowongannya, dan isian dicek di aplikasi maupun di server. Data contohnya 8 lowongan dari akun dummy, termasuk 1 lowongan terbuka dan 1 yang sudah ditutup milik Rina. Lowongan Himalayas dari Week 4 tetap ada di tab **Remote global**. Karena itu referensi Week 4 ke `jobs.tsx`, dan referensi ke `server/app.js` serta `_layout.tsx` di Week 5, 6, 11, 12, dan 14, digeser ke nomor baris yang baru. Tesnya ada di `src/__tests__/jobPosts.test.ts`.
 
 ---
 
@@ -249,7 +251,7 @@ Aplikasi mengambil **data nyata** dari **REST API**. Alurnya *Request → REST A
 
 ### Yang ditambah / yang baru
 
-- **Lowongan** (Profil → Lowongan remote, atau menu cepat di Beranda): lowongan kerja remote dari **Himalayas Jobs API** (`https://himalayas.app/jobs/api/search`, publik, HTTPS), difilter sesuai profesi dan "Bisa dari Indonesia".
+- **Lowongan** (Profil → Lowongan, atau menu cepat di Beranda; tab **Remote global**): lowongan kerja remote dari **Himalayas Jobs API** (`https://himalayas.app/jobs/api/search`, publik, HTTPS), difilter sesuai profesi dan "Bisa dari Indonesia".
 - Status data **Mengambil data… / Data berhasil dimuat / Gagal memuat data**, tombol **Coba Lagi**, dan tarik untuk memuat ulang.
 - Week 6 menambahkan: semua data aplikasi (karya, profil, komentar, pesan) kini juga berasal dari REST API sendiri (`server/`), dengan pola fetch yang sama.
 
@@ -262,12 +264,12 @@ Aplikasi mengambil **data nyata** dari **REST API**. Alurnya *Request → REST A
 | `const url = "https://api.example.com/program"` | `export const JOBS_SEARCH_URL = 'https://himalayas.app/jobs/api/search';` | `src/services/jobs.service.ts:9` |
 | `GET /api/program` + `Accept: application/json` | `getJson(url)` mengirim `headers: { Accept: 'application/json' }` | `src/services/http.ts:209–211` |
 | JSON → JavaScript (`data.nama`) | `parseJobPage(json)` mengubah JSON Himalayas menjadi `Job[]` berlabel Indonesia | `src/models/job.ts:174` |
-| Array of objects + `programs.forEach(program => ...)` | `<FlatList data={jobs} renderItem={({ item }) => <JobCard job={item} />} keyExtractor={(job) => job.id} />` | `src/app/jobs.tsx:126–129` |
+| Array of objects + `programs.forEach(program => ...)` | `<FlatList data={jobs} renderItem={({ item }) => <JobCard job={item} />} keyExtractor={(job) => job.id} />` | `src/app/jobs.tsx:251–254` |
 | Render data ke DOM (`title.textContent = data.nama`) | Data masuk ke state React, lalu ditampilkan oleh komponen `JobCard` | `src/views/jobs/JobCard.tsx` |
-| Loading state: `container.textContent = "Mengambil data..."` | `<LoadingState />` → "Memuat data… Mohon tunggu sebentar." | `src/app/jobs.tsx:95`, `src/views/ui/LoadingState.tsx:9` |
+| Loading state: `container.textContent = "Mengambil data..."` | `<LoadingState />` → "Memuat data… Mohon tunggu sebentar." | `src/app/jobs.tsx:229`, `src/views/ui/LoadingState.tsx:9` |
 | `if (!response.ok) { throw new Error("Gagal mengambil data") }` | `if (!response.ok) { ... return failure(apiError(kind, response.status)) }` | `src/services/http.ts:152–160` |
-| Error message: "Gagal mengambil data" + Coba Lagi | `<ErrorState kind={error?.kind} message={error?.message} onRetry={reload} />` | `src/app/jobs.tsx:97` |
-| Status "Data berhasil dimuat" | `<DataStatus status={refreshing ? 'loading' : status} />` | `src/app/jobs.tsx:80` |
+| Error message: "Gagal mengambil data" + Coba Lagi | `<ErrorState kind={error?.kind} message={error?.message} onRetry={reload} />` | `src/app/jobs.tsx:231` |
+| Status "Data berhasil dimuat" | `<DataStatus status={refreshing ? 'loading' : status} />` | `src/app/jobs.tsx:212` |
 | Request → Loading → Response → Data | `jobsReducer`: `request` → `success` / `failure` | `src/controllers/useJobs.ts:30` |
 
 ### Tes (`src/__tests__/api.test.ts`)
@@ -332,10 +334,10 @@ Lima poin checklist Task 03: **1** request berhasil (baris 71) · **2** JSON ter
 | `api.interceptors.request.use(async (config) => { ... })` | Fungsi `api()` dipakai oleh semua service, jadi header tidak ditulis berulang | `src/services/api.ts:53–86` |
 | `GET https://api.presidentku.id/programs` (protected) | `api<{ posts: Post[] }>('/posts')` → `GET /posts` dengan Bearer | `src/services/posts.service.ts`, `server/app.js:636` |
 | Server memvalidasi token | `authenticate(header)`: format `Bearer`, signature, `exp`, `jti` dicabut, akun ada | `server/app.js:180–195` |
-| "Request tanpa token ditolak" | `fail(401, 'Akses ditolak: token tidak ada...', 'token_missing')` | `server/app.js:172–177, 1153–1155` |
+| "Request tanpa token ditolak" | `fail(401, 'Akses ditolak: token tidak ada...', 'token_missing')` | `server/app.js:172–177, 1306–1308` |
 | `SecureStore.deleteItemAsync("access_token")` saat logout | `logout()`: `POST /auth/logout` lalu `clearSession()` → `SecureStore.deleteItemAsync('access_token')` | `src/services/auth.service.ts:77–89` |
 | `setIsAuthenticated(false)` | `setToken(null)` di `signOut` | `src/controllers/useAuth.ts:153–168` |
-| `router.replace("/login")` | `Stack.Protected` menutup layar aplikasi, `index` mengalihkan: `<Redirect href={exitReason ? '/login' : '/welcome'} />` | `src/app/_layout.tsx:55–81`, `src/app/index.tsx:20` |
+| `router.replace("/login")` | `Stack.Protected` menutup layar aplikasi, `index` mengalihkan: `<Redirect href={exitReason ? '/login' : '/welcome'} />` | `src/app/_layout.tsx:55–83`, `src/app/index.tsx:20` |
 | Contoh log `[2] Login request → POST /login` … `[8] Logout → token deleted` | `logAuth('Login request → POST /auth/login')`, `logTokenSaved()`, `logApi(...)` | `src/services/tokenLog.ts`, `auth.service.ts` |
 
 ### Contoh log saat demo
@@ -446,8 +448,8 @@ Setiap request punya **state UI**: *idle → loading → success / error / empty
 | Offline state "Tidak ada koneksi internet. Periksa koneksi Anda dan coba lagi." | `messages.offline` + `<OfflineBanner />` dengan `useNetworkState()` | `http.ts` (`messages`), `src/views/ui/OfflineBanner.tsx:15` |
 | Network error vs offline | `failure(apiError(abortKind() ?? ((await hasInternet()) ? 'network' : 'offline')))` | `http.ts:148` |
 | Tampilan Loading / Success / Error / Empty / Offline / Timeout | `ErrorState` memilih ikon + judul per jenis: `offline`, `network`, `timeout`, `not_found`, `server`, `unauthorized`, dan `invalid_json` (Week 14) | `src/views/ui/ErrorState.tsx:15–25` |
-| Contoh response `HTTP/1.1 404` `{ "success": false, "message": "..." }` | `GET /demo/status/:code` → `{ success: false, message: 'Data tidak ditemukan.' }` | `server/app.js:1076–1087` |
-| Server lambat | `GET /demo/slow?ms=8000` menunggu sebelum menjawab | `server/app.js:1092–1102` |
+| Contoh response `HTTP/1.1 404` `{ "success": false, "message": "..." }` | `GET /demo/status/:code` → `{ success: false, message: 'Data tidak ditemukan.' }` | `server/app.js:1229–1240` |
+| Server lambat | `GET /demo/slow?ms=8000` menunggu sebelum menjawab | `server/app.js:1245–1255` |
 
 ### Tes (`src/__tests__/reliable.test.ts`)
 
@@ -1104,7 +1106,7 @@ Alur slide: *PresidentKu → Request Permission → Register Device → Get Push
 1. **Persiapan** (`setupNotifications()`, `src/services/notifications.service.ts:32`): `setNotificationHandler` (baris 35) supaya notifikasi tetap tampil sebagai banner walaupun aplikasi sedang terbuka. Di Android dibuat **Notification Channel** "Notifikasi Creativo" (baris 44), karena Android 13+ baru menampilkan dialog izin setelah ada channel (slide *Android Notification Channel*).
 2. **Permission handling**: tombol **Aktifkan notifikasi** menjalankan `enable()` (`src/controllers/PushProvider.tsx:113`) → `requestPushPermission()` (`notifications.service.ts:73`) → dialog sistem. Jawabannya dipetakan ke `granted` / `denied` / `blocked` / `undetermined` oleh `toPushPermission()` (baris 57). Kalau diblokir, muncul tombol **Buka Pengaturan**.
 3. **Push token retrieval**: `getPushToken()` (`notifications.service.ts:99`) memanggil `Notifications.getExpoPushTokenAsync({ projectId })` (baris 103). Sebelumnya `pushTokenBlocker()` (baris 90) memeriksa kondisi yang pasti gagal (Expo Go Android, emulator, belum `eas init`) dan memberi alasan yang jelas, bukan crash.
-4. **Token registration ke backend**: `registerDevice()` (`notifications.service.ts:114`) → `POST /devices { token, platform, device_name }`. Server (`server/app.js:998`) memvalidasi format token (`isExpoPushToken`, `server/lib/push.js:20`) dan menyimpannya di koleksi `devices` bersama akun yang login. Satu HP hanya satu baris; kalau HP login ke akun lain, tokennya pindah ke akun itu.
+4. **Token registration ke backend**: `registerDevice()` (`notifications.service.ts:114`) → `POST /devices { token, platform, device_name }`. Server (`server/app.js:1151`) memvalidasi format token (`isExpoPushToken`, `server/lib/push.js:20`) dan menyimpannya di koleksi `devices` bersama akun yang login. Satu HP hanya satu baris; kalau HP login ke akun lain, tokennya pindah ke akun itu.
 5. **Otomatis setelah login** (`PushProvider.tsx:101–110`): kalau izin sudah pernah diberikan, token didaftarkan ulang setiap kali login. Saat **logout**, server menghapus perangkat milik sesi itu (`server/app.js:499`), sehingga HP yang sudah keluar tidak menerima notifikasi akun tersebut.
 
 | Syntax di slide | Di Creativo | File:baris |
@@ -1114,7 +1116,7 @@ Alur slide: *PresidentKu → Request Permission → Register Device → Get Push
 | `const token = await Notifications.getExpoPushTokenAsync()` | `const { data } = await Notifications.getExpoPushTokenAsync({ projectId: easProjectId() })` | `notifications.service.ts:103` |
 | `console.log(token.data)` | `logPush(\`Expo Push Token didapat: ${data}\`)` → `[push] Expo Push Token didapat: ExponentPushToken[…]` | `notifications.service.ts:105` |
 | Kirim & simpan di backend | `apiOrThrow('/devices', { method: 'POST', body: { token, platform, device_name } })` | `notifications.service.ts:115` |
-| Penyimpanan di server | `db.devices.push({ token, user_id, session_jti, platform, … })` | `server/app.js:998–1018` |
+| Penyimpanan di server | `db.devices.push({ token, user_id, session_jti, platform, … })` | `server/app.js:1151–1171` |
 
 ### Task 02 — Send Push Notification to Creativo
 
@@ -1132,11 +1134,11 @@ Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Recei
 | Pengikut baru | "Pengikut baru · Rina mulai mengikutimu." | `{ screen: 'user', id: <pengikut> }` |
 | Pesan masuk | "Pesan dari Bagas · <isi pesan>" | `{ screen: 'chat', id: <pengirim> }` |
 
-- **Tombol uji** (`push.tsx:127–188`): pilih tujuan (**Notifikasi** / **Daftar Tugas** / **Lokasi Saya**), lalu tekan **Kirim dari server** → `POST /push/test { screen, delay }` (`server/app.js:1035`). Pilihan **10 detik lagi** membuat server langsung menjawab `202` dan mengirim notifikasinya 10 detik kemudian, sehingga ada waktu untuk keluar ke Home atau menutup aplikasi dulu.
+- **Tombol uji** (`push.tsx:127–188`): pilih tujuan (**Notifikasi** / **Daftar Tugas** / **Lokasi Saya**), lalu tekan **Kirim dari server** → `POST /push/test { screen, delay }` (`server/app.js:1188`). Pilihan **10 detik lagi** membuat server langsung menjawab `202` dan mengirim notifikasinya 10 detik kemudian, sehingga ada waktu untuk keluar ke Home atau menutup aplikasi dulu.
 
 | Target slide | Di Creativo | File:baris |
 |---|---|---|
-| Pengiriman notifikasi dari server | `POST /push/test`, `deliverPush()`, push otomatis dari `notify()` | `server/app.js:1035, 237, 213` |
+| Pengiriman notifikasi dari server | `POST /push/test`, `deliverPush()`, push otomatis dari `notify()` | `server/app.js:1188, 237, 213` |
 | Penggunaan push token | `devicesOf(userId).map((d) => buildMessage(d.token, content))` | `server/app.js:242` |
 | Notification title & body | `buildMessage(to, { title, body, data })` | `server/lib/push.js:33` |
 | Penerimaan notifikasi | `addNotificationReceivedListener` + `setNotificationHandler` (banner saat foreground) | `PushProvider.tsx:169`, `notifications.service.ts:35` |
@@ -1144,7 +1146,7 @@ Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Recei
 
 ### Task 03 — Handle Notification Response
 
-Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:117`), sehingga bekerja di halaman mana pun:
+Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:119`), sehingga bekerja di halaman mana pun:
 
 1. **Notification tap listener**: `addNotificationResponseReceivedListener` (`PushProvider.tsx:176`) untuk notifikasi yang ditekan saat aplikasi terbuka atau di background, dan `getLastNotificationResponse()` (baris 181) untuk notifikasi yang ditekan saat aplikasi **ditutup** (aplikasi dibuka oleh notifikasi itu).
 2. **Membaca data payload**: `toPushData()` (`src/models/push.ts:32`) hanya mengambil `screen`, `id`, dan `type` yang bertipe benar.
@@ -1231,7 +1233,7 @@ Tests:       152 passed, 152 total
 | 6 | Pilih **Lokasi Saya** + **10 detik lagi** → **Kirim dari server**, lalu langsung ke layar Home | Notifikasi muncul di layar kunci/Home (**background**) → ditekan → Lokasi Saya terbuka |
 | 7 | Pilih **Notifikasi** + **10 detik lagi** → **Kirim dari server**, lalu tutup Expo Go dari app switcher | Notifikasi tetap datang walaupun aplikasi **ditutup** (terminated) → ditekan → Creativo terbuka langsung ke daftar Notifikasi. Di Expo Go, tampilan "Opening project…" bisa muncul beberapa detik karena Expo Go memuat ulang project dari laptop |
 | 8 | Dari HP/akun lain (`bagas@creativo.id`), sukai atau komentari karya Rina, atau kirim pesan ke Rina | Push otomatis "Karyamu disukai · Bagas menyukai postinganmu." → ditekan → detail karya |
-| 9 | Tunjukkan kode | `getExpoPushTokenAsync` (`notifications.service.ts:103`), `POST /devices` (`server/app.js:998`), `deliverPush` (`server/app.js:237`), listener + `routeForPush` (`PushProvider.tsx:168–190`, `models/push.ts:49`) |
+| 9 | Tunjukkan kode | `getExpoPushTokenAsync` (`notifications.service.ts:103`), `POST /devices` (`server/app.js:1151`), `deliverPush` (`server/app.js:237`), listener + `routeForPush` (`PushProvider.tsx:168–190`, `models/push.ts:49`) |
 
 **Jawaban pertanyaan demo**
 
@@ -1288,7 +1290,7 @@ Saat nama diubah di **Edit Profil**, `updateProfile()` mengirim `PATCH /auth/me`
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:111` |
+| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:113` |
 | Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:55` |
 | `const [isOpen, setIsOpen] = useState(false)` (local) | state lokal tetap `useState`, misalnya `const [query, setQuery] = useState('')` di Beranda | `home.tsx:75` |
 
@@ -1308,7 +1310,7 @@ Halaman **State & Lifecycle** (`app-state.tsx:150–183`) menampilkan waktu hydr
 
 ### Task 03 — Handle App Lifecycle
 
-Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:110`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
+Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:112`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
 
 1. **Subscribe** (`AppLifecycleProvider.tsx:32`) → `subscribeAppState()` (`src/services/lifecycle.service.ts:15–17`) memanggil `AppState.addEventListener('change', …)`.
 2. **Receive**: status berikutnya diproses `nextLifecycle()` (`src/models/lifecycle.ts:43`). Laporan status yang sama diabaikan; dicatat berapa kali aplikasi kembali ke depan dan berapa lama aplikasi berada di belakang.
@@ -1634,17 +1636,17 @@ Catatan jujur untuk QA: `ios.supportsTablet` tidak diaktifkan, jadi di iPad Crea
 | **Network timeout** | "Koneksi bermasalah. Periksa jaringan lalu coba lagi." | request dibatalkan setelah batas waktu → *Waktu habis* · "Server terlalu lama merespons. Silakan coba lagi." + **Coba Lagi**. Tanpa internet → *Tidak ada koneksi internet* | `http.ts:45, 47`, `ErrorState.tsx:16, 18` |
 | **API failure** | "Layanan sedang bermasalah. Silakan coba kembali." | 5xx → *Terjadi kesalahan pada server* · "Server sedang bermasalah. Silakan coba lagi nanti." + **Coba Lagi** | `http.ts:55`, `ErrorState.tsx:20` |
 | **Invalid response** (baru) | "Data belum dapat ditampilkan. Coba muat ulang." | jawaban 200 yang bukan JSON (misalnya halaman login Wi-Fi) atau JSON yang bentuknya salah → *Data tidak valid* + **Coba Lagi**, bukan crash | `http.ts:166, 179–200`, `ErrorState.tsx:24` |
-| **Unexpected state** (baru) | "Terjadi kendala. Silakan kembali atau coba lagi." | error saat render ditangkap `ErrorBoundary` → layar *Terjadi kendala* + **Coba lagi**, bukan layar kosong atau aplikasi tertutup | `_layout.tsx:102–104`, `CrashScreen.tsx:16–48` |
+| **Unexpected state** (baru) | "Terjadi kendala. Silakan kembali atau coba lagi." | error saat render ditangkap `ErrorBoundary` → layar *Terjadi kendala* + **Coba lagi**, bukan layar kosong atau aplikasi tertutup | `_layout.tsx:104–106`, `CrashScreen.tsx:16–48` |
 
-*Invalid response.* Sebelumnya `fetchPosts()` langsung memakai `data.posts`. Kalau server mengirim `posts` yang bukan daftar, Feed akan crash saat memprosesnya. Sekarang setiap daftar diperiksa dulu dengan `validated(result, arrayAt('posts'))` (`src/services/http.ts:179–192`, `arrayAt` baris 195–200). Kalau bentuknya salah, hasilnya error `invalid_json` dengan pesan "Format data dari server tidak sesuai. Coba muat ulang.", dan Feed menampilkan `ErrorState` (`feed.tsx:174`). Pemeriksaan yang sama dipakai untuk daftar profil (`posts.service.ts:20, 35`). Untuk demo, server punya `GET /demo/invalid` (`server/app.js:1104–1115`), yang mengembalikan halaman HTML atau, dengan `?shape=wrong`, JSON yang `data`-nya bukan daftar. Keduanya bisa dicoba di **Uji Kondisi API** (`src/app/api-lab.tsx:83–84`).
+*Invalid response.* Sebelumnya `fetchPosts()` langsung memakai `data.posts`. Kalau server mengirim `posts` yang bukan daftar, Feed akan crash saat memprosesnya. Sekarang setiap daftar diperiksa dulu dengan `validated(result, arrayAt('posts'))` (`src/services/http.ts:179–192`, `arrayAt` baris 195–200). Kalau bentuknya salah, hasilnya error `invalid_json` dengan pesan "Format data dari server tidak sesuai. Coba muat ulang.", dan Feed menampilkan `ErrorState` (`feed.tsx:174`). Pemeriksaan yang sama dipakai untuk daftar profil (`posts.service.ts:20, 35`). Untuk demo, server punya `GET /demo/invalid` (`server/app.js:1257–1268`), yang mengembalikan halaman HTML atau, dengan `?shape=wrong`, JSON yang `data`-nya bukan daftar. Keduanya bisa dicoba di **Uji Kondisi API** (`src/app/api-lab.tsx:83–84`).
 
-*Unexpected state.* Expo Router membungkus layout root dengan *error boundary* kalau `_layout.tsx` mengekspor `ErrorBoundary` (`_layout.tsx:102–104`). Error saat render di layar mana pun ditangkap di sana dan ditampilkan sebagai `CrashScreen`. Sebelumnya tidak ada *error boundary*: di build rilis, error seperti itu menutup aplikasi. `CrashScreen` sengaja memakai `<Text>` biasa, bukan `AppText`, karena ia berada di luar semua provider, dan provider itulah yang mungkin rusak (`CrashScreen.tsx:1–7`). Detail teknis seperti `TypeError: …` hanya muncul di mode development (`errorDetails()` di `src/models/release.ts:205–209`, dipakai di `CrashScreen.tsx:18, 29–36`). Ini sesuai pesan slide: *tampilkan pesan yang jelas tanpa detail internal sensitif*. Untuk demo, **Kesiapan Rilis → Simulasikan crash** membuat komponen `CrashOnRender` melempar error saat dirender (`src/app/release.tsx:37–40, 140`).
+*Unexpected state.* Expo Router membungkus layout root dengan *error boundary* kalau `_layout.tsx` mengekspor `ErrorBoundary` (`_layout.tsx:104–106`). Error saat render di layar mana pun ditangkap di sana dan ditampilkan sebagai `CrashScreen`. Sebelumnya tidak ada *error boundary*: di build rilis, error seperti itu menutup aplikasi. `CrashScreen` sengaja memakai `<Text>` biasa, bukan `AppText`, karena ia berada di luar semua provider, dan provider itulah yang mungkin rusak (`CrashScreen.tsx:1–7`). Detail teknis seperti `TypeError: …` hanya muncul di mode development (`errorDetails()` di `src/models/release.ts:205–209`, dipakai di `CrashScreen.tsx:18, 29–36`). Ini sesuai pesan slide: *tampilkan pesan yang jelas tanpa detail internal sensitif*. Untuk demo, **Kesiapan Rilis → Simulasikan crash** membuat komponen `CrashOnRender` melempar error saat dirender (`src/app/release.tsx:37–40, 140`).
 
 Alur penanganan error di slide, dipetakan ke Creativo:
 
 | Tahap | Di Creativo | File:baris |
 |---|---|---|
-| 01 Detect | `requestJson()` menangkap timeout, offline, status HTTP, dan JSON rusak; `validated()` memeriksa bentuk data; `ErrorBoundary` menangkap error saat render | `http.ts:114–172, 179`, `_layout.tsx:102` |
+| 01 Detect | `requestJson()` menangkap timeout, offline, status HTTP, dan JSON rusak; `validated()` memeriksa bentuk data; `ErrorBoundary` menangkap error saat render | `http.ts:114–172, 179`, `_layout.tsx:104` |
 | 02 Classify | setiap error diberi `kind` (`timeout`, `offline`, `server`, `invalid_json`, …) | `http.ts:44–59` |
 | 03 Inform user | `ErrorState` memilih ikon dan judul per `kind`; `CrashScreen` menyembunyikan detail di build rilis | `ErrorState.tsx:15–25`, `CrashScreen.tsx:25–36` |
 | 04 Recover | **Coba Lagi** mengulang request (`retry()`); **Coba lagi** di `CrashScreen` merender ulang aplikasi | `useRequest.ts:85`, `CrashScreen.tsx:37–44` |
@@ -1671,7 +1673,7 @@ Alur penanganan error di slide, dipetakan ke Creativo:
 
 | Bagian | Di production | File:baris |
 |---|---|---|
-| Layar `lab` dan semua demo | dikeluarkan dari navigator (`Stack.Protected guard={… && LAB_ENABLED}`) | `_layout.tsx:83–93`, `config.ts:17` |
+| Layar `lab` dan semua demo | dikeluarkan dari navigator (`Stack.Protected guard={… && LAB_ENABLED}`) | `_layout.tsx:85–95`, `config.ts:17` |
 | Tombol **Buka Lab Developer** | tidak ditampilkan | `settings.tsx:212–223` |
 | Notifikasi demo yang membuka Lokasi Saya / Notifikasi Push | membuka daftar **Notifikasi** | `models/push.ts:49, 63, 65`, `PushProvider.tsx:159` |
 
@@ -1859,7 +1861,7 @@ Langkah demo lengkap ada di bagian **Cara mendemokan** / **Demo** setiap week di
 2. Terminal 1: `npm run server`. Catat alamat Wi-Fi yang tercetak, misalnya `http://192.168.1.5:4000`.
 3. Terminal 2: `npx expo start`, scan QR dengan Expo Go. HP dan laptop harus satu Wi-Fi (atau laptop memakai hotspot HP).
 4. Buka `http://IP-laptop:4000` di browser HP: harus muncul JSON "Creativo Mock API".
-5. Daftarkan sidik jari di HP Android. Jalankan `npm test` sekali (210 passed).
+5. Daftarkan sidik jari di HP Android. Jalankan `npm test` sekali (231 passed).
 6. Buka di VS Code: `src/app/(tabs)/home.tsx`, `src/app/(auth)/login.tsx`, `src/services/storage.ts`, `server/data/users.json`, `src/services/http.ts`, `src/services/api.ts`, `server/app.js`.
 
 **Urutan presentasi (±10 menit)**
@@ -1869,7 +1871,7 @@ Langkah demo lengkap ada di bagian **Cara mendemokan** / **Demo** setiap week di
 | 0–1 | Week 1 | Masalah → pengguna → solusi: Creativo |
 | 1–3 | Week 2 | Beranda (header, judul, gambar, tombol, konten), putar ke landscape, Pengaturan → Ukuran teks Besar |
 | 3–5 | Week 3 | Daftar dengan form kosong (validasi) → daftar akun baru → `users.json` (hash) → login salah → login `rinakartika` / `Creativo123` → aktifkan Sidik Jari → Keamanan & Sesi → Keluar → masuk dengan Sidik Jari |
-| 5–6 | Week 4 | Lowongan: loading → data, ganti bidang, tarik untuk muat ulang |
+| 5–6 | Week 4 | Lowongan → tab **Remote global**: loading → data, ganti bidang, tarik untuk muat ulang |
 | 6–8 | Week 5 | Log token di terminal server, Lab Developer → Uji Kondisi API: Dengan token (200) vs Tanpa token (401), `api.ts` baris 62–63, Keluar → token dicabut |
 | 8–10 | Week 6 | Lab Developer → Uji Kondisi API: 404, 500, data kosong, timeout → Coba Lagi; mode pesawat → banner offline → matikan → Coba Lagi |
 | 10+ | Tanya jawab | Jawaban di bagian "Pertanyaan demo" tiap week |

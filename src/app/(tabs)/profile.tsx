@@ -152,7 +152,7 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
           </Pressable>
 
-          {/* Remote job openings for this field, fetched live from a public jobs API */}
+          {/* Jobs posted by members (and posting your own), plus remote openings from a public jobs API */}
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/jobs')}
@@ -160,12 +160,12 @@ export default function ProfileScreen() {
             <Ionicons name="briefcase-outline" size={20} color={colors.success} />
             <View style={styles.flex}>
               <AppText variant="bodyStrong" color={colors.ink}>
-                Lowongan remote
+                Lowongan
               </AppText>
               <AppText variant="caption" color={colors.textMuted}>
                 {profile.open_to_work
-                  ? `Kamu terbuka untuk peluang. Lihat lowongan ${profession.label} terbaru.`
-                  : `Lowongan terbaru untuk ${profession.label}, yang bisa dilamar dari Indonesia.`}
+                  ? 'Kamu terbuka untuk peluang. Lihat lowongan dari sesama anggota Creativo dan lowongan remote.'
+                  : 'Pasang lowongan untuk mencari rekan, atau lihat lowongan dari anggota Creativo.'}
               </AppText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />

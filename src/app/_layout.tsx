@@ -75,6 +75,8 @@ function RootStack() {
         <Stack.Screen name="user/[id]/connections" />
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="jobs" />
+        <Stack.Screen name="job/[id]" />
+        <Stack.Screen name="post-job" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="todos" />

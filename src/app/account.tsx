@@ -163,12 +163,6 @@ export default function AccountScreen() {
           </AppText>
           . Tanpa token yang valid, server menolak dengan status 401 dan tidak memberikan data.
         </AppText>
-        <Button
-          label="Uji protected API & kondisi error"
-          icon="flask-outline"
-          variant="secondary"
-          onPress={() => router.push('/api-lab')}
-        />
       </View>
 
       {/* Biometric login */}

@@ -28,7 +28,7 @@ import { IconButton } from '@/views/ui/IconButton';
 import { LoadingState } from '@/views/ui/LoadingState';
 import { Screen } from '@/views/ui/Screen';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+const back = () => (router.canGoBack() ? router.back() : router.replace('/lab'));
 
 type Item = { id: string; caption: string };
 

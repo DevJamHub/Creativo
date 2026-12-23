@@ -5,7 +5,7 @@
 //                           (hydration), so they survive closing the app
 //   Task 03  app lifecycle  one AppState listener (AppLifecycleProvider) records every change; polling
 //                           pauses in the background and refreshes on return
-// Opened from Pengaturan → Akun → State & Lifecycle.
+// Opened from Pengaturan → Lab Developer → State & Lifecycle.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
@@ -26,7 +26,7 @@ import { IconButton } from '@/views/ui/IconButton';
 import { Screen } from '@/views/ui/Screen';
 import { SegmentedControl } from '@/views/ui/SegmentedControl';
 
-const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+const back = () => (router.canGoBack() ? router.back() : router.replace('/lab'));
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const feedLabels: Record<string, string> = { forYou: 'Untukmu', following: 'Diikuti', field: 'Bidangku' };
 

@@ -4,7 +4,7 @@
 //   phone shaken → accelerometer → total acceleration past 1.8 g twice within 1 s → vibrate → onShake()
 //
 // Only listens when everything agrees: the screen is visible, the user turned it on in Pengaturan,
-// answered "Izinkan" on Sensor Perangkat, and the phone has an accelerometer it may read. Nothing is
+// answered "Izinkan" (Pengaturan or Sensor Perangkat), and the phone has an accelerometer. Nothing is
 // drawn here; the screen decides what a shake does.
 
 import { useIsFocused } from 'expo-router';

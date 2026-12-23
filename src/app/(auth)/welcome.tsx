@@ -1,6 +1,7 @@
 // Auth landing / welcome screen.
 // First screen logged-out users see: a bold pitch, the professions Creativo is built for, and the two ways in
 // (Masuk / Daftar), as in the Week 3 design.
+// Week 14: in a preview build (APK for testing) the tester sets the test server here, before logging in.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -9,9 +10,11 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { professions } from '@/models/profession';
+import { APP_ENV } from '@/services/config';
 import { colors, radius, spacing } from '@/theme';
 import { AuthScreen } from '@/views/auth/AuthScreen';
 import { Logo } from '@/views/brand/Logo';
+import { TestServerCard } from '@/views/lab/TestServerCard';
 import { AppText } from '@/views/ui/AppText';
 import { Button } from '@/views/ui/Button';
 
@@ -69,6 +72,12 @@ export default function WelcomeScreen() {
             onPress={() => router.push('/signup')}
           />
         </View>
+
+        {APP_ENV === 'preview' && (
+          <View style={styles.testServer}>
+            <TestServerCard showCurrent />
+          </View>
+        )}
       </Animated.View>
     </AuthScreen>
   );
@@ -90,4 +99,5 @@ const styles = StyleSheet.create({
   },
   tagText: { fontWeight: '600' },
   actions: { gap: spacing.sm },
+  testServer: { marginTop: spacing.xl },
 });

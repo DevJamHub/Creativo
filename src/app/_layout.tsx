@@ -1,9 +1,11 @@
 // Root navigator. Which screens exist depends on the authentication state:
 // logged out → welcome / login / sign up · logged in but not introduced yet → onboarding · otherwise → the app.
 // A protected screen can't be opened without a login: Stack.Protected removes it from the navigator.
+// Week 14: Lab Developer (the course's demo screens) exists only outside production builds, and a screen
+// that crashes while rendering shows CrashScreen (ErrorBoundary below) instead of a blank screen.
 
 import * as SplashScreen from 'expo-splash-screen';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
@@ -15,7 +17,9 @@ import { PostsProvider } from '@/controllers/PostsProvider';
 import { PreferencesProvider } from '@/controllers/PreferencesProvider';
 import { PushProvider } from '@/controllers/PushProvider';
 import { SocialProvider } from '@/controllers/SocialProvider';
+import { LAB_ENABLED } from '@/services/config';
 import { colors } from '@/theme';
+import { CrashScreen } from '@/views/ui/CrashScreen';
 import { OfflineBanner } from '@/views/ui/OfflineBanner';
 
 // Keep the splash screen up until we know who the user is
@@ -73,17 +77,30 @@ function RootStack() {
         <Stack.Screen name="jobs" />
         <Stack.Screen name="account" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="todos" />
+      </Stack.Protected>
+
+      {/* Week 14: Lab Developer and its demo screens (Week 5–14), not part of a production build */}
+      <Stack.Protected guard={profileReady && !needsOnboarding && LAB_ENABLED}>
+        <Stack.Screen name="lab" />
         <Stack.Screen name="api-lab" />
         <Stack.Screen name="sensors" />
         <Stack.Screen name="location" />
         <Stack.Screen name="push" />
         <Stack.Screen name="app-state" />
         <Stack.Screen name="performance" />
-        <Stack.Screen name="todos" />
-        <Stack.Screen name="lab" />
+        <Stack.Screen name="release" />
       </Stack.Protected>
     </Stack>
   );
+}
+
+/**
+ * Week 14 · Unexpected state. Expo Router wraps this layout, and so every screen inside it, in a React
+ * error boundary: a render error anywhere shows CrashScreen. "Coba lagi" (retry) renders the app again.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <CrashScreen error={error} onRetry={retry} />;
 }
 
 export default function RootLayout() {

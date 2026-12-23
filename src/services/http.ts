@@ -171,6 +171,34 @@ export async function requestJson<T = unknown>(
   }
 }
 
+/**
+ * Week 14 · invalid response: check the shape of the data before a screen uses it. A body that parses
+ * as JSON but isn't what the app expects (a list that is missing, a field of the wrong type) becomes an
+ * 'invalid_json' error with a clear message, so the screen shows ErrorState instead of crashing.
+ */
+export function validated<T, R>(result: ApiResult<T>, pick: (data: T) => R | null): ApiResult<R> {
+  if (result.error) return result;
+  const picked = (() => {
+    try {
+      return pick(result.data);
+    } catch {
+      return null;
+    }
+  })();
+  if (picked === null || picked === undefined) {
+    return failure(apiError('invalid_json', 200, 'Format data dari server tidak sesuai. Coba muat ulang.'), result.data);
+  }
+  return { data: picked, error: null };
+}
+
+/** For validated(): the array at `data[key]`, or null when it isn't an array */
+export const arrayAt =
+  <T,>(key: string) =>
+  (data: unknown): T[] | null => {
+    const value = (data as Record<string, unknown> | null)?.[key];
+    return Array.isArray(value) ? (value as T[]) : null;
+  };
+
 export interface GetJsonOptions {
   timeoutMs?: number;
   /** Cancels the request; the result is then an 'aborted' error */

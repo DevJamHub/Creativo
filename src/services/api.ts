@@ -6,34 +6,18 @@
 //   4. on 401 (no token, expired, or logged out) tell the app the session is over → back to login
 // Public endpoints (register, login) are called with { auth: false } and carry no token.
 
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
-
-import { requestJson, type ApiError, type ApiErrorKind, type ApiResult, type RequestJsonOptions } from '@/services/http';
+import { apiConfigReady, apiUrl } from '@/services/config';
+import { apiError, requestJson, type ApiError, type ApiErrorKind, type ApiResult, type RequestJsonOptions } from '@/services/http';
 import { secureKeys, secureStore } from '@/services/storage';
 import { logApi } from '@/services/tokenLog';
 
-const DEFAULT_PORT = 4000;
-
-/**
- * Where the API runs. EXPO_PUBLIC_API_URL in .env wins; otherwise the computer that serves the app
- * in development (Expo Go loads the app from it, and `npm run server` runs on the same computer).
- */
-function resolveApiUrl(): string {
-  const configured = process.env.EXPO_PUBLIC_API_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  const devHost = Constants.expoConfig?.hostUri?.split(':')[0];
-  if (devHost) return `http://${devHost}:${DEFAULT_PORT}`;
-  if (Platform.OS === 'web' && typeof window !== 'undefined') return `http://${window.location.hostname}:${DEFAULT_PORT}`;
-  return `http://localhost:${DEFAULT_PORT}`;
-}
-
-export const API_URL = resolveApiUrl();
+// Where the API runs is decided in services/config.ts (Week 14): EXPO_PUBLIC_API_URL from .env or the
+// EAS build profile, the laptop that serves the app in development, or a test server from Lab Developer.
 
 /** Full URL of a photo: uploads come back as "/uploads/<file>", the demo photos are already web addresses. */
 export function assetUrl(path: string): string {
   if (/^[a-z][a-z\d+.-]*:/i.test(path)) return path; // https:, file:, blob:, data:
-  return `${API_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+  return `${apiUrl() ?? ''}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -67,6 +51,11 @@ export interface ApiOptions {
 }
 
 export async function api<T>(path: string, { method = 'GET', body, auth = true, signal, timeoutMs, poll = false }: ApiOptions = {}): Promise<ApiResult<T>> {
+  // A release build without a server address fails clearly instead of calling the phone itself
+  await apiConfigReady();
+  const base = apiUrl();
+  if (!base) return { data: null, error: apiError('network', null, 'Alamat server belum diatur untuk build ini.', 'api_url_missing') };
+
   const headers: Record<string, string> = { Accept: 'application/json' };
 
   // Interceptor: the token comes from SecureStore and rides along in the Authorization header
@@ -76,7 +65,7 @@ export async function api<T>(path: string, { method = 'GET', body, auth = true, 
 
   const started = Date.now();
   let status: number | null = null;
-  const result = await requestJson<T>(`${API_URL}${path}`, {
+  const result = await requestJson<T>(`${base}${path}`, {
     method,
     headers,
     body,
@@ -89,7 +78,7 @@ export async function api<T>(path: string, { method = 'GET', body, auth = true, 
   if (!poll || result.error) logApi(method, path, status ?? 'gagal', token, Date.now() - started);
 
   if (result.error?.kind === 'network' && __DEV__) {
-    console.warn(`[api] Server Creativo di ${API_URL} tidak bisa dihubungi. Jalankan "npm run server" dan pastikan HP satu Wi-Fi dengan laptop.`);
+    console.warn(`[api] Server Creativo di ${base} tidak bisa dihubungi. Jalankan "npm run server" dan pastikan HP satu Wi-Fi dengan laptop.`);
   }
   // A protected request was refused: the token is missing, expired or was logged out
   if (auth && result.error?.kind === 'unauthorized') sessionExpired?.(result.error.message);

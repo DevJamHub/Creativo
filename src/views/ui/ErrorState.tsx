@@ -20,6 +20,8 @@ const looks: Partial<Record<ApiErrorKind, { icon: IconName; title: string }>> = 
   server: { icon: 'construct-outline', title: 'Terjadi kesalahan pada server' },
   unauthorized: { icon: 'lock-closed-outline', title: 'Akses ditolak' },
   forbidden: { icon: 'lock-closed-outline', title: 'Akses ditolak' },
+  // Week 14: the answer arrived but isn't what the app expects (not JSON, or the wrong shape)
+  invalid_json: { icon: 'warning-outline', title: 'Data tidak valid' },
 };
 
 const fallback = { icon: 'alert' as IconName, title: 'Gagal mengambil data' };

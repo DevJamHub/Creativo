@@ -43,8 +43,10 @@ export function toPushData(raw: unknown): PushData {
  * Task 03 · "Identify destination": which Creativo screen a tapped notification opens.
  * Only known screens are allowed, so a notification can never send the app somewhere unexpected;
  * unknown or incomplete data opens the Notifikasi list instead.
+ * Week 14: the demo screens (Lokasi Saya, Notifikasi Push) don't exist in a production build, so there
+ * their notifications open the Notifikasi list too.
  */
-export function routeForPush(data: PushData): Href {
+export function routeForPush(data: PushData, labEnabled = true): Href {
   const id = data.id ?? null;
   switch (data.screen) {
     case 'post':
@@ -58,9 +60,9 @@ export function routeForPush(data: PushData): Href {
     case 'todos':
       return '/todos';
     case 'location':
-      return '/location';
+      return labEnabled ? '/location' : '/notifications';
     case 'push':
-      return '/push';
+      return labEnabled ? '/push' : '/notifications';
     default:
       return '/notifications';
   }

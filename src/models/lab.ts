@@ -57,6 +57,13 @@ export const labPages = [
     icon: 'speedometer-outline',
     description: 'FPS JS, JS heap, hitungan render feed sebelum → sesudah React.memo, dan demo memory leak.',
   },
+  {
+    route: '/release',
+    title: 'Kesiapan Rilis',
+    weeks: 'Week 14',
+    icon: 'rocket-outline',
+    description: 'Identitas aplikasi, environment, pemeriksaan konfigurasi rilis otomatis, dan simulasi crash (ErrorBoundary).',
+  },
 ] as const satisfies readonly LabPage[];
 
 export type LabRoute = (typeof labPages)[number]['route'];

@@ -1,18 +1,25 @@
-// Lab Developer: one place for the screens that demonstrate course material (Week 5–13): API
-// conditions, sensors, location, push, state & lifecycle, performance. They are demos, not features
-// for users, so Profil and Pengaturan no longer list them one by one. The list is src/models/lab.ts.
+// Lab Developer: one place for the screens that demonstrate course material (Week 5–14): API
+// conditions, sensors, location, push, state & lifecycle, performance, release readiness. They are demos,
+// not features for users, so Profil and Pengaturan don't list them one by one. The list is src/models/lab.ts.
 // Also here: which API server the app talks to, and whether this phone can reach it.
+// Week 14: this screen and its demos don't exist in a production build (Stack.Protected in _layout.tsx).
+// A preview build (APK for testing) can be pointed at the laptop running `npm run server` from here,
+// without building again ("Server untuk pengujian").
 // Opened from Pengaturan → Lab Developer.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useRequest } from '@/controllers/useRequest';
 import { labPages } from '@/models/lab';
-import { api, API_URL } from '@/services/api';
+import { apiUrlSourceLabels } from '@/models/release';
+import { api } from '@/services/api';
+import { apiConfigReady, apiUrl, apiUrlSource } from '@/services/config';
 import { colors, radius, spacing } from '@/theme';
 import { focusRing } from '@/views/auth/focus';
+import { TestServerCard } from '@/views/lab/TestServerCard';
 import { InfoRow } from '@/views/profile/ProfileTabs';
 import { AppText } from '@/views/ui/AppText';
 import { Button } from '@/views/ui/Button';
@@ -28,6 +35,17 @@ export default function LabScreen() {
     isEmpty: () => false,
   });
 
+  const [address, setAddress] = useState(apiUrl());
+  const [source, setSource] = useState(apiUrlSource());
+
+  const showCurrent = () => {
+    setAddress(apiUrl());
+    setSource(apiUrlSource());
+  };
+  useEffect(() => {
+    apiConfigReady().then(showCurrent);
+  }, []);
+
   return (
     <Screen
       header={
@@ -39,8 +57,8 @@ export default function LabScreen() {
         </View>
       }>
       <AppText variant="body" color={colors.textMuted}>
-        Halaman di sini adalah demo materi Pemrograman Mobile, bukan fitur untuk pengguna. Fitur Creativo sendiri ada di Beranda, Feed, Jaringan,
-        Profil, dan Pengaturan.
+        Halaman di sini adalah demo materi Pemrograman Mobile, bukan fitur untuk pengguna, dan tidak ada di build production. Fitur Creativo
+        sendiri ada di Beranda, Feed, Jaringan, Profil, dan Pengaturan.
       </AppText>
 
       <View style={styles.section}>
@@ -48,7 +66,8 @@ export default function LabScreen() {
           Server API
         </AppText>
         <View style={styles.card}>
-          <InfoRow icon="server-outline" label="Alamat" value={API_URL} />
+          <InfoRow icon="server-outline" label="Alamat" value={address ?? 'Belum diatur'} />
+          <InfoRow icon="git-branch-outline" label="Sumber" value={apiUrlSourceLabels[source]} />
           <View style={styles.statusRow}>
             <DataStatus
               status={server.status === 'loading' ? 'loading' : server.status === 'error' ? 'error' : 'success'}
@@ -65,6 +84,13 @@ export default function LabScreen() {
             <Button label="Periksa" icon="refresh" size="sm" variant="secondary" onPress={server.retry} />
           </View>
         </View>
+
+        <TestServerCard
+          onChange={() => {
+            showCurrent();
+            server.retry();
+          }}
+        />
       </View>
 
       <View style={styles.section}>

@@ -18,6 +18,7 @@ import { AppState } from 'react-native';
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { routeForPush, toPushData, type AppLifecycle, type PushData, type TestTarget, type TokenProblem } from '@/models/push';
 import { ApiRequestError } from '@/services/api';
+import { LAB_ENABLED } from '@/services/config';
 import {
   getPushPermission,
   getPushToken,
@@ -155,7 +156,7 @@ function usePushStore() {
       if (handled.current.has(key)) return;
       handled.current.add(key);
       const data = toPushData(request.content.data);
-      const destination = routeForPush(data);
+      const destination = routeForPush(data, LAB_ENABLED);
       logPush(`Notifikasi ditekan (${state}) → data ${JSON.stringify(data)} → buka ${JSON.stringify(destination)}`);
       addLog({ kind: 'tapped', state, title: request.content.title ?? '', body: request.content.body ?? '', data, at: Date.now() });
       setPendingRoute(destination);

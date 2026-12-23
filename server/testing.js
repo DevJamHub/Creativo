@@ -54,7 +54,11 @@ function createTestServer({ tokenTtlSeconds = 3600 } = {}) {
     return {
       ok: result.status >= 200 && result.status < 300,
       status: result.status,
-      json: async () => result.body,
+      // A plain-text answer can't be read as JSON, like response.json() on an HTML page
+      json: async () => {
+        if (typeof result.text === 'string') throw new SyntaxError(`Unexpected token '<', "${result.text.slice(0, 15)}"... is not valid JSON`);
+        return result.body;
+      },
     };
   }
 

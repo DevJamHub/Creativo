@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1226">
+<title>Week 14 — Production Readiness & Release Engineering</title>
+<style>
+:root{
+ --w14-ink:#14234d;--w14-ink2:#263a65;--w14-muted:#5b6c8a;--w14-navy:#0a1226;--w14-navy2:#15264a;
+ --w14-blue:#087cc5;--w14-blue-soft:#e8f4ff;--w14-yellow:#f3c928;--w14-yellow-soft:#fff4c7;
+ --w14-purple:#6741c5;--w14-purple-soft:#f0eaff;--w14-green:#087a51;--w14-green-soft:#e5f7ed;
+ --w14-red:#b4232d;--w14-red-soft:#fff0ef;--w14-line:#d8e2f0;--w14-paper:#fff;--w14-white:#fff;
+ --w14-shadow:0 12px 32px rgba(15,35,75,.10);--w14-radius:17px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:var(--w14-navy);color:#f4f7fc;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--w14-yellow);outline-offset:3px}
+#w14{width:100%;min-height:100vh;display:flex;flex-direction:column;gap:8px;padding:0 12px 9px}
+.w14-top{height:24px;flex:0 0 24px;display:flex;align-items:center;gap:13px;width:100%;color:#bdcbe2;font-size:10px;font-weight:800;letter-spacing:.08em}
+.w14-top strong{color:#f4f7fc;white-space:nowrap}.w14-progress{height:5px;border-radius:9px;background:#263758;overflow:hidden;flex:1}.w14-progress span{height:100%;width:10%;display:block;background:linear-gradient(90deg,#087cc5,#f3c928);transition:width .25s}.w14-page{font-variant-numeric:tabular-nums;white-space:nowrap}
+.w14-slide{width:100%;height:calc(100vh - 80px);min-height:560px;max-height:1000px;background:var(--w14-paper);color:var(--w14-ink);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:clamp(22px,2.3vw,38px) clamp(24px,3vw,54px) 18px;display:flex;flex-direction:column;gap:clamp(10px,1vw,16px);position:relative;overflow:hidden;isolation:isolate}
+.w14-slide:before{content:"";position:absolute;right:-145px;top:-190px;width:410px;height:390px;border-radius:50%;background:radial-gradient(circle,rgba(243,201,40,.18),transparent 69%);z-index:-1;pointer-events:none}
+.w14-slide:after{content:"";position:absolute;left:-190px;bottom:-220px;width:420px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(8,124,197,.08),transparent 72%);z-index:-1;pointer-events:none}
+.w14-slidehead{display:flex;align-items:center;gap:11px;min-width:0}.w14-no{display:inline-flex;align-items:center;justify-content:center;background:var(--w14-yellow-soft);color:#674f00;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:950;letter-spacing:.09em;white-space:nowrap}.w14-eyebrow{font-size:10px;color:#4e6183;text-transform:uppercase;letter-spacing:.16em;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w14-titleblock{display:grid;gap:6px}.w14-title{font-size:clamp(29px,2.8vw,49px);line-height:1.06;letter-spacing:-.045em;color:#14234d;margin:0;font-weight:950}.w14-subtitle{margin:0;font-size:clamp(13px,1vw,16px);line-height:1.5;color:#4c5e7d;max-width:1350px}.w14-accent{height:5px;width:56px;border-radius:8px;background:var(--w14-yellow);margin-top:3px}
+.w14-content{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,1.6vw,28px);align-items:stretch}.w14-content.one{grid-template-columns:1fr}.w14-col{min-width:0;min-height:0;display:flex;flex-direction:column;gap:11px}.w14-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#465c80;font-weight:950}.w14-lead{font-size:clamp(18px,1.7vw,27px);line-height:1.24;letter-spacing:-.025em;font-weight:900;color:#1a2e5b;margin:0}.w14-body{font-size:clamp(13px,.94vw,15px);line-height:1.52;color:#405474;margin:0}.w14-small{font-size:12px;line-height:1.45;color:#516483}
+.w14-card{background:#fff;border:1px solid var(--w14-line);border-radius:15px;padding:clamp(12px,1.05vw,17px);box-shadow:0 6px 16px rgba(35,68,120,.055);min-width:0}.w14-card h3{margin:0 0 5px;font-size:clamp(14px,1.08vw,17px);line-height:1.28;color:#172957}.w14-card p{margin:0;color:#405474;font-size:13px;line-height:1.45}.w14-tag{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:99px;background:var(--w14-blue-soft);color:#075e9c;font-size:10px;font-weight:900;letter-spacing:.04em}.w14-tag.yellow{background:var(--w14-yellow-soft);color:#6b5200}.w14-tag.purple{background:var(--w14-purple-soft);color:#5430a8}.w14-tag.green{background:var(--w14-green-soft);color:#086341}.w14-tag.red{background:var(--w14-red-soft);color:#a51f29}
+.w14-row{display:flex;align-items:flex-start;gap:10px;min-width:0}.w14-row>div{min-width:0;flex:1}.w14-index{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:9px;background:var(--w14-blue-soft);color:#075e9c;font-size:11px;font-weight:950}.w14-index.yellow{background:var(--w14-yellow-soft);color:#785c00}.w14-index.purple{background:var(--w14-purple-soft);color:#5430a8}.w14-index.green{background:var(--w14-green-soft);color:#086341}.w14-index.red{background:var(--w14-red-soft);color:#a51f29}
+.w14-callout{background:#172b58;color:#fff;border-radius:14px;padding:13px 15px;display:flex;align-items:flex-start;gap:11px}.w14-callout b{font-size:14px;line-height:1.35;color:#fff}.w14-callout span{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:#d6e2f4}.w14-callmark{background:var(--w14-yellow);color:#18244a;width:31px;height:31px;flex:0 0 31px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:950}
+.w14-detail{border-radius:15px;background:#142653;color:#fff;padding:15px;display:flex;flex-direction:column;gap:7px;min-height:0}.w14-detail .label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#c5d8f5;font-weight:900}.w14-detail h3{margin:0;color:#fff;font-size:clamp(17px,1.3vw,21px);line-height:1.25}.w14-detail p{font-size:13px;line-height:1.5;color:#e0e9f7;margin:0}.w14-detail .example{background:#203765;border:1px solid #3d5985;padding:9px 10px;border-radius:10px;color:#f4f8ff;font-size:12px;line-height:1.45}
+.w14-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.w14-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.w14-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.w14-select{width:100%;height:100%;border:1px solid var(--w14-line);border-radius:13px;background:#fff;color:var(--w14-ink);padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;transition:.15s}.w14-select:hover{border-color:#6da9d7;transform:translateY(-1px)}.w14-select.active{border:2px solid #087cc5;background:#f1f8ff;padding:11px;box-shadow:0 0 0 2px rgba(8,124,197,.08)}.w14-select b{color:#172957;font-size:13px;line-height:1.3}.w14-select small{color:#405474;font-size:12px;line-height:1.4}.w14-select .symbol{font-size:21px;font-weight:950;color:#087cc5}
+.w14-list{display:grid;gap:7px}.w14-listrow{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--w14-line);border-radius:11px;background:#fff}.w14-listrow b{display:block;font-size:13px;color:#1c315d;line-height:1.3}.w14-listrow small{display:block;color:#405474;font-size:12px;line-height:1.4;margin-top:3px}
+.w14-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.w14-flowstep{background:#fff;border:1px solid var(--w14-line);border-radius:13px;padding:11px 10px;display:flex;flex-direction:column;gap:7px;min-width:0}.w14-flowstep .n{width:28px;height:28px;border-radius:9px;background:var(--w14-blue-soft);color:#075e9c;display:grid;place-items:center;font-size:11px;font-weight:950}.w14-flowstep b{font-size:12px;color:#1d315d;line-height:1.3}.w14-flowstep small{font-size:11px;line-height:1.4;color:#405474}.w14-flowstep>div{display:block;min-width:0;flex:1}.w14-flowstep>div b,.w14-flowstep>div small{display:block}.w14-flowstep>div small{margin-top:3px}
+.w14-note{border-left:4px solid var(--w14-yellow);background:#fff7d8;padding:10px 12px;border-radius:0 10px 10px 0;color:#5b4700;font-size:12px;line-height:1.45}
+.w14-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.w14-btn{border:1px solid #ccd8e8;background:#fff;color:#22375e;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:850}.w14-btn:hover{border-color:#77a9d3;background:#f3f9ff}.w14-btn.primary{background:#172b58;border-color:#172b58;color:#fff}.w14-btn.active{border-color:#087cc5;color:#075e9c;background:#e8f4ff}.w14-btn.yellow{background:var(--w14-yellow);border-color:var(--w14-yellow);color:#17234a}
+.w14-checklist{display:grid;grid-template-columns:1fr 1fr;gap:7px}.w14-check{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid var(--w14-line);border-radius:10px;background:#fff;color:#304668;font-size:12px;line-height:1.35}.w14-check input{margin:1px 0 0;width:15px;height:15px;flex:0 0 15px;accent-color:#087cc5}
+.w14-meter{height:9px;background:#e9eff7;border-radius:9px;overflow:hidden}.w14-meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,#087cc5,#12a06c);transition:width .2s}.w14-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #e4eaf3;padding-top:8px;color:#536785;font-size:10px;font-weight:850}.w14-foot strong{color:#1b315d}
+.w14-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}.w14-nav small{color:#c1cde1;font-size:10px}.w14-navbuttons{display:flex;gap:7px}.w14-navbuttons button{border:1px solid #33496e;background:#172b50;color:#f4f7fc;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:850}.w14-navbuttons button:hover{background:#23416c}.w14-navbuttons button:disabled{opacity:.4;cursor:not-allowed}
+/* Cover */
+.w14-cover{background:linear-gradient(135deg,#fff 0%,#f7f9ff 68%,#fff8d8 100%)}.w14-covergrid{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(380px,.97fr);gap:clamp(22px,3vw,46px);align-items:center;flex:1;min-height:0}.w14-coverlabel{display:inline-block;background:var(--w14-yellow);color:#17254c;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:950;letter-spacing:.1em}.w14-covertitle{font-size:clamp(40px,4.3vw,72px);line-height:.99;letter-spacing:-.06em;color:#14234d;margin:15px 0 0;font-weight:950}.w14-covertitle em{font-style:normal;color:#087cc5}.w14-coverdesc{font-size:clamp(15px,1.2vw,19px);line-height:1.5;color:#405474;max-width:680px;margin:16px 0 0}.w14-coverquestion{margin-top:20px;background:#fff;border:1px solid var(--w14-line);border-radius:15px;padding:15px 17px;color:#243961;font-size:14px;line-height:1.5;font-weight:800;box-shadow:0 7px 20px rgba(35,68,120,.06)}.w14-coverquestion mark{background:var(--w14-yellow-soft);color:#5b4700;padding:2px 5px;border-radius:5px}.w14-covervisual{background:#fff;border:1px solid #dbe5f2;border-radius:22px;padding:18px;box-shadow:var(--w14-shadow);display:flex;flex-direction:column;gap:13px}.w14-coverboard{background:#142653;color:#fff;border-radius:15px;padding:16px}.w14-boardhead{display:flex;justify-content:space-between;gap:9px;color:#e7effb;font-size:11px;font-weight:900;margin-bottom:13px}.w14-boardhead small{color:#b9cbe7;font-size:9px}.w14-boardgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.w14-boardstat{border:1px solid #3d5683;background:#203967;border-radius:11px;padding:12px 10px}.w14-boardstat small{display:block;color:#c9d8ee;font-size:9px;font-weight:800}.w14-boardstat b{display:block;color:#fff;font-size:clamp(18px,2vw,27px);margin-top:5px}.w14-boardstat:nth-child(1) b{color:#8ee3b8}.w14-boardstat:nth-child(2) b{color:#ffdd76}.w14-boardstat:nth-child(3) b{color:#8acfff}.w14-releasepath{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.w14-pathstep{border:1px solid var(--w14-line);background:#f7f9fd;border-radius:11px;padding:11px 8px;text-align:center}.w14-pathstep b{font-size:10px;color:#1e335e;display:block}.w14-pathstep small{font-size:9px;color:#405474;display:block;margin-top:4px}.w14-coverfoot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e3eaf4;padding-top:10px;color:#526686;font-size:10px;font-weight:850}
+/* Device preview */
+.w14-devicearea{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,25px);padding:12px;background:#f4f8fd;border:1px solid var(--w14-line);border-radius:16px;min-height:200px}.w14-device{width:138px;height:220px;border:7px solid #15264a;border-radius:22px;background:#fff;box-shadow:0 9px 18px rgba(16,35,72,.17);padding:10px 8px;display:flex;flex-direction:column;gap:9px;position:relative}.w14-device.tablet{width:258px;height:180px;border-radius:18px;padding:10px}.w14-notch{height:8px;width:45px;background:#15264a;border-radius:0 0 7px 7px;position:absolute;top:0;left:50%;transform:translateX(-50%)}.w14-device.tablet .w14-notch{display:none}.w14-appbar{background:#075bd4;color:#fff;border-radius:8px;padding:8px 6px;text-align:center;font-size:10px;font-weight:950;margin-top:4px}.w14-device.tablet .w14-appbar{margin-top:0}.w14-appbody{display:grid;gap:7px;flex:1}.w14-tile{background:#eaf3ff;border:1px solid #d4e5fa;border-radius:7px;padding:6px;display:flex;align-items:center;gap:6px}.w14-tile i{width:24px;height:22px;background:#83b9f0;border-radius:5px;display:block}.w14-tile span{height:6px;background:#9bb5d7;border-radius:6px;flex:1}.w14-device.tablet .w14-appbody{grid-template-columns:repeat(2,1fr)}.w14-device.tablet .w14-tile{padding:7px}.w14-devicefoot{height:7px;width:45%;background:#dce6f4;border-radius:6px;margin:0 auto}
+.w14-envcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.w14-env{border:1px solid var(--w14-line);border-radius:14px;padding:13px;background:#fff}.w14-env.active{border:2px solid #087cc5;background:#f1f8ff;padding:12px}.w14-env h3{margin:0 0 7px;font-size:15px;color:#172957}.w14-env ul{padding-left:18px;margin:0;color:#405474;font-size:12px;line-height:1.6}.w14-code{background:#101d3a;color:#eff5ff;border:1px solid #2b416b;border-radius:13px;padding:13px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow:auto}.w14-code .k{color:#83ddff}.w14-code .v{color:#ffe18a}.w14-code .c{color:#a9c3e8}
+.w14-identity{display:grid;grid-template-columns:1fr 1fr;gap:8px}.w14-field{display:grid;gap:5px}.w14-field label{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#506382;font-weight:900}.w14-field input{border:1px solid #cbd7e7;border-radius:9px;padding:9px 10px;color:#14234d;background:#fff;font-size:13px;min-width:0}.w14-metadata-preview{border-radius:14px;background:#142653;color:#fff;padding:14px;display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center}.w14-appicon{width:58px;height:58px;background:linear-gradient(145deg,#087cc5,#4b27c7);border:2px solid #92caff;border-radius:15px;display:grid;place-items:center;color:#ffe45a;font-size:29px;font-weight:950}.w14-metadata-preview b{font-size:14px;display:block;color:#fff}.w14-metadata-preview small{font-size:11px;color:#d4e2f5;display:block;margin-top:4px;line-height:1.4}
+@media(max-width:1000px){.w14-title{font-size:clamp(27px,3.2vw,40px)}.w14-covergrid{grid-template-columns:1fr 1fr}.w14-flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){#w14{padding:0 7px 8px;gap:7px}.w14-top{font-size:9px;height:21px;flex-basis:21px;gap:8px}.w14-slide{height:auto;min-height:calc(100vh - 72px);max-height:none;padding:18px 16px 14px;overflow:visible;border-radius:15px;gap:13px}.w14-content{grid-template-columns:1fr;gap:13px}.w14-col{gap:9px}.w14-title{font-size:clamp(27px,7vw,36px)}.w14-subtitle{font-size:13px}.w14-lead{font-size:20px}.w14-body{font-size:13px}.w14-grid3{grid-template-columns:1fr 1fr}.w14-grid4{grid-template-columns:1fr 1fr}.w14-covergrid{grid-template-columns:1fr;gap:15px}.w14-covertitle{font-size:clamp(38px,10vw,57px)}.w14-coverdesc{font-size:15px}.w14-covervisual{padding:13px}.w14-nav{flex-wrap:wrap}.w14-nav small{width:100%;order:2}.w14-navbuttons{width:100%;justify-content:space-between}.w14-navbuttons button{flex:1}.w14-foot{flex-wrap:wrap}.w14-devicearea{flex-wrap:wrap}.w14-checklist{grid-template-columns:1fr}.w14-identity{grid-template-columns:1fr}.w14-boardstat{padding:9px 7px}.w14-boardstat b{font-size:18px}}
+@media(max-width:430px){.w14-grid2,.w14-grid3,.w14-grid4,.w14-envcards{grid-template-columns:1fr}.w14-releasepath{grid-template-columns:1fr 1fr}.w14-boardgrid{gap:5px}.w14-device.tablet{width:220px;height:155px}.w14-title{font-size:27px}.w14-slidehead{gap:8px}.w14-eyebrow{font-size:9px}}
+@media(max-height:760px) and (min-width:781px){.w14-slide{padding-top:18px;padding-bottom:12px;gap:9px}.w14-title{font-size:clamp(27px,2.55vw,40px)}.w14-content{gap:14px}.w14-col{gap:8px}.w14-card{padding:10px}.w14-list{gap:5px}.w14-listrow{padding:7px 9px}.w14-check{padding:7px 8px}.w14-devicearea{min-height:160px}.w14-device{transform:scale(.9);transform-origin:center}}
+
+
+/* PRESENTATION READABILITY PASS — optimized for screen sharing at 1280×720 / 1366×768 */
+@media (min-width:781px) {
+  .w14-top { font-size:12px; height:25px; flex-basis:25px; gap:14px; }
+  .w14-page { font-size:12px; }
+  .w14-slide { padding:28px 40px 22px; gap:13px; }
+  .w14-slidehead { gap:13px; }
+  .w14-no { font-size:12px; padding:8px 11px; }
+  .w14-eyebrow { font-size:12px; letter-spacing:.13em; }
+  .w14-titleblock { gap:8px; }
+  .w14-title { font-size:clamp(40px,3.15vw,50px) !important; line-height:1.08; }
+  .w14-subtitle { font-size:clamp(16px,1.22vw,18px) !important; line-height:1.48; }
+  .w14-accent { width:64px; height:5px; }
+  .w14-content { gap:22px; }
+  .w14-col { gap:12px; }
+  .w14-kicker { font-size:12px !important; line-height:1.35; letter-spacing:.12em; }
+  .w14-lead { font-size:clamp(23px,1.9vw,29px) !important; line-height:1.28; }
+  .w14-body { font-size:16px !important; line-height:1.55; }
+  .w14-small { font-size:14px !important; line-height:1.5; }
+
+  .w14-card { padding:16px 17px; border-radius:16px; }
+  .w14-card h3 { font-size:18px !important; line-height:1.3; margin-bottom:7px; }
+  .w14-card p { font-size:15.5px !important; line-height:1.5; }
+  .w14-tag { font-size:12px; padding:6px 10px; }
+  .w14-row { gap:12px; }
+  .w14-index { width:35px; height:35px; flex-basis:35px; border-radius:10px; font-size:13px; }
+  .w14-callout { padding:16px 18px; gap:14px; }
+  .w14-callout b { font-size:17px !important; line-height:1.4; }
+  .w14-callout span { font-size:15px !important; line-height:1.5; }
+  .w14-callmark { width:38px; height:38px; flex-basis:38px; font-size:17px; }
+  .w14-detail { padding:17px 18px; gap:9px; }
+  .w14-detail .label { font-size:12px !important; letter-spacing:.12em; }
+  .w14-detail h3 { font-size:clamp(19px,1.55vw,23px) !important; line-height:1.3; }
+  .w14-detail p { font-size:15.5px !important; line-height:1.52; }
+  .w14-detail .example { padding:11px 13px; font-size:14px !important; line-height:1.5; }
+
+  .w14-grid2,.w14-grid3,.w14-grid4 { gap:11px; }
+  .w14-select { padding:15px; gap:8px; border-radius:15px; }
+  .w14-select.active { padding:14px; }
+  .w14-select b { font-size:16.5px !important; line-height:1.35; }
+  .w14-select small { font-size:15px !important; line-height:1.48; }
+  .w14-select .symbol { font-size:25px; }
+  .w14-list { gap:9px; }
+  .w14-listrow { padding:12px 14px; gap:12px; border-radius:13px; }
+  .w14-listrow b { font-size:16px !important; line-height:1.34; }
+  .w14-listrow small { font-size:14.5px !important; line-height:1.48; margin-top:4px; }
+  .w14-flow { gap:10px; }
+  .w14-flowstep { padding:14px 13px; gap:9px; border-radius:15px; }
+  .w14-flowstep .n { width:33px; height:33px; border-radius:10px; font-size:13px; }
+  .w14-flowstep b { font-size:15.5px !important; line-height:1.35; }
+  .w14-flowstep small { font-size:14px !important; line-height:1.48; }
+  .w14-note { padding:12px 15px; font-size:15px !important; line-height:1.5; }
+  .w14-btn { padding:10px 13px; font-size:13px !important; }
+  .w14-checklist { gap:9px; }
+  .w14-check { padding:11px 12px; gap:10px; font-size:15px !important; line-height:1.42; border-radius:12px; }
+  .w14-check input { width:18px; height:18px; flex-basis:18px; margin-top:2px; }
+  .w14-meter { height:11px; }
+  .w14-foot { padding-top:10px; font-size:12px; }
+  .w14-nav small { font-size:12px; }
+  .w14-navbuttons button { padding:10px 14px; font-size:13px; }
+
+  .w14-env { padding:15px; }
+  .w14-env h3 { font-size:18px; }
+  .w14-env ul { font-size:15px; line-height:1.55; }
+  .w14-code { padding:16px; font-size:14px; line-height:1.55; }
+  .w14-field label { font-size:12px; }
+  .w14-field input { padding:11px 12px; font-size:15px; }
+  .w14-metadata-preview { padding:16px; grid-template-columns:66px 1fr; }
+  .w14-appicon { width:66px; height:66px; font-size:32px; }
+  .w14-metadata-preview b { font-size:17px; }
+  .w14-metadata-preview small { font-size:13px; }
+  .w14-devicearea { min-height:220px; padding:16px; }
+  .w14-appbar { font-size:12px; padding:9px 7px; }
+
+  .w14-covergrid { gap:34px; }
+  .w14-covertitle { font-size:clamp(48px,4.4vw,72px); }
+  .w14-coverdesc { font-size:18px; line-height:1.55; }
+  .w14-coverquestion { font-size:17px; line-height:1.55; padding:17px 19px; }
+  .w14-covervisual { padding:20px; gap:15px; }
+  .w14-boardhead { font-size:13px; }
+  .w14-boardstat small { font-size:11px; }
+  .w14-boardstat b { font-size:30px; }
+  .w14-pathstep { padding:13px 10px; }
+  .w14-pathstep b { font-size:12px; }
+  .w14-pathstep small { font-size:11px; }
+}
+
+/* At compact classroom viewport heights, keep typography large while tightening card spacing. */
+@media (min-width:781px) and (max-height:800px) {
+  .w14-slide { padding:23px 34px 18px; gap:10px; }
+  .w14-title { font-size:clamp(38px,3.05vw,46px) !important; }
+  .w14-subtitle { font-size:16px !important; }
+  .w14-content { gap:18px; }
+  .w14-col { gap:9px; }
+  .w14-card { padding:13px 15px; }
+  .w14-list { gap:7px; }
+  .w14-listrow { padding:10px 12px; }
+  .w14-checklist { gap:7px; }
+  .w14-check { padding:9px 11px; font-size:14px !important; }
+  .w14-flowstep { padding:11px 12px; gap:7px; }
+  .w14-detail { padding:14px 16px; gap:7px; }
+  .w14-devicearea { min-height:180px; }
+  .w14-covergrid { gap:25px; }
+  .w14-coverdesc { font-size:17px; }
+  .w14-coverquestion { font-size:15px; padding:13px 16px; }
+}
+
+/* Mobile portrait: prioritize readable text; slides may scroll vertically. */
+@media (max-width:780px) {
+  .w14-top { font-size:10px; }
+  .w14-no { font-size:11px; }
+  .w14-eyebrow { font-size:10px; }
+  .w14-title { font-size:clamp(30px,7.4vw,40px) !important; line-height:1.1; }
+  .w14-subtitle { font-size:15px !important; line-height:1.5; }
+  .w14-kicker { font-size:12px !important; }
+  .w14-lead { font-size:22px !important; }
+  .w14-body,.w14-card p,.w14-listrow small,.w14-flowstep small,.w14-select small { font-size:15px !important; line-height:1.5; }
+  .w14-small { font-size:14px !important; }
+  .w14-card h3,.w14-listrow b,.w14-select b { font-size:16px !important; line-height:1.35; }
+  .w14-callout b { font-size:16px !important; }
+  .w14-callout span,.w14-detail p,.w14-detail .example { font-size:14px !important; line-height:1.5; }
+  .w14-detail h3 { font-size:20px !important; }
+  .w14-check { font-size:14px !important; padding:11px; line-height:1.45; }
+  .w14-flowstep b { font-size:15px !important; }
+  .w14-note { font-size:14px !important; line-height:1.5; }
+  .w14-btn,.w14-navbuttons button { font-size:13px !important; padding:10px 12px; }
+  .w14-env ul,.w14-field input { font-size:14px; }
+  .w14-code { font-size:13px; line-height:1.55; }
+}
+
+
+/* The error-scenario slide has a two-line title; compact its selector tiles so the full explanation remains visible. */
+@media (min-width:781px) {
+  #w14Slide[data-slide="4"] .w14-grid2 { gap:8px; }
+  #w14Slide[data-slide="4"] .w14-select { padding:10px 12px; gap:5px; }
+  #w14Slide[data-slide="4"] .w14-select.active { padding:9px 11px; }
+  #w14Slide[data-slide="4"] .w14-select .symbol { font-size:20px; }
+  #w14Slide[data-slide="4"] .w14-select b { font-size:15px !important; }
+  #w14Slide[data-slide="4"] .w14-select small { font-size:13.5px !important; line-height:1.38; }
+  #w14Slide[data-slide="4"] #w14ErrorDetail { padding:12px 14px; gap:5px; }
+  #w14Slide[data-slide="4"] #w14ErrorDetail h3 { font-size:19px !important; }
+  #w14Slide[data-slide="4"] #w14ErrorDetail p { font-size:14px !important; line-height:1.42; }
+  #w14Slide[data-slide="4"] #w14ErrorDetail .example { padding:7px 9px; font-size:12.5px !important; line-height:1.35; }
+}
+
+
+/* Height-specific fit for 720p shared-screen displays: preserve readable type without clipping dense slides. */
+@media (min-width:781px) and (max-height:740px) {
+  #w14Slide[data-slide="4"] .w14-content { gap:14px; }
+  #w14Slide[data-slide="4"] .w14-col { gap:7px; }
+  #w14Slide[data-slide="4"] .w14-flowstep { padding:8px 10px; gap:5px; }
+  #w14Slide[data-slide="4"] .w14-flowstep .n { width:29px; height:29px; font-size:12px; }
+  #w14Slide[data-slide="4"] .w14-flowstep b { font-size:14.5px !important; }
+  #w14Slide[data-slide="4"] .w14-flowstep small { font-size:13px !important; line-height:1.34; }
+  #w14Slide[data-slide="4"] .w14-callout { padding:9px 11px; gap:9px; }
+  #w14Slide[data-slide="4"] .w14-callout b { font-size:15px !important; }
+  #w14Slide[data-slide="4"] .w14-callout span { font-size:13px !important; line-height:1.34; }
+  #w14Slide[data-slide="4"] .w14-callmark { width:30px; height:30px; flex-basis:30px; }
+
+  #w14Slide[data-slide="6"] .w14-col { gap:7px; }
+  #w14Slide[data-slide="6"] .w14-list { gap:5px; }
+  #w14Slide[data-slide="6"] .w14-listrow { padding:8px 10px; gap:8px; }
+  #w14Slide[data-slide="6"] .w14-listrow b { font-size:15px !important; line-height:1.25; }
+  #w14Slide[data-slide="6"] .w14-listrow small { font-size:13px !important; line-height:1.32; margin-top:2px; }
+  #w14Slide[data-slide="6"] .w14-callout { padding:9px 11px; gap:9px; }
+  #w14Slide[data-slide="6"] .w14-callout b { font-size:15px !important; }
+  #w14Slide[data-slide="6"] .w14-callout span { font-size:13px !important; line-height:1.32; }
+  #w14Slide[data-slide="6"] .w14-callmark { width:30px; height:30px; flex-basis:30px; }
+}
+
+
+/* SLIDE 03 — responsive UI layout correction.
+   Keep device preview and explanatory cards in one balanced panel so the
+   device mockup cannot overlap the detail card or push the lower cards off-slide. */
+#w14Slide[data-slide="3"] .w14-content {
+  grid-template-columns:minmax(0, .98fr) minmax(0, 1.02fr);
+  gap:clamp(16px, 1.5vw, 24px);
+}
+#w14Slide[data-slide="3"] .w14-content > .w14-col:first-child {
+  justify-content:flex-start;
+  gap:10px;
+}
+#w14Slide[data-slide="3"] .w14-list { gap:8px; }
+#w14Slide[data-slide="3"] .w14-listrow {
+  min-height:66px;
+  padding:10px 12px;
+  align-items:center;
+}
+#w14Slide[data-slide="3"] .w14-note { margin-top:1px; }
+#w14Slide[data-slide="3"] .w14-content > .w14-col:last-child {
+  justify-content:flex-start;
+  gap:10px;
+}
+#w14Slide[data-slide="3"] .w14-responsive-preview {
+  display:grid;
+  grid-template-columns:minmax(150px, .68fr) minmax(0, 1.32fr);
+  gap:12px;
+  flex:1 1 auto;
+  min-height:0;
+  align-items:stretch;
+}
+#w14Slide[data-slide="3"] .w14-devicearea {
+  min-width:0;
+  min-height:260px;
+  height:100%;
+  padding:9px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#w14Slide[data-slide="3"] .w14-device { transform:scale(.86); transform-origin:center; flex:0 0 auto; }
+#w14Slide[data-slide="3"] .w14-device.tablet { transform:scale(.66); }
+#w14Slide[data-slide="3"] .w14-preview-info {
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:9px;
+  align-content:stretch;
+}
+#w14Slide[data-slide="3"] .w14-detail {
+  justify-content:center;
+  padding:13px 14px;
+  gap:6px;
+}
+#w14Slide[data-slide="3"] .w14-detail h3 { font-size:clamp(17px, 1.25vw, 20px) !important; }
+#w14Slide[data-slide="3"] .w14-detail p { font-size:13.5px !important; line-height:1.4; }
+#w14Slide[data-slide="3"] .w14-preview-info .w14-grid2 {
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+#w14Slide[data-slide="3"] .w14-preview-info .w14-card {
+  padding:11px 12px;
+  min-width:0;
+}
+#w14Slide[data-slide="3"] .w14-preview-info .w14-card h3 {
+  font-size:14.5px !important;
+  margin-bottom:4px;
+}
+#w14Slide[data-slide="3"] .w14-preview-info .w14-card p {
+  font-size:12px !important;
+  line-height:1.38;
+}
+@media (min-width:781px) and (max-height:800px) {
+  #w14Slide[data-slide="3"] .w14-content { gap:15px; }
+  #w14Slide[data-slide="3"] .w14-content > .w14-col:first-child { gap:8px; }
+  #w14Slide[data-slide="3"] .w14-list { gap:6px; }
+  #w14Slide[data-slide="3"] .w14-listrow { min-height:58px; padding:8px 10px; }
+  #w14Slide[data-slide="3"] .w14-note { padding:9px 11px; font-size:13px !important; }
+  #w14Slide[data-slide="3"] .w14-content > .w14-col:last-child { gap:8px; }
+  #w14Slide[data-slide="3"] .w14-responsive-preview { grid-template-columns:minmax(130px, .62fr) minmax(0, 1.38fr); gap:9px; }
+  #w14Slide[data-slide="3"] .w14-devicearea { min-height:220px; }
+  #w14Slide[data-slide="3"] .w14-device { transform:scale(.76); }
+  #w14Slide[data-slide="3"] .w14-device.tablet { transform:scale(.57); }
+  #w14Slide[data-slide="3"] .w14-preview-info { gap:7px; }
+  #w14Slide[data-slide="3"] .w14-detail { padding:10px 11px; gap:5px; }
+  #w14Slide[data-slide="3"] .w14-detail h3 { font-size:16px !important; }
+  #w14Slide[data-slide="3"] .w14-detail p { font-size:12px !important; }
+  #w14Slide[data-slide="3"] .w14-preview-info .w14-card { padding:8px 9px; }
+  #w14Slide[data-slide="3"] .w14-preview-info .w14-card h3 { font-size:13px !important; }
+  #w14Slide[data-slide="3"] .w14-preview-info .w14-card p { font-size:11px !important; line-height:1.32; }
+}
+@media (min-width:781px) and (max-width:1100px) {
+  #w14Slide[data-slide="3"] .w14-responsive-preview {
+    grid-template-columns:minmax(112px, .52fr) minmax(0, 1.48fr);
+    gap:8px;
+  }
+  #w14Slide[data-slide="3"] .w14-device { transform:scale(.68); }
+  #w14Slide[data-slide="3"] .w14-device.tablet { transform:scale(.44); }
+  #w14Slide[data-slide="3"] .w14-preview-info .w14-grid2 { grid-template-columns:1fr; }
+}
+@media (max-width:780px) {
+  #w14Slide[data-slide="3"] .w14-responsive-preview { grid-template-columns:1fr; }
+  #w14Slide[data-slide="3"] .w14-devicearea { min-height:230px; height:auto; }
+  #w14Slide[data-slide="3"] .w14-preview-info .w14-grid2 { grid-template-columns:1fr 1fr; }
+  #w14Slide[data-slide="3"] .w14-device { transform:scale(.82); }
+  #w14Slide[data-slide="3"] .w14-device.tablet { transform:scale(.72); }
+}
+
+</style>
+</head>
+<body>
+<div id="w14">
+ <div class="w14-top"><strong>WEEK 14 · MOBILE DEVELOPMENT · PRESIDENTKU</strong><div class="w14-progress"><span id="w14Progress"></span></div><span class="w14-page" id="w14Page">01 / 10</span></div>
+ <main class="w14-slide" id="w14Slide" aria-live="polite"></main>
+ <div class="w14-nav"><small>Gunakan ← → atau Space untuk berpindah slide · F untuk fullscreen · Home/End untuk awal/akhir</small><div class="w14-navbuttons"><button id="w14Prev" type="button">← Previous</button><button id="w14Next" type="button">Next →</button></div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let current = 0;
+const pages = [
+{eyebrow:'SPRINT 12 · PRODUCTION READINESS',title:'FROM OPTIMIZED APP TO PRODUCTION-READY APP',subtitle:'Menyelesaikan PresidentKu agar stabil, konsisten, aman, tervalidasi, dan siap didistribusikan.',cover:true,body:`
+ <div class="w14-covergrid">
+  <div>
+   <span class="w14-coverlabel">WEEK 14 · SPRINT 12</span>
+   <h1 class="w14-covertitle">FROM OPTIMIZED APP<br>TO <em>PRODUCTION-READY</em></h1>
+   <p class="w14-coverdesc">Tahap akhir pengembangan PresidentKu: bukan lagi mengoptimalkan performa dari awal, tetapi memastikan seluruh bagian aplikasi siap digunakan di lingkungan nyata.</p>
+   <div class="w14-coverquestion">Pertanyaan utama: bagaimana memastikan aplikasi yang sudah berfungsi dapat memberikan pengalaman pengguna yang <mark>stabil, aman, konsisten, dan siap dirilis?</mark></div>
+  </div>
+  <div class="w14-covervisual">
+   <div class="w14-coverboard">
+    <div class="w14-boardhead"><span>♛ &nbsp; PRESIDENTKU · RELEASE CHECK</span><small>SPRINT 12</small></div>
+    <div class="w14-boardgrid"><div class="w14-boardstat"><small>QUALITY</small><b>QA</b></div><div class="w14-boardstat"><small>SECURITY</small><b>SAFE</b></div><div class="w14-boardstat"><small>BUILD</small><b>READY</b></div></div>
+   </div>
+   <div class="w14-releasepath"><div class="w14-pathstep"><b>01 · POLISH</b><small>Rapikan UI</small></div><div class="w14-pathstep"><b>02 · VALIDATE</b><small>Uji aplikasi</small></div><div class="w14-pathstep"><b>03 · BUILD</b><small>Package app</small></div><div class="w14-pathstep"><b>04 · DEMO</b><small>Release candidate</small></div></div>
+  </div>
+ </div>
+ <div class="w14-foot"><span><strong>SPRINT 12</strong> · FINALIZATION & RELEASE PREPARATION</span><span>REACT NATIVE · EXPO · PRESIDENTKU</span></div>`},
+{eyebrow:'PRODUCTION READINESS · DEFINITION',title:'Aplikasi siap rilis harus memenuhi lebih dari sekadar fitur berjalan.',subtitle:'Production readiness adalah kondisi ketika aplikasi telah melewati pemeriksaan kualitas, stabilitas, kompatibilitas, keamanan, dan kesiapan distribusi.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Enam aspek kesiapan</span>
+   <div class="w14-grid2">
+    <div class="w14-card"><div class="w14-row"><span class="w14-index">01</span><div><h3>Functional completeness</h3><p>Alur dan fitur utama berjalan sesuai kebutuhan.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index purple">02</span><div><h3>User experience</h3><p>UI konsisten, responsif, dan memiliki feedback jelas.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index yellow">03</span><div><h3>Application stability</h3><p>Error ditangani dan tidak ada bug kritis yang diketahui.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index green">04</span><div><h3>Device compatibility</h3><p>Alur utama diuji pada perangkat dan platform target.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index red">05</span><div><h3>Security & configuration</h3><p>Konfigurasi produksi aman dan tidak membocorkan informasi sensitif.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index">06</span><div><h3>Release artifact</h3><p>Production build dapat dipasang dan dijalankan.</p></div></div></div>
+   </div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Perbedaan tahap pengembangan</span>
+   <div class="w14-envcards">
+    <div class="w14-env"><span class="w14-tag">FUNCTIONAL APP</span><h3>Berfungsi</h3><ul><li>Fitur inti telah dibuat.</li><li>Fokus pada penyelesaian fungsi.</li><li>Masih dapat memiliki konfigurasi debug.</li><li>Belum tentu siap untuk pengguna nyata.</li></ul></div>
+    <div class="w14-env active"><span class="w14-tag green">PRODUCTION-READY</span><h3>Siap dirilis</h3><ul><li>Fitur dan alur tervalidasi.</li><li>UI konsisten dan responsif.</li><li>Konfigurasi dan akses ditinjau.</li><li>Build dapat dipasang dan diuji.</li></ul></div>
+   </div>
+   <div class="w14-callout"><div class="w14-callmark">→</div><div><b>Target Sprint 12</b><span>Mengubah hasil Sprint 11 yang sudah dioptimalkan menjadi kandidat rilis yang siap diuji pada perangkat nyata.</span></div></div>
+  </div>
+ </div>`},
+{eyebrow:'RESPONSIVE UI · FINAL POLISH',title:'Pastikan tampilan konsisten pada berbagai ukuran layar.',subtitle:'Responsive UI menyesuaikan tata letak dan konten dengan dimensi perangkat, orientasi, safe area, dan platform.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Prinsip adaptive UI</span>
+   <div class="w14-list">
+    <div class="w14-listrow"><span class="w14-index">01</span><div><b>Responsive layout</b><small>Gunakan layout fleksibel agar konten tetap proporsional.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index purple">02</span><div><b>Screen dimensions</b><small>Perhatikan width dan height, bukan hanya satu ukuran perangkat.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index yellow">03</span><div><b>Safe area</b><small>Hindari notch, status bar, dan navigation area.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index green">04</span><div><b>Orientation & platform</b><small>Validasi portrait/landscape serta perbedaan Android dan iOS.</small></div></div>
+   </div>
+   <div class="w14-note">Uji minimal pada smartphone kecil, smartphone besar, dan tablet. Jangan hanya mengandalkan emulator dengan satu resolusi.</div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Preview adaptasi PresidentKu</span>
+   <div class="w14-actions"><button class="w14-btn active" data-action="device" data-device="phone">Smartphone</button><button class="w14-btn" data-action="device" data-device="tablet">Tablet</button></div>
+   <div class="w14-responsive-preview">
+    <div class="w14-devicearea" id="w14DeviceArea">
+     <div class="w14-device" id="w14Device"><div class="w14-notch"></div><div class="w14-appbar">♛ PRESIDENTKU</div><div class="w14-appbody"><div class="w14-tile"><i></i><span></span></div><div class="w14-tile"><i></i><span></span></div><div class="w14-tile"><i></i><span></span></div><div class="w14-tile"><i></i><span></span></div></div><div class="w14-devicefoot"></div></div>
+    </div>
+    <div class="w14-preview-info">
+     <div class="w14-detail" id="w14DeviceDetail"><span class="label">SMARTPHONE · PORTRAIT</span><h3>Konten ditata vertikal.</h3><p>Periksa ukuran teks, ruang sentuh, safe area, dan navigasi pada layar sempit.</p></div>
+     <div class="w14-grid2">
+      <div class="w14-card"><h3>UI consistency</h3><p>Typography, spacing, warna, ikon, dan tombol tetap seragam.</p></div>
+      <div class="w14-card"><h3>UI states</h3><p>Loading, empty, success, dan error memiliki feedback yang jelas.</p></div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>`},
+{eyebrow:'ERROR HANDLING · APPLICATION STABILITY',title:'Aplikasi harus memberikan respons yang tepat saat terjadi kondisi tidak terduga.',subtitle:'Error handling bukan menyembunyikan error, melainkan mengelola kegagalan, memberi informasi yang aman, dan menyediakan jalur pemulihan.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Pilih skenario untuk melihat penanganannya</span>
+   <div class="w14-grid2">
+    <button class="w14-select active" data-action="error" data-error="network"><span class="symbol">⌁</span><b>Network timeout</b><small>Koneksi terlalu lama atau terputus.</small></button>
+    <button class="w14-select" data-action="error" data-error="api"><span class="symbol">⇧</span><b>API failure</b><small>Server mengembalikan kegagalan request.</small></button>
+    <button class="w14-select" data-action="error" data-error="invalid"><span class="symbol">⚠</span><b>Invalid response</b><small>Data tidak sesuai format yang diharapkan.</small></button>
+    <button class="w14-select" data-action="error" data-error="state"><span class="symbol">◇</span><b>Unexpected state</b><small>Aplikasi menerima kondisi di luar alur normal.</small></button>
+   </div>
+   <div class="w14-detail" id="w14ErrorDetail"><span class="label">NETWORK TIMEOUT</span><h3>Koneksi tidak tersedia atau terlalu lama.</h3><p>Tampilkan pesan yang mudah dipahami, pertahankan konteks pengguna, dan sediakan tindakan mencoba kembali setelah koneksi pulih.</p><div class="example">Pesan UI: “Koneksi bermasalah. Periksa jaringan lalu coba lagi.”</div></div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Alur penanganan error</span>
+   <div class="w14-flow" style="grid-template-columns:1fr">
+    <div class="w14-flowstep" style="flex-direction:row;align-items:center"><span class="n">01</span><div><b>Detect</b><small>Kenali error dari proses, API, atau validasi data.</small></div></div>
+    <div class="w14-flowstep" style="flex-direction:row;align-items:center"><span class="n">02</span><div><b>Classify</b><small>Tentukan jenis masalah dan apakah aman untuk diulang.</small></div></div>
+    <div class="w14-flowstep" style="flex-direction:row;align-items:center"><span class="n">03</span><div><b>Inform user</b><small>Tampilkan pesan yang jelas tanpa detail internal sensitif.</small></div></div>
+    <div class="w14-flowstep" style="flex-direction:row;align-items:center"><span class="n">04</span><div><b>Recover</b><small>Retry, fallback, atau arahkan pengguna ke tindakan yang sesuai.</small></div></div>
+   </div>
+   <div class="w14-callout"><div class="w14-callmark">✓</div><div><b>Prinsip utama</b><span>Setiap error state harus memberi tahu pengguna apa yang terjadi dan apa langkah berikutnya.</span></div></div>
+  </div>
+ </div>`},
+{eyebrow:'PRODUCTION CONFIGURATION · ENVIRONMENT',title:'Pisahkan konfigurasi development dan production.',subtitle:'Aplikasi harus menggunakan endpoint, mode debug, logging, dan konfigurasi yang sesuai dengan lingkungan tempat aplikasi dijalankan.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Bandingkan lingkungan aplikasi</span>
+   <div class="w14-actions"><button class="w14-btn active" data-action="env" data-env="dev">Development</button><button class="w14-btn" data-action="env" data-env="prod">Production</button></div>
+   <div class="w14-envcards">
+    <div class="w14-env active" id="w14DevCard"><span class="w14-tag">DEVELOPMENT</span><h3>Development API</h3><ul><li>Debugging aktif.</li><li>Testing dan diagnostic logs.</li><li>Endpoint development/staging.</li><li>Data dan akses pengujian.</li></ul></div>
+    <div class="w14-env" id="w14ProdCard"><span class="w14-tag green">PRODUCTION</span><h3>Production API</h3><ul><li>Debug mode nonaktif.</li><li>Logging terkontrol.</li><li>Endpoint production HTTPS.</li><li>Konfigurasi release.</li></ul></div>
+   </div>
+   <div class="w14-detail" id="w14EnvDetail"><span class="label">DEVELOPMENT CONFIGURATION</span><h3>Memudahkan proses pengembangan dan pengujian.</h3><p>Gunakan endpoint pengembangan, debugging, dan log diagnostik tanpa mencampurkannya dengan konfigurasi rilis.</p></div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Contoh konfigurasi yang dipisahkan</span>
+   <div class="w14-code" id="w14EnvCode"><span class="c">// Development environment</span>
+<span class="k">EXPO_PUBLIC_API_URL</span>=<span class="v">https://dev-api.example.com</span>
+<span class="k">APP_ENV</span>=<span class="v">development</span>
+<span class="k">DEBUG_MODE</span>=<span class="v">true</span></div>
+   <div class="w14-list">
+    <div class="w14-listrow"><span class="w14-index">01</span><div><b>Environment variables</b><small>Nilai konfigurasi dibedakan sesuai environment.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index purple">02</span><div><b>API base URL</b><small>Pastikan build produksi mengarah ke endpoint produksi.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index yellow">03</span><div><b>Application configuration</b><small>Atur nama, identifier, build profile, dan mode aplikasi.</small></div></div>
+   </div>
+   <div class="w14-note">Contoh URL di atas bersifat ilustratif. Ganti dengan endpoint milik proyek dan jangan menaruh secret di variabel EXPO_PUBLIC_*.</div>
+  </div>
+ </div>`},
+{eyebrow:'SECURITY · RELEASE AUDIT',title:'Pastikan build produksi aman dan tidak mengekspos informasi sensitif.',subtitle:'Sebelum build, tinjau secret, permission, debug mode, endpoint, dan isi logging yang dibawa ke aplikasi.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Checklist keamanan rilis</span>
+   <div class="w14-checklist" id="w14SecurityChecks">
+    <label class="w14-check"><input type="checkbox" class="w14-security-check">Tidak ada API secret atau private key di source code.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-security-check">Debug mode dinonaktifkan pada production.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-security-check">Permission hanya diberikan sesuai kebutuhan fitur.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-security-check">Log tidak menampilkan token atau data sensitif.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-security-check">API production menggunakan HTTPS.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-security-check">Konfigurasi dan akses diperiksa sebelum build.</label>
+   </div>
+   <div class="w14-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:13px;color:#1b315d">Security review progress</b><strong id="w14SecurityCount" style="font-size:12px;color:#075e9c">0 / 6</strong></div><div class="w14-meter" style="margin-top:9px"><span id="w14SecurityBar"></span></div></div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Contoh risiko sebelum release</span>
+   <div class="w14-list">
+    <div class="w14-listrow"><span class="w14-index red">!</span><div><b>Secret di source code</b><small>Credential yang tertanam di bundle aplikasi dapat diekstrak. Simpan secret server-side.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index red">!</span><div><b>Debug information exposed</b><small>Stack trace atau detail internal tidak boleh ditampilkan kepada pengguna.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index yellow">!</span><div><b>Excessive permissions</b><small>Permission harus relevan dengan fitur dan diminta pada konteks yang tepat.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index green">✓</span><div><b>Controlled logging</b><small>Log produksi hanya memuat informasi yang dibutuhkan untuk diagnosis aman.</small></div></div>
+   </div>
+   <div class="w14-callout"><div class="w14-callmark">!</div><div><b>Ingat</b><span>Variabel environment yang dibundel ke aplikasi mobile bukan tempat penyimpanan secret. Nilai tersebut dapat diperiksa dari client bundle.</span></div></div>
+  </div>
+ </div>`},
+{eyebrow:'EXPO EAS · PRODUCTION BUILD',title:'Ubah project React Native menjadi package aplikasi.',subtitle:'EAS Build membantu menghasilkan binary aplikasi untuk platform target. Build harus dibuat dengan konfigurasi production dan diuji sebelum distribusi.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Alur production build</span>
+   <div class="w14-flow" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="w14-flowstep"><span class="n">01</span><b>Finalize source</b><small>Pastikan source code dan dependency siap.</small></div>
+    <div class="w14-flowstep"><span class="n">02</span><b>Production config</b><small>Periksa environment dan app identity.</small></div>
+    <div class="w14-flowstep"><span class="n">03</span><b>EAS Build</b><small>Jalankan proses build cloud.</small></div>
+    <div class="w14-flowstep"><span class="n">04</span><b>Install & test</b><small>Uji binary pada perangkat fisik.</small></div>
+   </div>
+   <div class="w14-detail" id="w14BuildDetail"><span class="label">ANDROID · PRODUCTION BUILD</span><h3>Hasil build berupa APK atau AAB.</h3><p>Gunakan APK untuk instalasi dan pengujian langsung. AAB merupakan format distribusi Android yang umum digunakan untuk Google Play.</p></div>
+   <div class="w14-actions"><button class="w14-btn active" data-action="build" data-build="android">Android</button><button class="w14-btn" data-action="build" data-build="ios">iOS</button></div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Contoh command EAS Build</span>
+   <div class="w14-code" id="w14BuildCode"># Build Android production
+npx eas-cli build \\
+  --platform android \\
+  --profile production</div>
+   <div class="w14-card"><h3>Output Android</h3><div class="w14-row" style="margin-top:8px"><span class="w14-index green">APK</span><div><b style="font-size:13px;color:#1b315d">Android Package</b><p>Praktis untuk instalasi langsung dan pengujian internal.</p></div></div><div class="w14-row" style="margin-top:9px"><span class="w14-index purple">AAB</span><div><b style="font-size:13px;color:#1b315d">Android App Bundle</b><p>Package untuk alur distribusi Google Play.</p></div></div></div>
+   <div class="w14-note">Build berhasil belum otomatis berarti aplikasi siap dirilis. Install hasil build, jalankan alur utama, dan catat hasil pengujian.</div>
+  </div>
+ </div>`},
+{eyebrow:'APP IDENTITY · VERSIONING',title:'Siapkan identitas aplikasi dan metadata release.',subtitle:'Application ID, versi, build number, icon, dan splash screen harus konsisten agar aplikasi dikenali dengan benar saat dipasang dan diperbarui.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Komponen identitas aplikasi</span>
+   <div class="w14-list">
+    <div class="w14-listrow"><span class="w14-index">01</span><div><b>Application ID / Bundle Identifier</b><small>Identitas unik aplikasi pada Android dan iOS.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index purple">02</span><div><b>App version</b><small>Versi yang ditampilkan kepada pengguna, misalnya 1.0.0.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index yellow">03</span><div><b>Build number</b><small>Nomor internal build untuk membedakan setiap binary.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index green">04</span><div><b>App icon & splash screen</b><small>Identitas visual aplikasi dan tampilan saat proses awal dibuka.</small></div></div>
+   </div>
+   <div class="w14-note">Contoh identifier hanya untuk ilustrasi. Gunakan identifier final yang unik dan pertahankan konsistensinya saat update.</div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Preview metadata release · dapat diedit</span>
+   <div class="w14-identity">
+    <div class="w14-field"><label for="w14AppId">Application ID</label><input id="w14AppId" value="com.example.presidentku" autocomplete="off"></div>
+    <div class="w14-field"><label for="w14Version">App version</label><input id="w14Version" value="1.0.0" autocomplete="off"></div>
+    <div class="w14-field"><label for="w14BuildNumber">Build number</label><input id="w14BuildNumber" value="1" autocomplete="off"></div>
+    <div class="w14-field"><label for="w14AppName">App name</label><input id="w14AppName" value="PresidentKu" autocomplete="off"></div>
+   </div>
+   <div class="w14-metadata-preview"><div class="w14-appicon">♛</div><div><b id="w14PreviewName">PresidentKu</b><small id="w14PreviewMeta">com.example.presidentku<br>Version 1.0.0 · Build 1</small></div></div>
+   <div class="w14-callout"><div class="w14-callmark">✓</div><div><b>Release identity</b><span>Periksa nama, identifier, versi, build number, ikon, dan splash screen sebelum membuat binary final.</span></div></div>
+  </div>
+ </div>`},
+{eyebrow:'FINAL APPLICATION VALIDATION · QA',title:'Validasi seluruh alur pada build yang akan didistribusikan.',subtitle:'Final validation memastikan fitur, konektivitas, permission, tampilan, dan stabilitas telah diuji pada environment serta perangkat target.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Final QA checklist</span>
+   <div class="w14-checklist" id="w14QaChecks">
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Seluruh fitur utama dapat dijalankan.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Navigasi antarhalaman berjalan benar.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">API dan konektivitas diuji.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Permission perangkat berfungsi sesuai kebutuhan.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Notifikasi diuji.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Lokasi, kamera, dan sensor diuji bila digunakan.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Kompatibilitas Android/iOS dan ukuran layar diuji.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-qa-check">Tidak ada error kritis pada alur utama.</label>
+   </div>
+   <div class="w14-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:13px;color:#1b315d">Validation progress</b><strong id="w14QaCount" style="font-size:12px;color:#075e9c">0 / 8</strong></div><div class="w14-meter" style="margin-top:9px"><span id="w14QaBar"></span></div><div class="w14-actions" style="margin-top:9px"><button class="w14-btn primary" data-action="qa-reset">Reset checklist</button><span class="w14-small" id="w14QaFeedback">Centang setelah pengujian benar-benar dilakukan.</span></div></div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Skenario pengujian yang harus didemonstrasikan</span>
+   <div class="w14-list">
+    <div class="w14-listrow"><span class="w14-index">01</span><div><b>Functional test</b><small>Jalankan alur utama dari awal sampai akhir.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index purple">02</span><div><b>Integration test</b><small>Pastikan API, notifikasi, dan layanan eksternal berjalan.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index yellow">03</span><div><b>Permission & device test</b><small>Verifikasi akses fitur perangkat pada perangkat nyata.</small></div></div>
+    <div class="w14-listrow"><span class="w14-index green">04</span><div><b>Release build test</b><small>Uji binary production, bukan hanya Expo Go atau development mode.</small></div></div>
+   </div>
+   <div class="w14-detail"><span class="label">VALIDATION RULE</span><h3>Catat hasil, bukti, dan bug yang ditemukan.</h3><p>Checklist bukan pengganti pengujian. Setiap status selesai harus didukung bukti bahwa skenario telah dijalankan pada build kandidat rilis.</p></div>
+  </div>
+ </div>`},
+{eyebrow:'SPRINT 12 · FINAL DEMO & COMPLETION',title:'Tunjukkan PresidentKu sebagai release candidate.',subtitle:'Sprint 12 selesai ketika aplikasi tervalidasi, konfigurasi produksi aman, dan production build dapat dipasang serta dijalankan.',body:`
+ <div class="w14-content">
+  <div class="w14-col">
+   <span class="w14-kicker">Agenda final demo</span>
+   <div class="w14-grid2">
+    <div class="w14-card"><div class="w14-row"><span class="w14-index">01</span><div><h3>Run production app</h3><p>Jalankan PresidentKu dari hasil production build.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index purple">02</span><div><h3>Show navigation & UI</h3><p>Tunjukkan tampilan konsisten dan adaptif.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index yellow">03</span><div><h3>Demonstrate error handling</h3><p>Tunjukkan satu skenario error dan recovery.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index green">04</span><div><h3>Show validation result</h3><p>Tampilkan bukti pengujian fitur dan perangkat.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index">05</span><div><h3>Show release configuration</h3><p>Jelaskan environment, permission, dan security review.</p></div></div></div>
+    <div class="w14-card"><div class="w14-row"><span class="w14-index purple">06</span><div><h3>Present build artifact</h3><p>Tunjukkan APK/AAB atau IPA dan jalankan hasil build.</p></div></div></div>
+   </div>
+  </div>
+  <div class="w14-col">
+   <span class="w14-kicker">Definition of Done · Sprint 12</span>
+   <div class="w14-checklist" id="w14DoneChecks">
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">UI final konsisten dan responsif.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Error handling diuji.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Production config dan security ditinjau.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Application ID dan versioning benar.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Final validation selesai.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Production build berhasil dibuat.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Build diinstal dan dijalankan.</label>
+    <label class="w14-check"><input type="checkbox" class="w14-done-check">Demo dan bukti pengujian tersedia.</label>
+   </div>
+   <div class="w14-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:13px;color:#1b315d">Sprint 12 completion</b><strong id="w14DoneCount" style="font-size:12px;color:#075e9c">0 / 8</strong></div><div class="w14-meter" style="margin-top:9px"><span id="w14DoneBar"></span></div><div class="w14-actions" style="margin-top:9px"><button class="w14-btn primary" data-action="done-reset">Reset checklist</button><span class="w14-small" id="w14DoneFeedback">Tandai setelah deliverable dibuktikan.</span></div></div>
+   <div class="w14-callout"><div class="w14-callmark">🚀</div><div><b>Output akhir: Release Candidate</b><span>PresidentKu siap memasuki tahap distribusi setelah seluruh kriteria Sprint 12 terpenuhi.</span></div></div>
+  </div>
+ </div>`}
+];
+function render(){
+ const p=pages[current];
+ $('w14Slide').className='w14-slide'+(p.cover?' w14-cover':'');$('w14Slide').dataset.slide=String(current+1);
+ $('w14Slide').innerHTML=`<div class="w14-slidehead"><span class="w14-no">${String(current+1).padStart(2,'0')}</span><span class="w14-eyebrow">${p.eyebrow}</span></div><div class="w14-titleblock"><h2 class="w14-title">${p.title}</h2><p class="w14-subtitle">${p.subtitle}</p><div class="w14-accent"></div></div>${p.body}`;
+ $('w14Progress').style.width=((current+1)/pages.length*100)+'%';$('w14Page').textContent=`${String(current+1).padStart(2,'0')} / ${pages.length}`;
+ $('w14Prev').disabled=current===0;$('w14Next').disabled=current===pages.length-1;
+}
+function go(n){current=Math.max(0,Math.min(pages.length-1,n));render();window.scrollTo({top:0,behavior:'instant'});}
+function updateChecks(cls,countId,barId,feedbackId,doneText){const n=document.querySelectorAll('.'+cls+':checked').length;const total=document.querySelectorAll('.'+cls).length;$(countId).textContent=`${n} / ${total}`;$(barId).style.width=(n/total*100)+'%';if(feedbackId)$(feedbackId).textContent=n===total?doneText:`${total-n} kriteria masih perlu diperiksa.`;}
+function setActive(selector,attr,value){document.querySelectorAll(selector).forEach(x=>x.classList.toggle('active',x.dataset[attr]===value));}
+function action(button){const a=button.dataset.action;
+ if(a==='device'){const tablet=button.dataset.device==='tablet';setActive('[data-action="device"]','device',button.dataset.device);$('w14Device').classList.toggle('tablet',tablet);$('w14DeviceDetail').innerHTML=tablet?'<span class="label">TABLET · WIDE LAYOUT</span><h3>Konten memanfaatkan ruang horizontal.</h3><p>Periksa batas lebar konten, pembagian kolom, jarak antarelemen, dan posisi navigasi agar tampilan tidak sekadar membesar.</p>':'<span class="label">SMARTPHONE · PORTRAIT</span><h3>Konten ditata vertikal.</h3><p>Periksa ukuran teks, ruang sentuh, keterbacaan, safe area, dan navigasi pada layar sempit.</p>';}
+ if(a==='error'){const data={network:['NETWORK TIMEOUT','Koneksi tidak tersedia atau terlalu lama.','Tampilkan pesan yang mudah dipahami, pertahankan konteks pengguna, dan sediakan tindakan mencoba kembali setelah koneksi pulih.','Pesan UI: “Koneksi bermasalah. Periksa jaringan lalu coba lagi.”'],api:['API FAILURE','Server gagal memproses request.','Tampilkan status yang sesuai, catat diagnostic log secara aman, dan sediakan retry hanya jika operasi dapat diulang dengan aman.','Pesan UI: “Layanan sedang bermasalah. Silakan coba kembali.”'],invalid:['INVALID RESPONSE','Data yang diterima tidak sesuai format yang diharapkan.','Validasi data sebelum digunakan, tangani field yang tidak tersedia, dan tampilkan fallback agar layar tidak crash.','Pesan UI: “Data belum dapat ditampilkan. Coba muat ulang.”'],state:['UNEXPECTED STATE','Aplikasi berada di luar alur yang diperkirakan.','Tangani kondisi secara defensif, kembalikan UI ke state yang valid, dan simpan detail diagnosis tanpa mengeksposnya ke pengguna.','Pesan UI: “Terjadi kendala. Silakan kembali atau coba lagi.”']};const d=data[button.dataset.error];setActive('[data-action="error"]','error',button.dataset.error);$('w14ErrorDetail').innerHTML=`<span class="label">${d[0]}</span><h3>${d[1]}</h3><p>${d[2]}</p><div class="example">${d[3]}</div>`;}
+ if(a==='env'){const prod=button.dataset.env==='prod';setActive('[data-action="env"]','env',button.dataset.env);$('w14DevCard').classList.toggle('active',!prod);$('w14ProdCard').classList.toggle('active',prod);$('w14EnvDetail').innerHTML=prod?'<span class="label">PRODUCTION CONFIGURATION</span><h3>Konfigurasi sesuai untuk pengguna nyata.</h3><p>Gunakan endpoint produksi, nonaktifkan debug mode, batasi log, dan pastikan seluruh nilai konfigurasi sudah ditinjau sebelum build.</p>':'<span class="label">DEVELOPMENT CONFIGURATION</span><h3>Memudahkan proses pengembangan dan pengujian.</h3><p>Gunakan endpoint pengembangan, debugging, dan log diagnostik tanpa mencampurkannya dengan konfigurasi rilis.</p>';$('w14EnvCode').innerHTML=prod?'<span class="c">// Production environment</span>\n<span class="k">EXPO_PUBLIC_API_URL</span>=<span class="v">https://api.example.com</span>\n<span class="k">APP_ENV</span>=<span class="v">production</span>\n<span class="k">DEBUG_MODE</span>=<span class="v">false</span>':'<span class="c">// Development environment</span>\n<span class="k">EXPO_PUBLIC_API_URL</span>=<span class="v">https://dev-api.example.com</span>\n<span class="k">APP_ENV</span>=<span class="v">development</span>\n<span class="k">DEBUG_MODE</span>=<span class="v">true</span>';}
+ if(a==='build'){const ios=button.dataset.build==='ios';setActive('[data-action="build"]','build',button.dataset.build);$('w14BuildDetail').innerHTML=ios?'<span class="label">IOS · PRODUCTION BUILD</span><h3>Hasil build berupa IPA.</h3><p>IPA digunakan untuk distribusi dan instalasi iOS sesuai jalur provisioning serta signing yang dikonfigurasi pada akun Apple Developer.</p>':'<span class="label">ANDROID · PRODUCTION BUILD</span><h3>Hasil build berupa APK atau AAB.</h3><p>Gunakan APK untuk instalasi dan pengujian langsung. AAB merupakan format distribusi Android yang umum digunakan untuk Google Play.</p>';$('w14BuildCode').textContent=ios?'# Build iOS production\nnpx eas-cli build \\\n  --platform ios \\\n  --profile production':'# Build Android production\nnpx eas-cli build \\\n  --platform android \\\n  --profile production';}
+ if(a==='qa-reset'){document.querySelectorAll('.w14-qa-check').forEach(x=>x.checked=false);updateChecks('w14-qa-check','w14QaCount','w14QaBar','w14QaFeedback','Seluruh skenario QA ditandai selesai.');}
+ if(a==='done-reset'){document.querySelectorAll('.w14-done-check').forEach(x=>x.checked=false);updateChecks('w14-done-check','w14DoneCount','w14DoneBar','w14DoneFeedback','Seluruh deliverable Sprint 12 telah dipenuhi.');}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.action){action(b);return;}});
+document.addEventListener('change',e=>{if(e.target.classList.contains('w14-security-check'))updateChecks('w14-security-check','w14SecurityCount','w14SecurityBar',null,'');if(e.target.classList.contains('w14-qa-check'))updateChecks('w14-qa-check','w14QaCount','w14QaBar','w14QaFeedback','Seluruh skenario QA telah ditandai selesai.');if(e.target.classList.contains('w14-done-check'))updateChecks('w14-done-check','w14DoneCount','w14DoneBar','w14DoneFeedback','Seluruh deliverable Sprint 12 telah ditandai selesai.');});
+['w14AppName','w14AppId','w14Version','w14BuildNumber'].forEach(id=>$(id)?.addEventListener('input',()=>{$('w14PreviewName').textContent=$('w14AppName').value||'App Name';$('w14PreviewMeta').innerHTML=`${escapeHTML($('w14AppId').value)}<br>Version ${escapeHTML($('w14Version').value)} · Build ${escapeHTML($('w14BuildNumber').value)}`;}));
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('w14Prev').addEventListener('click',()=>go(current-1));$('w14Next').addEventListener('click',()=>go(current+1));
+document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(current+1);}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(current-1);}if(e.key==='Home')go(0);if(e.key==='End')go(pages.length-1);if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();}});
+render();
+</script>
+</body>
+</html>

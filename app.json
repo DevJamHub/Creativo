@@ -8,9 +8,11 @@
     "scheme": "creativo",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "com.devjamhub.creativo",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.devjamhub.creativo",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

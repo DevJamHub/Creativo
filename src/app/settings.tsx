@@ -7,8 +7,9 @@
 // turning notifications on asks for the permission and registers this phone on the server.
 // The course's demo screens (API conditions, sensors, location, push test, state, performance) are
 // reached from Lab Developer, so this screen only holds settings for users.
+// Week 14: Lab Developer is hidden in a production build, and Tentang aplikasi shows the release identity
+// (version, build number, environment) of the app that is installed.
 
-import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
@@ -18,6 +19,9 @@ import { usePreferences, type MotionAccess, type TextSize } from '@/controllers/
 import { usePush } from '@/controllers/PushProvider';
 import { getProfession } from '@/models/profession';
 import { tokenProblemText } from '@/models/push';
+import { appEnvLabels } from '@/models/release';
+import { versionLabel } from '@/services/appInfo';
+import { APP_ENV, LAB_ENABLED } from '@/services/config';
 import type { PushPermission } from '@/services/notifications.service';
 import { getSensorPermission, openAppSettings, requestSensorPermission, type SensorPermission } from '@/services/sensor.service';
 import { colors, radius, spacing } from '@/theme';
@@ -205,22 +209,26 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <View style={styles.section}>
-        <AppText variant="overline" color={colors.textMuted}>
-          Lab Developer
-        </AppText>
-        <AppText variant="caption" color={colors.textMuted}>
-          Halaman demo materi kuliah (Week 5–13): uji kondisi API, sensor, lokasi, notifikasi uji, state & lifecycle, dan performa.
-        </AppText>
-        <Button label="Buka Lab Developer" icon="flask-outline" variant="secondary" onPress={() => router.push('/lab')} />
-      </View>
+      {LAB_ENABLED && (
+        <View style={styles.section}>
+          <AppText variant="overline" color={colors.textMuted}>
+            Lab Developer
+          </AppText>
+          <AppText variant="caption" color={colors.textMuted}>
+            Halaman demo materi kuliah (Week 5–14): uji kondisi API, sensor, lokasi, notifikasi uji, state & lifecycle, performa, dan kesiapan
+            rilis. Tidak ada di build production.
+          </AppText>
+          <Button label="Buka Lab Developer" icon="flask-outline" variant="secondary" onPress={() => router.push('/lab')} />
+        </View>
+      )}
 
       <View style={styles.section}>
         <AppText variant="overline" color={colors.textMuted}>
           Tentang aplikasi
         </AppText>
         <View style={styles.card}>
-          <InfoRow icon="information-circle-outline" label="Aplikasi" value={`Creativo ${Constants.expoConfig?.version ?? ''}`} />
+          <InfoRow icon="information-circle-outline" label="Versi" value={`Creativo ${versionLabel}`} />
+          <InfoRow icon="layers-outline" label="Environment" value={appEnvLabels[APP_ENV]} />
           <InfoRow icon="school-outline" label="Mata kuliah" value="Pemrograman Mobile" />
           <InfoRow icon="phone-portrait-outline" label="Teknologi" value="React Native · Expo · Expo Router" />
         </View>

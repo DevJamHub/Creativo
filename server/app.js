@@ -976,6 +976,159 @@ function createApp({
     return ok({ message: 'Tugas dihapus.' });
   });
 
+  /* ---------- Jobs: openings posted by Creativo members (Pasang lowongan) ---------- */
+  // Anyone with an account can hire: a studio looking for a junior designer, or a client who needs a
+  // photographer for one project. Applying happens in direct messages, so there is no apply endpoint.
+  //   GET    /jobs?profession=&mine=1   open jobs, newest first (mine=1: your own, closed ones too)
+  //   GET    /jobs/:id                  one job; a closed one only for the person who posted it
+  //   POST   /jobs                      { title, company?, profession, employment_type, work_mode,
+  //                                       location?, salary_min?, salary_max?, salary_period?, description }
+  //   PATCH  /jobs/:id                  any of those fields, and/or { status: 'open' | 'closed' }
+  //   DELETE /jobs/:id
+  // Only the poster can change or delete a job (403 for anyone else).
+
+  /** Same limits as src/models/jobPost.ts */
+  const JOB = {
+    titleMax: 100,
+    companyMax: 80,
+    locationMax: 60,
+    descriptionMin: 30,
+    descriptionMax: 3000,
+    salaryMax: 10_000_000_000,
+    /** Open jobs per account, so one account can't flood the list */
+    openPerUser: 10,
+    types: ['full_time', 'part_time', 'contract', 'freelance', 'internship'],
+    modes: ['remote', 'hybrid', 'onsite'],
+    periods: ['month', 'project'],
+    statuses: ['open', 'closed'],
+  };
+
+  const findJob = (id) => db.jobs.find((j) => j.id === id);
+  const openJobsOf = (userId) => db.jobs.filter((j) => j.poster_id === userId && j.status === 'open').length;
+  const jobNotFound = () => fail(404, 'Lowongan tidak ditemukan atau sudah ditutup.', 'not_found');
+
+  /** A job with the public profile of the person who posted it (never their email) */
+  function jobView(j) {
+    const poster = findUser(j.poster_id);
+    return { ...j, poster: poster ? publicProfile(poster) : null };
+  }
+
+  /** What is wrong with a job's fields, or null when they are fine */
+  function jobProblem(f) {
+    const rupiah = (v) => v === null || (Number.isInteger(v) && v > 0 && v <= JOB.salaryMax);
+    if (!f.title) return 'Judul posisi wajib diisi.';
+    if (f.title.length > JOB.titleMax) return `Judul posisi maksimal ${JOB.titleMax} karakter.`;
+    if (f.company && f.company.length > JOB.companyMax) return `Nama perusahaan maksimal ${JOB.companyMax} karakter.`;
+    if (!f.profession || f.profession.length > 40) return 'Pilih bidang pekerjaan.';
+    if (!JOB.types.includes(f.employment_type)) return 'Pilih jenis pekerjaan.';
+    if (!JOB.modes.includes(f.work_mode)) return 'Pilih cara kerja: remote, hybrid, atau di lokasi.';
+    if (f.work_mode !== 'remote' && !f.location) return 'Tulis kota tempat bekerja.';
+    if (f.location && f.location.length > JOB.locationMax) return `Lokasi maksimal ${JOB.locationMax} karakter.`;
+    if (!rupiah(f.salary_min) || !rupiah(f.salary_max)) return 'Gaji harus berupa angka rupiah, tanpa titik atau koma.';
+    if (f.salary_min !== null && f.salary_max !== null && f.salary_min > f.salary_max) {
+      return 'Gaji minimum tidak boleh lebih besar dari gaji maksimum.';
+    }
+    if ((f.salary_min !== null || f.salary_max !== null) && !JOB.periods.includes(f.salary_period)) {
+      return 'Pilih gaji per bulan atau per proyek.';
+    }
+    if (f.description.length < JOB.descriptionMin) {
+      return `Deskripsi minimal ${JOB.descriptionMin} karakter, supaya pelamar tahu pekerjaannya.`;
+    }
+    if (f.description.length > JOB.descriptionMax) return `Deskripsi maksimal ${JOB.descriptionMax} karakter.`;
+    return null;
+  }
+
+  /**
+   * The job's fields from a request body, checked. A new job (no `current`) needs every required field;
+   * an edit sends only what changed, and the job it would become is checked as a whole, so an edit
+   * can't, for example, leave an on-site job without a city.
+   */
+  function jobFields(body, current = null) {
+    const pick = (key, read) => (!current || key in body ? read() : current[key]);
+    const trimmed = (key) => (isText(body[key]) ? body[key].trim() : '');
+    const fields = {
+      title: pick('title', () => trimmed('title')),
+      company: pick('company', () => trimmed('company') || null),
+      profession: pick('profession', () => trimmed('profession')),
+      employment_type: pick('employment_type', () => body.employment_type),
+      work_mode: pick('work_mode', () => body.work_mode),
+      location: pick('location', () => trimmed('location') || null),
+      salary_min: pick('salary_min', () => body.salary_min ?? null),
+      salary_max: pick('salary_max', () => body.salary_max ?? null),
+      salary_period: pick('salary_period', () => body.salary_period ?? null),
+      description: pick('description', () => trimmed('description')),
+    };
+    const problem = jobProblem(fields);
+    if (problem) return { error: fail(400, problem, 'validation_error') };
+    // Without a salary there is nothing for "per month" to describe
+    if (fields.salary_min === null && fields.salary_max === null) fields.salary_period = null;
+    return { fields };
+  }
+
+  /** The job, if it exists and this user posted it; otherwise the error response. */
+  function ownJob(user, id) {
+    const job = findJob(id);
+    if (!job || (job.status !== 'open' && job.poster_id !== user.id)) return { error: jobNotFound() };
+    if (job.poster_id !== user.id) return { error: fail(403, 'Kamu hanya bisa mengubah lowongan yang kamu pasang.', 'forbidden') };
+    return { job };
+  }
+
+  route('GET', '/jobs', ({ user, query }) => {
+    const mine = query.get('mine') === '1';
+    const profession = query.get('profession');
+    const list = db.jobs
+      // An account that no longer exists can't be contacted, so its jobs are hidden
+      .filter((j) => (mine ? j.poster_id === user.id : j.status === 'open' && findUser(j.poster_id)))
+      .filter((j) => !profession || j.profession === profession)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 100);
+    return ok({ jobs: list.map(jobView) });
+  });
+
+  route('GET', '/jobs/:id', ({ user, params }) => {
+    const job = findJob(params.id);
+    if (!job || (job.status !== 'open' && job.poster_id !== user.id)) return jobNotFound();
+    return ok({ job: jobView(job) });
+  });
+
+  route('POST', '/jobs', ({ user, body }) => {
+    if (openJobsOf(user.id) >= JOB.openPerUser) {
+      return fail(409, `Kamu sudah punya ${JOB.openPerUser} lowongan aktif. Tutup salah satunya dulu.`, 'too_many_jobs');
+    }
+    const { fields, error } = jobFields(body);
+    if (error) return error;
+    const at = iso();
+    const job = { id: uuid(), poster_id: user.id, ...fields, status: 'open', created_at: at, updated_at: at };
+    db.jobs.push(job);
+    store.saveDb();
+    log(`[jobs] Lowongan baru dari ${user.email}: "${job.title}"`);
+    return ok({ job: jobView(job) }, 201);
+  });
+
+  route('PATCH', '/jobs/:id', ({ user, params, body }) => {
+    const { job, error } = ownJob(user, params.id);
+    if (error) return error;
+    if ('status' in body && !JOB.statuses.includes(body.status)) {
+      return fail(400, 'Status lowongan harus "open" atau "closed".', 'validation_error');
+    }
+    if (body.status === 'open' && job.status !== 'open' && openJobsOf(user.id) >= JOB.openPerUser) {
+      return fail(409, `Kamu sudah punya ${JOB.openPerUser} lowongan aktif. Tutup salah satunya dulu.`, 'too_many_jobs');
+    }
+    const checked = jobFields(body, job);
+    if (checked.error) return checked.error;
+    Object.assign(job, checked.fields, 'status' in body ? { status: body.status } : {}, { updated_at: iso() });
+    store.saveDb();
+    return ok({ job: jobView(job) });
+  });
+
+  route('DELETE', '/jobs/:id', ({ user, params }) => {
+    const { job, error } = ownJob(user, params.id);
+    if (error) return error;
+    db.jobs = db.jobs.filter((j) => j.id !== job.id);
+    store.saveDb();
+    return ok({ message: 'Lowongan dihapus.' });
+  });
+
   /* ---------- Devices & push (Week 11 · Push Notification) ---------- */
   // Task 01 · Register device: the app sends its Expo Push Token, the server keeps it with the account
   //   POST   /devices          { token, platform }  → 201 + the device

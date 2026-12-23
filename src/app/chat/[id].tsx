@@ -1,5 +1,6 @@
 // A direct conversation with one person: bubbles (yours on the right), live incoming messages,
-// and a composer at the bottom. The header opens their profile.
+// and a composer at the bottom. The header opens their profile. ?draft= fills the composer with a
+// first message that can still be edited ("Kirim pesan" on a job, Pasang lowongan).
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -38,12 +39,12 @@ const GROUP_MS = 10 * 60_000;
 
 export default function ChatScreen() {
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, draft: prepared } = useLocalSearchParams<{ id: string; draft?: string }>();
   const { user } = useAuthContext();
   const { profiles } = usePosts();
   const { relation } = useSocial();
   const { thread, loading, error, sending, send } = useChat(id);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(prepared ?? '');
   const listRef = useRef<FlatList<Message>>(null);
 
   const other = id ? profiles[id] : undefined;

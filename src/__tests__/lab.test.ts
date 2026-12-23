@@ -25,7 +25,7 @@ describe('Lab Developer list', () => {
       expect(page.weeks).toMatch(/^Week \d+/);
     }
     expect(new Set(demoRoutes).size).toBe(labPages.length);
-    expect(demoRoutes).toEqual(['/api-lab', '/sensors', '/location', '/push', '/app-state', '/performance']);
+    expect(demoRoutes).toEqual(['/api-lab', '/sensors', '/location', '/push', '/app-state', '/performance', '/release']);
   });
 });
 

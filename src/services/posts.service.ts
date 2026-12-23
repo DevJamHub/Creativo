@@ -6,6 +6,7 @@
 import { MAX_POST_IMAGES, type Comment, type LocalImage, type Post, type PostKind } from '@/models/post';
 import type { PublicProfile } from '@/models/profile';
 import { api, assetUrl, toResult, type Result } from '@/services/api';
+import { arrayAt, validated } from '@/services/http';
 
 /** Full address of a post photo ("/uploads/…" from the API, or a web address). */
 export const imageUrl = assetUrl;
@@ -14,8 +15,9 @@ export const imageUrl = assetUrl;
 /*  Reading                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Week 14: the list is checked before the feed uses it (a wrong shape shows "Data tidak valid", not a crash). */
 export async function fetchPosts(): Promise<Result<Post[]>> {
-  return toResult(await api<{ posts: Post[] }>('/posts'), (data) => data.posts);
+  return toResult(validated(await api<{ posts: Post[] }>('/posts'), arrayAt<Post>('posts')));
 }
 
 /** Ids of the posts you liked, to fill in the hearts. */
@@ -30,7 +32,7 @@ export async function fetchComments(postId: string): Promise<Result<{ comments: 
 }
 
 export async function fetchPublicProfiles(): Promise<Result<PublicProfile[]>> {
-  return toResult(await api<{ profiles: PublicProfile[] }>('/profiles'), (data) => data.profiles);
+  return toResult(validated(await api<{ profiles: PublicProfile[] }>('/profiles'), arrayAt<PublicProfile>('profiles')));
 }
 
 /* ------------------------------------------------------------------ */

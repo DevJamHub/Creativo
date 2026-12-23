@@ -10,7 +10,7 @@ Penjelasan lengkap per minggu (materi, file yang ditambah/diubah, hubungan synta
 
 Weekly Task dikerjakan **satu week dalam satu waktu**, dan setiap week **di-commit secara manual** sebelum week berikutnya dimulai.
 
-**Status:** Week 1–7 dan Week 9–13 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md).
+**Status:** Week 1–7 dan Week 9–14 sudah dikerjakan; penjelasannya ada di [`Weekly Task/Weekly Task.md`](Weekly%20Task/Weekly%20Task.md).
 
 1. **Satu week saja.** Jangan mulai week berikutnya sebelum week yang sedang dikerjakan selesai, di-commit, dan di-push ke GitHub. Jangan gabungkan dua week dalam satu commit.
 2. **Commit wajib manual.** Commit dan push dilakukan sendiri oleh anggota tim, lewat terminal atau Source Control di VS Code, setelah memeriksa perubahannya (`git status`, `git diff`). AI (Claude Code, Codex, Copilot, Cursor, dll.) boleh membantu menulis kode dan menyarankan pesan commit, tetapi **tidak boleh** menjalankan `git commit` atau `git push`.
@@ -45,17 +45,18 @@ Slide tiap week ada di `Weekly Task/week<nomor>.pdf` (mulai Week 12 berupa deck 
 - **Profil** (gaya LinkedIn), **profil orang lain**, **Koneksi** (saling mengikuti), **Teman** (pesan langsung), **Notifikasi**.
 - **Lowongan**: lowongan remote dari [Himalayas Jobs API](https://himalayas.app/api) (API publik, HTTPS). Hanya di Android/iOS karena API ini menolak request dari browser (CORS).
 - **Keamanan & Sesi**: token JWT, bukti token tersimpan di SecureStore, data sensitif vs data biasa, login biometrik, keluar.
-- **Pengaturan**: kartu Akun (profil yang sama dengan Beranda dan Profil), ukuran teks (disimpan di AsyncStorage), Goyang & Temukan beserta izin sensor gerak, aktivasi notifikasi push, dan pintu masuk **Lab Developer**.
+- **Pengaturan**: kartu Akun (profil yang sama dengan Beranda dan Profil), ukuran teks (disimpan di AsyncStorage), Goyang & Temukan beserta izin sensor gerak, aktivasi notifikasi push, Tentang aplikasi (versi, build number, environment), dan pintu masuk **Lab Developer** (tidak ada di build production).
 - **Daftar Tugas** (Profil → Daftar Tugas): to-do list milik sendiri di Creativo API, yaitu tambah (POST), centang selesai (PATCH), hapus, muat ulang, dan "Tandai semua selesai" (request paralel dengan `Promise.allSettled`).
 - **Goyang & Temukan** (Beranda): goyangkan HP untuk membuka profil profesional acak (accelerometer + getar). Dinyalakan dan diberi izin di Pengaturan.
 - **Notifikasi push**: push otomatis saat karyamu disukai/dikomentari, ada pengikut baru, atau pesan masuk, dan menekan notifikasi membuka halaman yang dimaksud (deep linking). Diaktifkan di Pengaturan → Notifikasi push. Butuh `npx eas-cli@latest init` sekali (lihat "Notifikasi push" di bawah).
-- **Lab Developer** (Pengaturan → Lab Developer): halaman demo materi kuliah, dipisah dari fitur pengguna supaya menu Profil dan Pengaturan tetap bersih. Di sini juga ada alamat dan status server API.
-  - **Uji Kondisi API** (Week 5, 6, 9): request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, lalu tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
+- **Lab Developer** (Pengaturan → Lab Developer): halaman demo materi kuliah, dipisah dari fitur pengguna supaya menu Profil dan Pengaturan tetap bersih. Di sini juga ada alamat dan status server API, serta **Server untuk pengujian** untuk build preview. Lab Developer hanya ada di development dan preview, tidak di build production.
+  - **Uji Kondisi API** (Week 5, 6, 9, 14): request dengan/tanpa token, 404, 500, 503, data kosong, timeout, offline, respons tidak valid (HTML bukan JSON, format salah), lalu tampilan loading/error/empty dan tombol "Coba Lagi". Ditambah request berurutan vs paralel (`Promise.all` / `allSettled`) dengan waktu terukur, dan JS thread vs UI thread.
   - **Sensor Perangkat** (Week 7): accelerometer, gyroscope, dan magnetometer lewat `expo-sensors`, dengan izin, nilai X/Y/Z real-time, grafik, dan deteksi goyangan + getar.
   - **Lokasi Saya** (Week 10): GPS lewat `expo-location` (latitude, longitude, akurasi), peta dengan marker lewat `react-native-maps`, alamat dari reverse geocoding, dan geofencing area Kampus UMM (notifikasi + getar saat masuk/keluar area), dengan mode pelacakan hemat baterai.
   - **Notifikasi Push** (Week 11): langkah izin → Expo Push Token → token tersimpan di server, notifikasi uji dari server, dan riwayat notifikasi yang diterima/ditekan.
   - **State & Lifecycle** (Week 12): profil dari satu sumber (Context API), preferensi yang dipulihkan dari AsyncStorage saat aplikasi dibuka (hydration), dan riwayat AppState. Pengecekan pesan dan notifikasi dijeda saat aplikasi di background dan dimuat ulang saat kembali.
   - **Performa & Memori** (Week 13): frame rate JS, JS heap, hitungan render kartu feed (React Profiler), dan perbandingan sebelum → sesudah. Feed memakai `React.memo` + `useCallback`, jadi menyukai satu postingan hanya merender ulang kartu itu. Ada juga demo memory leak: timer/listener yang tertinggal tanpa cleanup, dan yang bersih dengan cleanup.
+  - **Kesiapan Rilis** (Week 14): identitas aplikasi (application ID, versi, build number, environment) dan pemeriksaan otomatis sebelum rilis (debug mode, alamat API HTTPS, Lab Developer di production). Ada tombol **Simulasikan crash** untuk menunjukkan layar *Terjadi kendala* (ErrorBoundary).
 
 ## Menjalankan
 
@@ -73,14 +74,14 @@ npm run server
 npx expo start
 ```
 
-Aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port 4000). Kalau memakai `npx expo start --tunnel` atau port lain, isi `EXPO_PUBLIC_API_URL` di `.env` (lihat `.env.example`).
+Di Expo Go, aplikasi otomatis memanggil API di IP laptop yang menjalankan `expo start` (port 4000). Kalau memakai `npx expo start --tunnel` atau port lain, isi `EXPO_PUBLIC_API_URL` di `.env` (lihat `.env.example`). Build rilis (APK/AAB) tidak menebak alamat server: lihat "Build & rilis" di bawah.
 
 | Perintah | Fungsi |
 |---|---|
 | `npm run server` | Menjalankan Creativo Mock API. Data disimpan di `server/data/` |
 | `npm run server:reset` | Mengembalikan data ke kondisi awal (10 akun dummy, akun hasil daftar dihapus) |
 | `npm run seed` | Membuat ulang file seed di `server/seed/` |
-| `npm test` | Tes Week 3–13 (berjalan tanpa server dan tanpa internet) |
+| `npm test` | Tes Week 3–14 (berjalan tanpa server dan tanpa internet) |
 | `npx tsc --noEmit` · `npx expo lint` | Cek tipe dan lint sebelum commit |
 | `npx expo install --check` · `npx expo-doctor` | Cek versi paket cocok dengan SDK 58. Tambah paket selalu dengan `npx expo install <paket>`, bukan `npm install <paket>` |
 
@@ -147,6 +148,32 @@ npx eas-cli@latest init      # membuat project dan menulis extra.eas.projectId +
 
 Laptop yang menjalankan `npm run server` harus terhubung ke internet, karena server mengirim ke `https://exp.host`. Log pengiriman muncul di terminal server sebagai `[push] … · ok`.
 
+## Build & rilis (Week 14)
+
+Build dibuat di cloud dengan **EAS Build** (tidak perlu Android Studio atau Xcode). Profilnya ada di `eas.json`, dan `app.config.ts` menyesuaikan konfigurasi untuk setiap profil.
+
+| Profil | Untuk | Hasil Android | Alamat API | Lab Developer |
+|---|---|---|---|---|
+| `development` | development build (dev client) | APK | laptop yang menjalankan `expo start` | ada |
+| `preview` | release candidate untuk diuji tim | **APK** (dipasang langsung) | diisi di **Server untuk pengujian** (halaman Welcome atau Lab Developer), HTTP boleh | ada |
+| `production` | Google Play | **AAB** | `EXPO_PUBLIC_API_URL` dari EAS, **wajib HTTPS** | tidak ada |
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview      # APK, link/QR untuk memasang
+
+# Production: simpan dulu alamat server HTTPS di EAS (sekali), lalu build
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value https://alamat-server-production
+npx eas-cli@latest build --platform android --profile production   # AAB
+```
+
+- **Application ID:** `com.devjamhub.creativo` (Android dan iOS, di `app.json`). Jangan diganti setelah aplikasi terbit.
+- **Versi** `1.0.0` ada di `app.json`. **Build number** dikelola EAS (`appVersionSource: "remote"`) dan naik otomatis setiap build production.
+- **`.env` tidak ikut ke EAS Build** karena tidak di-commit. Nilai yang bukan rahasia ditulis di `eas.json`, alamat server production disimpan sebagai environment variable EAS.
+- **Jangan menaruh rahasia di `EXPO_PUBLIC_*`.** Nilainya ikut tertulis di dalam aplikasi dan bisa dibaca dari APK.
+- Build production **ditolak sebelum dimulai** kalau `EXPO_PUBLIC_API_URL` kosong atau bukan HTTPS. Coba di laptop: `EXPO_PUBLIC_APP_ENV=production npx expo config --type public`.
+- Build iOS (`--platform ios`) butuh akun Apple Developer Program untuk signing.
+
 ## API (server/app.js)
 
 | Endpoint | Token | Fungsi |
@@ -167,6 +194,7 @@ Laptop yang menjalankan `npm run server` harus terhubung ke internet, karena ser
 | `GET /todos?_limit=` · `POST /todos` · `PATCH/DELETE /todos/:id` | ✓ | Daftar tugas milik sendiri (Week 9) |
 | `GET/POST /devices` · `DELETE /devices/:token` · `POST /push/test` | ✓ | Push token perangkat dan notifikasi uji lewat Expo Push Service (Week 11) |
 | `GET /demo/status/:code` · `GET /demo/empty` · `GET /demo/slow?ms=` | – | Simulasi 404/500/503, data kosong, timeout (Week 6) |
+| `GET /demo/invalid` · `GET /demo/invalid?shape=wrong` | – | Respons tidak valid: halaman HTML, atau JSON dengan format salah (Week 14) |
 
 Coba dari terminal:
 
@@ -180,6 +208,10 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:4000/posts   # 200 + dat
 ## Struktur (MVC)
 
 ```
+app.json            konfigurasi aplikasi: nama, application ID, versi, ikon, plugin
+app.config.ts       konfigurasi per profil build (Week 14): HTTPS wajib di production, izin Android
+eas.json            profil EAS Build: development · preview (APK) · production (AAB)
+
 server/             Creativo Mock API (Node.js, tanpa dependensi)
 ├── index.js            server HTTP (node:http), port 4000
 ├── app.js              semua endpoint + cek token Bearer
@@ -194,6 +226,8 @@ src/
 ├── models/         Bentuk data dan aturan domain, tanpa I/O
 ├── services/       Akses data
 │   ├── api.ts              client API Creativo: token dari SecureStore → Authorization: Bearer
+│   ├── config.ts           environment (development/preview/production), alamat API, Lab Developer
+│   ├── appInfo.ts          identitas aplikasi: application ID, versi, build number
 │   ├── http.ts             fetch → response.ok → JSON, timeout, offline, pesan error per status
 │   ├── auth.service.ts     daftar, masuk, keluar, reset kata sandi, token biometrik, profil
 │   ├── biometric.service.ts  sidik jari / Face ID (expo-local-authentication)
@@ -219,5 +253,5 @@ Aturan alurnya: **app → controllers → services → API**. `models` boleh dip
 ## Catatan
 
 - Semua teks di aplikasi berbahasa Indonesia. Komentar kode tetap berbahasa Inggris.
-- Server memakai HTTP biasa karena berjalan di jaringan lokal untuk development. Untuk produksi, API harus di belakang HTTPS (Himalayas API sudah HTTPS) dan `JWT_SECRET` diisi lewat environment.
+- Server memakai HTTP biasa karena berjalan di jaringan lokal untuk development. Untuk produksi, API harus di belakang HTTPS (Himalayas API sudah HTTPS) dan `JWT_SECRET` diisi lewat environment. Build production menolak alamat yang bukan HTTPS, dan HTTP biasa hanya diizinkan di build development dan preview.
 - Notifikasi dan pesan baru diambil dengan bertanya ke API setiap beberapa detik (polling), pengganti Supabase Realtime.

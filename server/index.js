@@ -69,6 +69,12 @@ const server = http.createServer((req, res) => {
       fs.createReadStream(result.file).pipe(res);
       return;
     }
+    // A plain-text answer (Week 14 demo: an HTML page where the app expects JSON)
+    if (typeof result.text === 'string') {
+      res.writeHead(result.status, { ...CORS, 'Content-Type': result.contentType ?? 'text/plain; charset=utf-8' });
+      res.end(result.text);
+      return;
+    }
     send(res, result.status, result.body);
   });
 });

@@ -3,6 +3,7 @@
 //   Week 6  200 (slow) · 200 but empty · 404 · 500 · 503 · timeout · offline (turn on airplane mode)
 //   Week 9  two requests one after another vs in parallel (Promise.all / allSettled), timed; and the
 //           JS thread vs the UI thread (block JavaScript, the Reanimated ring keeps spinning)
+//   Week 14 invalid response: 200 with an HTML page instead of JSON · 200 with JSON of the wrong shape
 // Each result is drawn with the same LoadingState / EmptyState / ErrorState the real screens use.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -15,7 +16,7 @@ import { useRequest, type RequestStatus } from '@/controllers/useRequest';
 import type { IconName } from '@/models/icon';
 import type { Post } from '@/models/post';
 import { api } from '@/services/api';
-import type { ApiResult } from '@/services/http';
+import { arrayAt, validated, type ApiResult } from '@/services/http';
 import { colors, radius, spacing } from '@/theme';
 import { maskToken } from '@/utils/jwt';
 import { focusRing } from '@/views/auth/focus';
@@ -46,10 +47,10 @@ const listOf = <T,>(result: ApiResult<T>, pick: (data: T) => Item[]): ApiResult<
   result.error ? result : { data: pick(result.data), error: null };
 
 const fromPosts = (data: { posts: Post[] }) => data.posts.slice(0, 3).map((p) => ({ id: p.id, caption: p.caption }));
-const fromDemo = (data: { data: Item[] }) => data.data;
 
+// Week 14: `data` must be a list before the screen uses it; anything else is "Data tidak valid"
 const demo = (path: string, timeoutMs?: number) => (signal: AbortSignal) =>
-  api<{ data: Item[] }>(path, { auth: false, signal, timeoutMs }).then((r) => listOf(r, fromDemo));
+  api<{ data: Item[] }>(path, { auth: false, signal, timeoutMs }).then((r) => validated(r, arrayAt<Item>('data')));
 
 const protectedScenarios: Scenario[] = [
   {
@@ -78,6 +79,9 @@ const conditionScenarios: Scenario[] = [
   { id: '503', label: '503 Unavailable', icon: 'pause-circle-outline', request: 'GET /demo/status/503', withToken: false, send: demo('/demo/status/503') },
   // The server waits 8 s, the app gives up after 5 s
   { id: 'timeout', label: 'Timeout (5 dtk)', icon: 'time-outline', request: 'GET /demo/slow?ms=8000', withToken: false, send: demo('/demo/slow?ms=8000', 5_000) },
+  // Week 14: the answer arrives (200) but can't be used
+  { id: 'invalid', label: 'HTML, bukan JSON', icon: 'warning-outline', request: 'GET /demo/invalid', withToken: false, send: demo('/demo/invalid') },
+  { id: 'shape', label: 'Format salah', icon: 'git-compare-outline', request: 'GET /demo/invalid?shape=wrong', withToken: false, send: demo('/demo/invalid?shape=wrong') },
 ];
 
 const statusLooks: Record<RequestStatus, { label: string; color: string; bg: string }> = {

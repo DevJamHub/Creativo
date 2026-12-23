@@ -1101,6 +1101,19 @@ function createApp({
     { auth: false },
   );
 
+  // Week 14 · invalid response: 200 OK, but not what the app expects.
+  //   GET /demo/invalid              an HTML page instead of JSON (e.g. a Wi-Fi login page caught the request)
+  //   GET /demo/invalid?shape=wrong  JSON, but `data` is not a list
+  route(
+    'GET',
+    '/demo/invalid',
+    ({ query }) => {
+      if (query.get('shape') === 'wrong') return ok({ success: true, data: 'bukan-daftar' });
+      return { status: 200, text: '<!doctype html><title>Login Wi-Fi</title><h1>Silakan masuk ke jaringan</h1>', contentType: 'text/html; charset=utf-8' };
+    },
+    { auth: false },
+  );
+
   /* ---------------------------------------------------------------- */
   /*  Request handling                                                */
   /* ---------------------------------------------------------------- */

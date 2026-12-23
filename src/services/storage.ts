@@ -37,6 +37,8 @@ export const localKeys = {
   motionAccess: 'motionAccess',
   /** Whether shaking the phone on Beranda opens a random professional (Pengaturan) */
   shakeToDiscover: 'shakeToDiscover',
+  /** Week 14: a test server typed in Lab Developer (preview / development builds only) */
+  apiUrlOverride: 'apiUrlOverride',
 } as const;
 
 export const localStore = {

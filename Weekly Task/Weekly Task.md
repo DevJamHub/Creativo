@@ -18,18 +18,29 @@ Dokumen ini disusun per minggu. Tiap minggu berisi:
 
 ```bash
 npm install
-npm run server        # terminal 1: API di port 4000, data di server/data/*.json
-npx expo start        # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
-npm test              # 210 tes Week 3–14 + audit Lab Developer, tanpa server dan tanpa internet
+npx expo start        # langsung jalan: datanya ada di dalam aplikasi (offline-first), tanpa server
+npm test              # 252 tes Week 3–14, audit Lab Developer, Pasang Lowongan, dan mode offline; tanpa server dan tanpa internet
 ```
 
-Akun demo: `rina@creativo.id` / `Creativo123` (10 akun dummy lengkap ada di `README.md`).
+**Untuk mendemokan materi dengan server** (log token di terminal, `users.json`, push dari server, mode pesawat → banner offline), pakai mode server:
+
+```bash
+echo "EXPO_PUBLIC_DATA_MODE=server" >> .env   # sekali saja; hapus barisnya untuk kembali ke mode offline
+npm run server        # terminal 1: API di port 4000, data di server/data/*.json
+npx expo start -c     # terminal 2: scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
+```
+
+Akun demo: `rina@creativo.id` / `Creativo123` (anggota) dan `admin@creativo.id` / `Creativo123` (admin). Sepuluh akun anggota lengkap ada di `README.md`.
 
 > **Pembaruan 23 Desember 2026 (audit akhir Week 1–13).** Halaman yang isinya demo materi, yaitu Uji Kondisi API, Sensor Perangkat, Lokasi Saya, Notifikasi Push, State & Lifecycle, dan Performa & Memori, sekarang dibuka dari satu tempat: **Pengaturan → Lab Developer** (`src/app/lab.tsx`, daftarnya di `src/models/lab.ts`). Menu ☰ di Profil dan halaman Pengaturan hanya berisi fitur untuk pengguna. Izin sensor gerak (Goyang & Temukan) dan aktivasi notifikasi push bisa diberikan langsung di Pengaturan, sedangkan alamat dan status server API pindah ke Lab Developer. Jalur demo dan nomor baris di dokumen ini sudah mengikuti susunan tersebut. Tesnya ada di `src/__tests__/lab.test.ts`.
 
 > **Pembaruan 23 Desember 2026 (finalisasi setelah Week 14).** Paket Expo diperbarui ke versi patch terbaru SDK 58 (`npx expo install --fix`; `npx expo-doctor` lolos 20/20), dan aplikasi berhasil di-bundle untuk Android, iOS, dan web. Semua referensi `file:baris` Week 1–14 dicocokkan ulang dengan kode akhir; referensi yang bergeser karena perubahan di minggu-minggu berikutnya sudah diperbaiki.
 
 > **Pembaruan 23 Desember 2026 (branding dan pesan).** Ikon aplikasi, adaptive icon Android (termasuk themed icon), favicon, dan logo splash sekarang memakai logo "C" terakota yang sama dengan `src/views/brand/Logo.tsx`; sebelumnya masih bawaan Expo, dan logo splash putih hampir tidak terlihat di atas latar krem. Ikon iOS berupa bundle Icon Composer `assets/creativo.icon`. Banner Beranda kini menyapa orang yang sama dengan halaman awal, yaitu para profesional: "Temukan rekan lewat karya nyata." Kolom **Baris** di tabel Task 01 Week 2 juga dicocokkan ulang dengan kode akhir.
+
+> **Pembaruan 23 Desember 2026 (pasang lowongan).** Sebelumnya semua lowongan di Creativo diambil dari Himalayas, dan belum ada cara untuk memasang lowongan sendiri. Sekarang setiap akun bisa **memasang lowongan** (Lowongan → **Pasang**, `src/app/post-job.tsx`). Lowongan itu tampil di tab **Di Creativo**, dan pelamar menghubungi pemasangnya lewat **Kirim pesan**, yang membuka chat dengan pesan pertama yang sudah disiapkan (`src/app/job/[id].tsx`). Pemasang bisa mengedit, menutup atau membuka lagi, dan menghapus lowongannya di tab **Lowongan saya**. Endpoint baru di server: `GET/POST /jobs` dan `GET/PATCH/DELETE /jobs/:id`. Hanya pemasang yang boleh mengubah lowongannya, dan isian dicek di aplikasi maupun di server. Data contohnya 8 lowongan dari akun dummy, termasuk 1 lowongan terbuka dan 1 yang sudah ditutup milik Rina. Lowongan Himalayas dari Week 4 tetap ada di tab **Remote global**. Karena itu referensi Week 4 ke `jobs.tsx`, dan referensi ke `server/app.js` serta `_layout.tsx` di Week 5, 6, 11, 12, dan 14, digeser ke nomor baris yang baru. Tesnya ada di `src/__tests__/jobPosts.test.ts`.
+
+> **Pembaruan 30 Desember 2026 (persiapan GitKarya).** Supaya APK dan web preview langsung berisi data tanpa server, Creativo sekarang **offline-first**. Endpoint yang dulu ada di `server/app.js` dipindah ke `server/core.js`, yang tidak memakai modul Node.js, sehingga kode yang sama berjalan di dua tempat: di laptop lewat `server/app.js` (file JSON, `npm run server`), dan **di dalam aplikasi** lewat `src/services/localApi.ts` (AsyncStorage, foto di folder dokumen aplikasi atau IndexedDB di browser). Data awalnya `src/data/seed.ts`. Layar, controller, dan service tidak berubah, karena `api()` tetap menerima status code, JWT, dan pesan error yang sama. Yang juga ditambahkan: akun dan **Panel Admin** (`src/app/admin.tsx`), tombol **Isi akun demo** di halaman masuk, foto demo di `assets/demo/` (sebelumnya link ke website lain), **Pulihkan data demo** di Pengaturan, dan workflow `.github/workflows/rilis.yml` yang membuat `app.apk` dan `web-dist.zip`. Bug yang diperbaiki: versi web gagal tampil karena `expo-notifications` dipanggil di browser, dan layar kosong di web setelah login atau keluar (`src/views/navigation/GoTo.tsx`). Semua referensi `server/app.js:baris` di dokumen ini dipindah ke `server/core.js` dengan nomor baris yang baru. Tesnya ada di `src/__tests__/offline.test.ts`.
 
 ---
 
@@ -111,7 +122,7 @@ Ide aplikasi diubah menjadi **antarmuka mobile** dengan **React Native** dan dij
 | Layout responsif (ukuran layar) | `const { width } = useWindowDimensions();` lalu `gridColumns(width)` → 2, 3, atau 4 kolom | `home.tsx:61–64, 68, 276` |
 | Lebar maksimum (tablet) | `maxWidth: CONTENT_MAX_WIDTH` (720) dan `alignSelf: 'center'` | `src/theme/index.ts:105`, `home.tsx:297–300` |
 | Tampilan kartu di layar lebar | `const asCard = width >= CARD_BREAKPOINT;` | `src/views/auth/AuthScreen.tsx:14, 28` |
-| Orientasi portrait & landscape | `"orientation": "default"` | `app.json:6` |
+| Orientasi portrait & landscape | `"orientation": "default"` | `app.json:7` |
 | `accessible={true}` | Pressable dan Button otomatis accessible; gambar dekoratif diberi `accessible={false}` | `home.tsx:150` |
 | `accessibilityLabel="Lihat Program"` | ``accessibilityLabel={`Buka ${item.label}`}``, `accessibilityLabel={label}` di input | `home.tsx:182`, `src/views/auth/AuthInput.tsx:42` |
 | `accessibilityRole="button"` | `accessibilityRole="button"`, `"tab"`, `"header"`, `"imagebutton"`, `"alert"` | `src/views/ui/Button.tsx:63`, `TabBar.tsx:66`, `home.tsx:135`, `src/views/feed/PostGrid.tsx:33`, `src/views/ui/ErrorState.tsx:44` |
@@ -173,14 +184,14 @@ Biometrik──▶ scan sidik jari/wajah ──▶ token biometrik dari SecureSt
 
 | Data | Jenis | Disimpan di | Kode |
 |---|---|---|---|
-| Access token (JWT) | Sensitif | SecureStore `access_token` | `src/services/storage.ts:73–79` |
-| Token login biometrik | Sensitif | SecureStore `biometric_token` | `src/services/storage.ts:73–79` |
+| Access token (JWT) | Sensitif | SecureStore `access_token` | `src/services/storage.ts:76–84` |
+| Token login biometrik | Sensitif | SecureStore `biometric_token` | `src/services/storage.ts:76–84` |
 | Kata sandi | Sangat sensitif | **Tidak disimpan di HP**; di server hanya hash scrypt | `server/lib/password.js:12–26` |
 | Ukuran teks | Biasa | AsyncStorage `creativo.textSize` | `src/services/storage.ts:24, 31` |
 | Tab feed terakhir | Biasa | AsyncStorage `creativo.feedView` | `src/services/storage.ts:24, 29` |
 | Nama/email akun biometrik (untuk label di login) | Biasa | AsyncStorage `creativo.biometricAccount` | `src/services/storage.ts:24, 33` |
 
-Layar **Profil → Keamanan & Sesi** membaca kembali kedua storage dan menampilkan mana yang "tersimpan ✓" (`src/app/account.tsx:49–58`).
+Layar **Profil → Keamanan & Sesi** membaca kembali kedua storage dan menampilkan mana yang "tersimpan ✓" (`src/app/account.tsx:53–62`).
 
 ### Task 03 — Security test (`src/__tests__/security.test.ts`)
 
@@ -196,18 +207,18 @@ Layar **Profil → Keamanan & Sesi** membaca kembali kedua storage dan menampilk
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| `const handleLogin = () => {` | `async function handleLogin() {` | `src/app/(auth)/login.tsx:56` |
-| `if (!email \|\| !password) { setError("Email dan password wajib diisi"); return; }` | `if (!validate()) { ... setError('Email/username dan kata sandi wajib diisi.'); return; }` dengan `identifierError()` dan `passwordError()` | `login.tsx:59–62`, `src/utils/validation.ts:22–31` |
-| `if (email === user.email && password === user.password)` | Dicek di server, tidak di HP: `const valid = verifyPassword(String(body.password), user?.password_hash);` (hash dibandingkan dengan `timingSafeEqual`) | `server/app.js:421`, `server/lib/password.js:20–26` |
+| `const handleLogin = () => {` | `async function handleLogin() {` | `src/app/(auth)/login.tsx:59` |
+| `if (!email \|\| !password) { setError("Email dan password wajib diisi"); return; }` | `if (!validate()) { ... setError('Email/username dan kata sandi wajib diisi.'); return; }` dengan `identifierError()` dan `passwordError()` | `login.tsx:62–65`, `src/utils/validation.ts:22–31` |
+| `if (email === user.email && password === user.password)` | Dicek di server, tidak di HP: `const valid = verifyPassword(String(body.password), user?.password_hash);` (hash dibandingkan dengan `timingSafeEqual`) | `server/core.js:434`, `server/lib/password.js:20–26` |
 | `setIsAuthenticated(true)` | `setToken(session.token)`; `isAuthenticated: !!token` | `src/controllers/useAuth.ts:127, 202` |
-| `setError("Credential tidak valid")` | `setError(result.error)` → banner merah "Email/username atau kata sandi salah." | `login.tsx:64–68` |
+| `setError("Credential tidak valid")` | `setError(result.error)` → banner merah "Email/username atau kata sandi salah." | `login.tsx:67–71` |
 | Register: Nama Lengkap, Email, Password, Konfirmasi | `fullNameError`, `emailError`, `newPasswordError`, `confirmPasswordError`, lalu `router.replace({ pathname: '/login', params: { email, registered: '1' } })` | `src/app/(auth)/signup.tsx:33–51` |
-| `await SecureStore.setItemAsync("auth_token", token)` | `await SecureStore.setItemAsync(key, value)` dengan kunci `'access_token'` | `src/services/storage.ts:102`, dipanggil di `src/services/auth.service.ts:40` |
-| `const token = await SecureStore.getItemAsync("auth_token")` | `await SecureStore.getItemAsync(key)`; saat aplikasi dibuka: `const saved = await auth.storedAccessToken();` | `storage.ts:92`, `useAuth.ts:44` |
-| `await SecureStore.deleteItemAsync("auth_token")` (logout) | `await SecureStore.deleteItemAsync(key)` lewat `clearSession()` | `storage.ts:112`, `auth.service.ts:77–78` |
-| Local storage untuk data biasa | `await AsyncStorage.setItem(PREFIX + key, JSON.stringify(value))` | `storage.ts:55` |
+| `await SecureStore.setItemAsync("auth_token", token)` | `await SecureStore.setItemAsync(key, value)` dengan kunci `'access_token'` | `src/services/storage.ts:123`, dipanggil di `src/services/auth.service.ts:41` |
+| `const token = await SecureStore.getItemAsync("auth_token")` | `await SecureStore.getItemAsync(key)`; saat aplikasi dibuka: `const saved = await auth.storedAccessToken();` | `storage.ts:113`, `useAuth.ts:44` |
+| `await SecureStore.deleteItemAsync("auth_token")` (logout) | `await SecureStore.deleteItemAsync(key)` lewat `clearSession()` | `storage.ts:133`, `auth.service.ts:78–79` |
+| Local storage untuk data biasa | `await AsyncStorage.setItem(PREFIX + key, JSON.stringify(value))` | `storage.ts:58` |
 | Biometric authentication | `LocalAuthentication.supportedAuthenticationTypesAsync()` lalu `LocalAuthentication.authenticateAsync({ promptMessage, cancelLabel: 'Batal' })` | `src/services/biometric.service.ts:44, 69` |
-| Tombol "Masuk dengan Biometrik" / "Face ID" | `<BiometricButtons />` dengan tile Sidik Jari dan Face ID | `login.tsx:134`, `src/views/auth/BiometricButtons.tsx:17` |
+| Tombol "Masuk dengan Biometrik" / "Face ID" | `<BiometricButtons />` dengan tile Sidik Jari dan Face ID | `login.tsx:148`, `src/views/auth/BiometricButtons.tsx:17` |
 | Dialog Logout "Apakah Anda yakin ingin keluar?" [Batal] [Logout] | `Alert.alert('Keluar', 'Apakah kamu yakin ingin keluar? ...', [Batal, Keluar])` | `src/views/auth/confirmSignOut.ts:13` |
 | `const testCases = [{ name: "Valid credential", expected: "LOGIN_SUCCESS" }, ...]` | `describe('1. Credential benar → LOGIN_SUCCESS')` … `describe('5. Data sensitif → PROTECTED')` | `src/__tests__/security.test.ts:39–141` |
 | Accessibility tetap dari Week 2 | Input punya label terlihat + `accessibilityLabel`, tombol mata "Tampilkan kata sandi", error diumumkan | `src/views/auth/AuthInput.tsx:42, 56, 63` |
@@ -249,7 +260,7 @@ Aplikasi mengambil **data nyata** dari **REST API**. Alurnya *Request → REST A
 
 ### Yang ditambah / yang baru
 
-- **Lowongan** (Profil → Lowongan remote, atau menu cepat di Beranda): lowongan kerja remote dari **Himalayas Jobs API** (`https://himalayas.app/jobs/api/search`, publik, HTTPS), difilter sesuai profesi dan "Bisa dari Indonesia".
+- **Lowongan** (Profil → Lowongan, atau menu cepat di Beranda; tab **Remote global**): lowongan kerja remote dari **Himalayas Jobs API** (`https://himalayas.app/jobs/api/search`, publik, HTTPS), difilter sesuai profesi dan "Bisa dari Indonesia".
 - Status data **Mengambil data… / Data berhasil dimuat / Gagal memuat data**, tombol **Coba Lagi**, dan tarik untuk memuat ulang.
 - Week 6 menambahkan: semua data aplikasi (karya, profil, komentar, pesan) kini juga berasal dari REST API sendiri (`server/`), dengan pola fetch yang sama.
 
@@ -257,17 +268,17 @@ Aplikasi mengambil **data nyata** dari **REST API**. Alurnya *Request → REST A
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| `fetch('api/program').then(res => res.json()).then(data => ...)` | `response = await fetch(url, init);` lalu `return { data: (await response.json()) as T, error: null };` | `src/services/http.ts:145, 164` |
-| `async function loadPrograms() { try { ... } catch (error) { console.error(error) } }` | `export async function requestJson(...)` dengan `try { ... } catch (err) { return failure(...) }` | `src/services/http.ts:114–172` |
-| `const url = "https://api.example.com/program"` | `export const JOBS_SEARCH_URL = 'https://himalayas.app/jobs/api/search';` | `src/services/jobs.service.ts:9` |
-| `GET /api/program` + `Accept: application/json` | `getJson(url)` mengirim `headers: { Accept: 'application/json' }` | `src/services/http.ts:209–211` |
-| JSON → JavaScript (`data.nama`) | `parseJobPage(json)` mengubah JSON Himalayas menjadi `Job[]` berlabel Indonesia | `src/models/job.ts:174` |
-| Array of objects + `programs.forEach(program => ...)` | `<FlatList data={jobs} renderItem={({ item }) => <JobCard job={item} />} keyExtractor={(job) => job.id} />` | `src/app/jobs.tsx:126–129` |
+| `fetch('api/program').then(res => res.json()).then(data => ...)` | `response = await fetch(url, init);` lalu `return { data: (await response.json()) as T, error: null };` | `src/services/http.ts:153, 172` |
+| `async function loadPrograms() { try { ... } catch (error) { console.error(error) } }` | `export async function requestJson(...)` dengan `try { ... } catch (err) { return failure(...) }` | `src/services/http.ts:122–180` |
+| `const url = "https://api.example.com/program"` | `export const JOBS_SEARCH_URL = 'https://himalayas.app/jobs/api/search';` | `src/services/jobs.service.ts:14` |
+| `GET /api/program` + `Accept: application/json` | `getJson(url)` mengirim `headers: { Accept: 'application/json' }` | `src/services/http.ts:217–219` |
+| JSON → JavaScript (`data.nama`) | `parseJobPage(json)` mengubah JSON Himalayas menjadi `Job[]` berlabel Indonesia | `src/models/job.ts:176` |
+| Array of objects + `programs.forEach(program => ...)` | `<FlatList data={jobs} renderItem={({ item }) => <JobCard job={item} />} keyExtractor={(job) => job.id} />` | `src/app/jobs.tsx:259–262` |
 | Render data ke DOM (`title.textContent = data.nama`) | Data masuk ke state React, lalu ditampilkan oleh komponen `JobCard` | `src/views/jobs/JobCard.tsx` |
-| Loading state: `container.textContent = "Mengambil data..."` | `<LoadingState />` → "Memuat data… Mohon tunggu sebentar." | `src/app/jobs.tsx:95`, `src/views/ui/LoadingState.tsx:9` |
-| `if (!response.ok) { throw new Error("Gagal mengambil data") }` | `if (!response.ok) { ... return failure(apiError(kind, response.status)) }` | `src/services/http.ts:152–160` |
-| Error message: "Gagal mengambil data" + Coba Lagi | `<ErrorState kind={error?.kind} message={error?.message} onRetry={reload} />` | `src/app/jobs.tsx:97` |
-| Status "Data berhasil dimuat" | `<DataStatus status={refreshing ? 'loading' : status} />` | `src/app/jobs.tsx:80` |
+| Loading state: `container.textContent = "Mengambil data..."` | `<LoadingState />` → "Memuat data… Mohon tunggu sebentar." | `src/app/jobs.tsx:237`, `src/views/ui/LoadingState.tsx:9` |
+| `if (!response.ok) { throw new Error("Gagal mengambil data") }` | `if (!response.ok) { ... return failure(apiError(kind, response.status)) }` | `src/services/http.ts:160–168` |
+| Error message: "Gagal mengambil data" + Coba Lagi | `<ErrorState kind={error?.kind} message={error?.message} onRetry={reload} />` | `src/app/jobs.tsx:239` |
+| Status "Data berhasil dimuat" | `<DataStatus status={refreshing ? 'loading' : status} />` | `src/app/jobs.tsx:220` |
 | Request → Loading → Response → Data | `jobsReducer`: `request` → `success` / `failure` | `src/controllers/useJobs.ts:30` |
 
 ### Tes (`src/__tests__/api.test.ts`)
@@ -321,21 +332,21 @@ Lima poin checklist Task 03: **1** request berhasil (baris 71) · **2** JSON ter
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| `const response = await fetch("/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) })` | `api('/auth/login', { method: 'POST', auth: false, body: { identifier, password } })`; `requestJson` menambahkan `Content-Type: application/json` dan `init.body = JSON.stringify(body)` | `src/services/auth.service.ts:64–68`, `src/services/http.ts:132–135` |
-| `const data = await response.json();` | `return { data: (await response.json()) as T, error: null };` | `src/services/http.ts:164` |
-| `await SecureStore.setItemAsync("access_token", data.access_token)` | `startSession()`: `secureStore.set(secureKeys.accessToken, access_token)` → `SecureStore.setItemAsync('access_token', ...)` | `src/services/auth.service.ts:38–45`, `storage.ts:102` |
-| Response login `{ "access_token": "eyJhbGciOi...", "user": { "id": 1, "name": "User" } }` | `issueSession(user)` → `{ access_token, token_type: 'Bearer', expires_in, expires_at, user }` | `server/app.js:156–169` |
-| JWT header `{ "alg": "HS256", "typ": "JWT" }` + payload `{ "sub", "name", "role", "exp" }` | `signJwt({ sub: user.id, name, email, role: 'user', iat, exp, jti }, secret)` | `server/lib/jwt.js:14–18`, `server/app.js:159–162` |
+| `const response = await fetch("/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) })` | `api('/auth/login', { method: 'POST', auth: false, body: { identifier, password } })`; `requestJson` menambahkan `Content-Type: application/json` dan `init.body = JSON.stringify(body)` | `src/services/auth.service.ts:65–69`, `src/services/http.ts:140–143` |
+| `const data = await response.json();` | `return { data: (await response.json()) as T, error: null };` | `src/services/http.ts:172` |
+| `await SecureStore.setItemAsync("access_token", data.access_token)` | `startSession()`: `secureStore.set(secureKeys.accessToken, access_token)` → `SecureStore.setItemAsync('access_token', ...)` | `src/services/auth.service.ts:39–46`, `storage.ts:123` |
+| Response login `{ "access_token": "eyJhbGciOi...", "user": { "id": 1, "name": "User" } }` | `issueSession(user)` → `{ access_token, token_type: 'Bearer', expires_in, expires_at, user }` | `server/core.js:170–180` |
+| JWT header `{ "alg": "HS256", "typ": "JWT" }` + payload `{ "sub", "name", "role", "exp" }` | `signJwt({ sub: user.id, name, email, role: 'user', iat, exp, jti }, secret)` | `server/lib/jwt.js:14–18`, `server/core.js:173–173` |
 | Signature diverifikasi dengan secret key | `crypto.createHmac('sha256', secret)` + `crypto.timingSafeEqual(given, expected)`; `exp` dicek | `server/lib/jwt.js:23–41` |
-| `const token = await SecureStore.getItemAsync("access_token")` | `const token = auth ? await secureStore.get(secureKeys.accessToken) : null;` | `src/services/api.ts:62` |
-| ``headers: { Authorization: `Bearer ${token}` }`` | ``if (token) headers.Authorization = `Bearer ${token}`;`` | `src/services/api.ts:63` |
-| `api.interceptors.request.use(async (config) => { ... })` | Fungsi `api()` dipakai oleh semua service, jadi header tidak ditulis berulang | `src/services/api.ts:53–86` |
-| `GET https://api.presidentku.id/programs` (protected) | `api<{ posts: Post[] }>('/posts')` → `GET /posts` dengan Bearer | `src/services/posts.service.ts`, `server/app.js:636` |
-| Server memvalidasi token | `authenticate(header)`: format `Bearer`, signature, `exp`, `jti` dicabut, akun ada | `server/app.js:180–195` |
-| "Request tanpa token ditolak" | `fail(401, 'Akses ditolak: token tidak ada...', 'token_missing')` | `server/app.js:172–177, 1153–1155` |
-| `SecureStore.deleteItemAsync("access_token")` saat logout | `logout()`: `POST /auth/logout` lalu `clearSession()` → `SecureStore.deleteItemAsync('access_token')` | `src/services/auth.service.ts:77–89` |
+| `const token = await SecureStore.getItemAsync("access_token")` | `const token = auth ? await secureStore.get(secureKeys.accessToken) : null;` | `src/services/api.ts:64` |
+| ``headers: { Authorization: `Bearer ${token}` }`` | ``if (token) headers.Authorization = `Bearer ${token}`;`` | `src/services/api.ts:65` |
+| `api.interceptors.request.use(async (config) => { ... })` | Fungsi `api()` dipakai oleh semua service, jadi header tidak ditulis berulang | `src/services/api.ts:55–90` |
+| `GET https://api.presidentku.id/programs` (protected) | `api<{ posts: Post[] }>('/posts')` → `GET /posts` dengan Bearer | `src/services/posts.service.ts`, `server/core.js:652` |
+| Server memvalidasi token | `authenticate(header)`: format `Bearer`, signature, `exp`, `jti` dicabut, akun ada | `server/core.js:191–206` |
+| "Request tanpa token ditolak" | `fail(401, 'Akses ditolak: token tidak ada...', 'token_missing')` | `server/core.js:183–188, 1411–1413` |
+| `SecureStore.deleteItemAsync("access_token")` saat logout | `logout()`: `POST /auth/logout` lalu `clearSession()` → `SecureStore.deleteItemAsync('access_token')` | `src/services/auth.service.ts:78–90` |
 | `setIsAuthenticated(false)` | `setToken(null)` di `signOut` | `src/controllers/useAuth.ts:153–168` |
-| `router.replace("/login")` | `Stack.Protected` menutup layar aplikasi, `index` mengalihkan: `<Redirect href={exitReason ? '/login' : '/welcome'} />` | `src/app/_layout.tsx:55–81`, `src/app/index.tsx:20` |
+| `router.replace("/login")` | `Stack.Protected` menutup layar aplikasi, `index` mengalihkan: `<Redirect href={exitReason ? '/login' : '/welcome'} />` | `src/app/_layout.tsx:56–89`, `src/app/index.tsx:21` |
 | Contoh log `[2] Login request → POST /login` … `[8] Logout → token deleted` | `logAuth('Login request → POST /auth/login')`, `logTokenSaved()`, `logApi(...)` | `src/services/tokenLog.ts`, `auth.service.ts` |
 
 ### Contoh log saat demo
@@ -432,22 +443,22 @@ Setiap request punya **state UI**: *idle → loading → success / error / empty
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| `const fetchData = async () => { try { const response = await fetch(url);` | `requestJson()`: `try { ... response = await fetch(url, init); ... }` | `src/services/http.ts:114–172` |
-| `if (!response.ok) { throw new Error("Request failed"); }` | `if (!response.ok) { const kind = kindForStatus(response.status, detailedErrors); ... return failure(...) }` (tidak melempar, tapi mengembalikan error yang jelas) | `http.ts:152–160` |
+| `const fetchData = async () => { try { const response = await fetch(url);` | `requestJson()`: `try { ... response = await fetch(url, init); ... }` | `src/services/http.ts:122–180` |
+| `if (!response.ok) { throw new Error("Request failed"); }` | `if (!response.ok) { const kind = kindForStatus(response.status, detailedErrors); ... return failure(...) }` (tidak melempar, tapi mengembalikan error yang jelas) | `http.ts:160–168` |
 | ``throw new Error(`HTTP ${response.status}`)`` (4xx / 5xx) | `kindForStatus()`: 400/422 → `validation`, 401 → `unauthorized`, 403 → `forbidden`, 404 → `not_found`, 409 → `conflict`, 429 → `rate_limited`, ≥500 → `server` | `http.ts:76–89` |
-| `const data = await response.json(); setData(data);` | `return { data: (await response.json()) as T, error: null };` → `dispatch({ type: 'success', data, empty })` | `http.ts:164`, `src/controllers/useRequest.ts:37` |
-| `catch (error) { setError(error.message) }` | `catch (err) { return failure(apiError(...)) }` → `dispatch({ type: 'failure', error })` | `http.ts:146–149`, `useRequest.ts:39` |
+| `const data = await response.json(); setData(data);` | `return { data: (await response.json()) as T, error: null };` → `dispatch({ type: 'success', data, empty })` | `http.ts:172`, `src/controllers/useRequest.ts:37` |
+| `catch (error) { setError(error.message) }` | `catch (err) { return failure(apiError(...)) }` → `dispatch({ type: 'failure', error })` | `http.ts:154–157`, `useRequest.ts:39` |
 | `setLoading(true); setError(null);` | `case 'start': return { status: 'loading', data: null, error: null, ... }` | `useRequest.ts:35` |
 | `finally { setLoading(false) }` | Status loading selesai di `success` / `failure` (setiap request pasti berakhir di salah satunya) | `useRequest.ts:33–43` |
 | Tombol "Coba Lagi" → request ulang | `const retry = useCallback(() => start(true), [start]);` dan `<Button label={retrying ? 'Mencoba lagi…' : 'Coba Lagi'} />` | `useRequest.ts:85`, `src/views/ui/ErrorState.tsx:55` |
 | Empty state "Belum ada data" | `case 'success': status: action.empty ? 'empty' : 'success'` + `<EmptyState title="Belum ada data" />` | `useRequest.ts:37`, `src/app/api-lab.tsx` |
-| Timeout ("Tentukan batas waktu, misal 10–30 detik") | `setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs)` dengan batas 15 detik; hasilnya kind `timeout` | `http.ts:120–124, 129` |
-| Check connection → Online? → API request | `if (!(await hasConnection())) return failure(apiError('offline'))` | `http.ts:139`, `src/services/network.ts:9` |
-| Offline state "Tidak ada koneksi internet. Periksa koneksi Anda dan coba lagi." | `messages.offline` + `<OfflineBanner />` dengan `useNetworkState()` | `http.ts` (`messages`), `src/views/ui/OfflineBanner.tsx:15` |
-| Network error vs offline | `failure(apiError(abortKind() ?? ((await hasInternet()) ? 'network' : 'offline')))` | `http.ts:148` |
+| Timeout ("Tentukan batas waktu, misal 10–30 detik") | `setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs)` dengan batas 15 detik; hasilnya kind `timeout` | `http.ts:128–132, 137` |
+| Check connection → Online? → API request | `if (!(await hasConnection())) return failure(apiError('offline'))` | `http.ts:147`, `src/services/network.ts:9` |
+| Offline state "Tidak ada koneksi internet. Periksa koneksi Anda dan coba lagi." | `messages.offline` + `<OfflineBanner />` dengan `useNetworkState()` | `http.ts` (`messages`), `src/views/ui/OfflineBanner.tsx:17` |
+| Network error vs offline | `failure(apiError(abortKind() ?? ((await hasInternet()) ? 'network' : 'offline')))` | `http.ts:156` |
 | Tampilan Loading / Success / Error / Empty / Offline / Timeout | `ErrorState` memilih ikon + judul per jenis: `offline`, `network`, `timeout`, `not_found`, `server`, `unauthorized`, dan `invalid_json` (Week 14) | `src/views/ui/ErrorState.tsx:15–25` |
-| Contoh response `HTTP/1.1 404` `{ "success": false, "message": "..." }` | `GET /demo/status/:code` → `{ success: false, message: 'Data tidak ditemukan.' }` | `server/app.js:1076–1087` |
-| Server lambat | `GET /demo/slow?ms=8000` menunggu sebelum menjawab | `server/app.js:1092–1102` |
+| Contoh response `HTTP/1.1 404` `{ "success": false, "message": "..." }` | `GET /demo/status/:code` → `{ success: false, message: 'Data tidak ditemukan.' }` | `server/core.js:1334–1345` |
+| Server lambat | `GET /demo/slow?ms=8000` menunggu sebelum menjawab | `server/core.js:1350–1360` |
 
 ### Tes (`src/__tests__/reliable.test.ts`)
 
@@ -471,7 +482,7 @@ Tests:       68 passed, 68 total
 | File | Isi |
 |---|---|
 | `server/index.js` | Server HTTP (`node:http`), port 4000, CORS untuk versi web, menampilkan alamat Wi-Fi untuk HP |
-| `server/app.js` | Semua endpoint, cek token Bearer, notifikasi, endpoint demo 404/500/503/kosong/lambat |
+| `server/app.js` | Semua endpoint, cek token Bearer, notifikasi, endpoint demo 404/500/503/kosong/lambat (sejak 30 Desember 2026 ada di `server/core.js`) |
 | `server/lib/jwt.js` · `password.js` · `store.js` | JWT HS256 · hash scrypt · penyimpanan file JSON |
 | `server/seed/users.json` · `db.json` | 10 akun dummy dan kontennya |
 | `server/scripts/make-seed.js` | Pembuat data seed |
@@ -633,7 +644,7 @@ Membuat interaksi: kalau HP **digoyangkan** melewati ambang (*threshold*), aplik
    - console mencetak `Accelerometer: x=…, y=…, z=…  ← Gerakan terdeteksi`.
 4. **Dipakai di fitur Creativo sungguhan, "Goyang & Temukan"**: di **Beranda**, goyangkan HP untuk membuka **profil profesional acak** yang cocok dengan filter (`src/controllers/useShake.ts`, dipasang di `home.tsx:117`). Threshold-nya lebih ketat, yaitu **2 hentakan > 1,8 g dalam 1 detik**, supaya HP yang sekadar diletakkan di meja tidak ikut membuka profil.
    - Tombol **"Temukan profesional acak"** tetap ada di Beranda sebagai alternatif bagi orang yang tidak bisa menggoyangkan HP (prinsip aksesibilitas Week 2).
-   - Fitur goyang bisa dimatikan di **Pengaturan → Goyang & Temukan**. Izin sensor gerak juga bisa diberikan di sana (`src/app/settings.tsx:129–175`).
+   - Fitur goyang bisa dimatikan di **Pengaturan → Goyang & Temukan**. Izin sensor gerak juga bisa diberikan di sana (`src/app/settings.tsx:141–187`).
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
@@ -745,16 +756,16 @@ Inilah beda **synchronous** dan **asynchronous**:
 - **Synchronous**: proses berjalan berurutan dan menunggu selesai. Kalau prosesnya berat, seluruh JS thread ikut tertahan, dan ini bisa dicoba di demo "Blokir JS".
 - **Asynchronous**: proses yang lama (request, timer) dijalankan tanpa menunggu. Hasilnya diterima lewat **callback**, **Promise** (`.then()` / `.catch()`), atau **async/await** (`try` / `catch`). Creativo memakai async/await karena kodenya terbaca lurus dari atas ke bawah dan error-nya ditangani dengan satu blok `try/catch`.
 
-**Yang dibuat di Creativo:** tugas praktik slide adalah *Todo List Async*. Di Creativo, fitur ini menjadi **Daftar Tugas**, yaitu rencana karya dan proyek milik setiap pengguna (**Profil → Daftar Tugas**). Slide merekomendasikan JSONPlaceholder, tetapi JSONPlaceholder **tidak menyimpan** hasil POST/PATCH. Karena itu Creativo memakai API-nya sendiri (`server/app.js:906`), dengan endpoint yang sama bentuknya:
+**Yang dibuat di Creativo:** tugas praktik slide adalah *Todo List Async*. Di Creativo, fitur ini menjadi **Daftar Tugas**, yaitu rencana karya dan proyek milik setiap pengguna (**Profil → Daftar Tugas**). Slide merekomendasikan JSONPlaceholder, tetapi JSONPlaceholder **tidak menyimpan** hasil POST/PATCH. Karena itu Creativo memakai API-nya sendiri (`server/core.js:927`), dengan endpoint yang sama bentuknya:
 
-| Endpoint | Fungsi | server/app.js |
+| Endpoint | Fungsi | server/core.js |
 |---|---|---|
-| `GET /todos?_limit=50` | Daftar tugas milik akun yang login, terbaru di atas | baris 936 |
-| `POST /todos` `{ title }` | Tambah tugas → `201` + tugas baru | baris 943 |
-| `PATCH /todos/:id` `{ completed }` | Tandai selesai / belum | baris 953 |
-| `DELETE /todos/:id` | Hapus tugas | baris 971 |
+| `GET /todos?_limit=50` | Daftar tugas milik akun yang login, terbaru di atas | baris 957 |
+| `POST /todos` `{ title }` | Tambah tugas → `201` + tugas baru | baris 964 |
+| `PATCH /todos/:id` `{ completed }` | Tandai selesai / belum | baris 974 |
+| `DELETE /todos/:id` | Hapus tugas | baris 992 |
 
-Semua endpoint dilindungi token (Week 5). Tugas milik akun lain dijawab `404`. Setiap akun dummy sudah punya 3 tugas contoh (`server/scripts/make-seed.js:356`).
+Semua endpoint dilindungi token (Week 5). Tugas milik akun lain dijawab `404`. Setiap akun dummy sudah punya 3 tugas contoh (`server/scripts/make-seed.js:396`).
 
 ### Tugas praktik: 6 fitur wajib
 
@@ -768,7 +779,7 @@ Slide Week 9 tidak membagi tugas menjadi Task 1–3, tetapi menjadi **6 fitur wa
 
 **Fitur 04 · Ubah status tugas (PATCH).** Mencentang kotak (`TodoItem.tsx:23`) menjalankan `toggle()` (`useTodos.ts:116–126`). Centangnya langsung berubah di layar, lalu `PATCH /todos/:id { completed }` dikirim. Kalau server menolak, centangnya dikembalikan dan muncul Alert. Ditambah tombol hapus (DELETE, dengan konfirmasi) dan **Tandai semua selesai**: semua PATCH dikirim **paralel** dengan `Promise.allSettled` (`todos.service.ts:39–43`), sehingga satu yang gagal tidak membatalkan yang lain.
 
-**Fitur 05 · Error handling (`try/catch` + Alert).** Supaya bisa memakai `try/catch` seperti slide, request Week 9 memakai `apiOrThrow()` (`src/services/api.ts:138`), yang **melempar** `ApiRequestError` (baris 119) kalau gagal. Error ditangani dua cara:
+**Fitur 05 · Error handling (`try/catch` + Alert).** Supaya bisa memakai `try/catch` seperti slide, request Week 9 memakai `apiOrThrow()` (`src/services/api.ts:142`), yang **melempar** `ApiRequestError` (baris 123) kalau gagal. Error ditangani dua cara:
 - Kalau gagal saat **pertama kali memuat**, layar menampilkan `ErrorState` dengan pesan sesuai jenis error dan tombol **Coba Lagi** (`todos.tsx:138`).
 - Kalau gagal saat **menambah, mencentang, menghapus, atau memuat ulang**, muncul `Alert.alert(judul, pesan)` (`useTodos.ts:34–38`), misalnya "Gagal menambah tugas · Tidak dapat terhubung ke server".
 
@@ -815,12 +826,12 @@ Hasil kedua tombol:
 
 Tes memakai server API sungguhan yang dijalankan di dalam tes, seperti Week 5–6.
 - **01** (baris 55): GET dengan Bearer hanya mengembalikan tugas milik sendiri, terbaru di atas; `_limit` dihormati; tanpa token → 401.
-- **02** (baris 79): kode setelah request tetap jalan lebih dulu, data datang belakangan; timer tidak bisa jalan selama JS thread diblokir.
-- **03** (baris 99): POST menyimpan dan tugas muncul paling atas; judul kosong atau terlalu panjang ditolak di aplikasi dan di server.
-- **04** (baris 121): PATCH tersimpan; tugas akun lain → 404; isi PATCH tidak valid → 400; DELETE; "Tandai semua selesai" dengan satu request gagal; daftar diperbarui tanpa mengubah array lama.
-- **05** (baris 174): server mati → error ditangkap `try/catch` dan jadi pesan jelas; offline → request tidak dikirim.
-- **06** (baris 200): tugas yang ditambahkan dari perangkat lain muncul setelah refresh.
-- **Serial vs paralel** (baris 212): urutan mulai/selesai; `Promise.all` ditolak saat satu gagal, `allSettled` menunggu semua; ke server sungguhan, 2 × 100 ms → berurutan ±200 ms, paralel ±100 ms.
+- **02** (baris 85): kode setelah request tetap jalan lebih dulu, data datang belakangan; timer tidak bisa jalan selama JS thread diblokir.
+- **03** (baris 105): POST menyimpan dan tugas muncul paling atas; judul kosong atau terlalu panjang ditolak di aplikasi dan di server.
+- **04** (baris 127): PATCH tersimpan; tugas akun lain → 404; isi PATCH tidak valid → 400; DELETE; "Tandai semua selesai" dengan satu request gagal; daftar diperbarui tanpa mengubah array lama.
+- **05** (baris 180): server mati → error ditangkap `try/catch` dan jadi pesan jelas; offline → request tidak dikirim.
+- **06** (baris 206): tugas yang ditambahkan dari perangkat lain muncul setelah refresh.
+- **Serial vs paralel** (baris 218): urutan mulai/selesai; `Promise.all` ditolak saat satu gagal, `allSettled` menunggu semua; ke server sungguhan, 2 × 100 ms → berurutan ±200 ms, paralel ±100 ms.
 
 Hasil `npm test` (2 Des 2026):
 
@@ -840,7 +851,7 @@ Tests:       108 passed, 108 total
 | Status | File |
 |---|---|
 | Ditambah | `src/app/todos.tsx` (halaman Daftar Tugas), `src/controllers/useTodos.ts`, `src/services/todos.service.ts`, `src/models/todo.ts`, `src/views/todos/TodoItem.tsx`, `src/services/asyncDemo.ts`, `src/views/lab/ParallelDemo.tsx`, `src/views/lab/ThreadDemo.tsx`, `src/__tests__/async.test.ts` |
-| Diubah | `server/app.js` (endpoint `/todos`), `server/lib/store.js` (koleksi `todos`), `server/scripts/make-seed.js` + `server/seed/db.json` (3 tugas contoh per akun), `src/services/api.ts` (`apiOrThrow`, `ApiRequestError`), `src/app/api-lab.tsx` (bagian Week 9), `src/app/(tabs)/profile.tsx` (menu Daftar Tugas), `src/app/_layout.tsx` (layar `todos`), `src/app/settings.tsx` (label tombol), `README.md` |
+| Diubah | `server/app.js` (endpoint `/todos`), `server/lib/store.js` (koleksi `todos`), `server/scripts/make-seed.js` + `server/seed/db.json` (tugas contoh untuk setiap akun), `src/services/api.ts` (`apiOrThrow`, `ApiRequestError`), `src/app/api-lab.tsx` (bagian Week 9), `src/app/(tabs)/profile.tsx` (menu Daftar Tugas), `src/app/_layout.tsx` (layar `todos`), `src/app/settings.tsx` (label tombol), `README.md` |
 
 ### Checklist (6 fitur wajib)
 
@@ -850,10 +861,10 @@ Tests:       108 passed, 108 total
 
 **Persiapan**
 
-1. Jalankan **`npm run server:reset`** sekali. Data server lama belum punya tugas contoh, dan perintah ini mengembalikan data ke seed yang sudah berisi 3 tugas per akun.
+1. Jalankan **`npm run server:reset`** sekali. Data server lama belum punya tugas contoh, dan perintah ini mengembalikan data ke seed yang sudah berisi 5–6 tugas per akun.
 2. `npm run server` (terminal 1) dan `npx expo start` (terminal 2), lalu buka di Expo Go.
 3. Masuk dengan `bagaspratama` / `Creativo123`, atau akun dummy lain.
-4. Buka di VS Code: `src/controllers/useTodos.ts`, `src/services/todos.service.ts`, `src/services/api.ts` (baris 119–142).
+4. Buka di VS Code: `src/controllers/useTodos.ts`, `src/services/todos.service.ts`, `src/services/api.ts` (baris 123–146).
 
 **Urutan demo**
 
@@ -872,7 +883,7 @@ Tests:       108 passed, 108 total
 | 11 | **Pengaturan → Lab Developer → Uji Kondisi API → Week 9**: tekan **Berurutan**, lalu **Paralel** | ±600 ms vs ±300 ms, sesuai contoh slide |
 | 12 | **Promise.all + 1 gagal**, lalu **allSettled + 1 gagal** | all: langsung ditolak, A "belum selesai"; allSettled: A berhasil, gagal() gagal |
 | 13 | **Blokir JS 3 detik**, lalu **Tunggu 3 detik (async)** | Blokir: angka berhenti, lingkaran tetap berputar (UI thread ≠ JS thread). Async: keduanya jalan |
-| 14 | Tunjukkan kode | `useEffect` + `AbortController` (`useTodos.ts:51–67`), `try/catch` (`useTodos.ts:91–110`), `apiOrThrow` (`api.ts:138`) |
+| 14 | Tunjukkan kode | `useEffect` + `AbortController` (`useTodos.ts:51–67`), `try/catch` (`useTodos.ts:91–110`), `apiOrThrow` (`api.ts:142`) |
 
 **Jawaban pertanyaan demo**
 
@@ -1099,22 +1110,22 @@ Task 03  notifikasi ditekan → Creativo membaca data { screen, id } → membuka
 
 ### Task 01 — Register Device for Notification
 
-Alur slide: *PresidentKu → Request Permission → Register Device → Get Push Token → Send Token to Server*. Halaman **Notifikasi Push** (`src/app/push.tsx`), dibuka dari **Pengaturan → Lab Developer → Notifikasi Push**, menampilkan keempat langkah itu dengan tanda ✓ (`push.tsx:90–125`). Pengguna biasa cukup menekan **Aktifkan notifikasi** di **Pengaturan → Notifikasi push** (`src/app/settings.tsx:177–210`), yang menjalankan alur yang sama (`enable()` di `PushProvider`).
+Alur slide: *PresidentKu → Request Permission → Register Device → Get Push Token → Send Token to Server*. Halaman **Notifikasi Push** (`src/app/push.tsx`), dibuka dari **Pengaturan → Lab Developer → Notifikasi Push**, menampilkan keempat langkah itu dengan tanda ✓ (`push.tsx:90–125`). Pengguna biasa cukup menekan **Aktifkan notifikasi** di **Pengaturan → Notifikasi push** (`src/app/settings.tsx:189–230`), yang menjalankan alur yang sama (`enable()` di `PushProvider`).
 
-1. **Persiapan** (`setupNotifications()`, `src/services/notifications.service.ts:32`): `setNotificationHandler` (baris 35) supaya notifikasi tetap tampil sebagai banner walaupun aplikasi sedang terbuka. Di Android dibuat **Notification Channel** "Notifikasi Creativo" (baris 44), karena Android 13+ baru menampilkan dialog izin setelah ada channel (slide *Android Notification Channel*).
-2. **Permission handling**: tombol **Aktifkan notifikasi** menjalankan `enable()` (`src/controllers/PushProvider.tsx:113`) → `requestPushPermission()` (`notifications.service.ts:73`) → dialog sistem. Jawabannya dipetakan ke `granted` / `denied` / `blocked` / `undetermined` oleh `toPushPermission()` (baris 57). Kalau diblokir, muncul tombol **Buka Pengaturan**.
-3. **Push token retrieval**: `getPushToken()` (`notifications.service.ts:99`) memanggil `Notifications.getExpoPushTokenAsync({ projectId })` (baris 103). Sebelumnya `pushTokenBlocker()` (baris 90) memeriksa kondisi yang pasti gagal (Expo Go Android, emulator, belum `eas init`) dan memberi alasan yang jelas, bukan crash.
-4. **Token registration ke backend**: `registerDevice()` (`notifications.service.ts:114`) → `POST /devices { token, platform, device_name }`. Server (`server/app.js:998`) memvalidasi format token (`isExpoPushToken`, `server/lib/push.js:20`) dan menyimpannya di koleksi `devices` bersama akun yang login. Satu HP hanya satu baris; kalau HP login ke akun lain, tokennya pindah ke akun itu.
-5. **Otomatis setelah login** (`PushProvider.tsx:101–110`): kalau izin sudah pernah diberikan, token didaftarkan ulang setiap kali login. Saat **logout**, server menghapus perangkat milik sesi itu (`server/app.js:499`), sehingga HP yang sudah keluar tidak menerima notifikasi akun tersebut.
+1. **Persiapan** (`setupNotifications()`, `src/services/notifications.service.ts:36`): `setNotificationHandler` (baris 39) supaya notifikasi tetap tampil sebagai banner walaupun aplikasi sedang terbuka. Di Android dibuat **Notification Channel** "Notifikasi Creativo" (baris 48), karena Android 13+ baru menampilkan dialog izin setelah ada channel (slide *Android Notification Channel*).
+2. **Permission handling**: tombol **Aktifkan notifikasi** menjalankan `enable()` (`src/controllers/PushProvider.tsx:114`) → `requestPushPermission()` (`notifications.service.ts:78`) → dialog sistem. Jawabannya dipetakan ke `granted` / `denied` / `blocked` / `undetermined` oleh `toPushPermission()` (baris 61). Kalau diblokir, muncul tombol **Buka Pengaturan**.
+3. **Push token retrieval**: `getPushToken()` (`notifications.service.ts:106`) memanggil `Notifications.getExpoPushTokenAsync({ projectId })` (baris 110). Sebelumnya `pushTokenBlocker()` (baris 96) memeriksa kondisi yang pasti gagal (Expo Go Android, emulator, belum `eas init`) dan memberi alasan yang jelas, bukan crash.
+4. **Token registration ke backend**: `registerDevice()` (`notifications.service.ts:121`) → `POST /devices { token, platform, device_name }`. Server (`server/core.js:1172`) memvalidasi format token (`isExpoPushToken`, `server/lib/push.js:20`) dan menyimpannya di koleksi `devices` bersama akun yang login. Satu HP hanya satu baris; kalau HP login ke akun lain, tokennya pindah ke akun itu.
+5. **Otomatis setelah login** (`PushProvider.tsx:102–111`): kalau izin sudah pernah diberikan, token didaftarkan ulang setiap kali login. Saat **logout**, server menghapus perangkat milik sesi itu (`server/core.js:512`), sehingga HP yang sudah keluar tidak menerima notifikasi akun tersebut.
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
 | `import * as Notifications from 'expo-notifications'` | sama | `notifications.service.ts:13` |
-| Request Notification Permission (runtime) | `toPushPermission(await Notifications.requestPermissionsAsync())` | `notifications.service.ts:75` |
-| `const token = await Notifications.getExpoPushTokenAsync()` | `const { data } = await Notifications.getExpoPushTokenAsync({ projectId: easProjectId() })` | `notifications.service.ts:103` |
-| `console.log(token.data)` | `logPush(\`Expo Push Token didapat: ${data}\`)` → `[push] Expo Push Token didapat: ExponentPushToken[…]` | `notifications.service.ts:105` |
-| Kirim & simpan di backend | `apiOrThrow('/devices', { method: 'POST', body: { token, platform, device_name } })` | `notifications.service.ts:115` |
-| Penyimpanan di server | `db.devices.push({ token, user_id, session_jti, platform, … })` | `server/app.js:998–1018` |
+| Request Notification Permission (runtime) | `toPushPermission(await Notifications.requestPermissionsAsync())` | `notifications.service.ts:81` |
+| `const token = await Notifications.getExpoPushTokenAsync()` | `const { data } = await Notifications.getExpoPushTokenAsync({ projectId: easProjectId() })` | `notifications.service.ts:110` |
+| `console.log(token.data)` | `logPush(\`Expo Push Token didapat: ${data}\`)` → `[push] Expo Push Token didapat: ExponentPushToken[…]` | `notifications.service.ts:112` |
+| Kirim & simpan di backend | `apiOrThrow('/devices', { method: 'POST', body: { token, platform, device_name } })` | `notifications.service.ts:122` |
+| Penyimpanan di server | `db.devices.push({ token, user_id, session_jti, platform, … })` | `server/core.js:1172–1192` |
 
 ### Task 02 — Send Push Notification to Creativo
 
@@ -1122,8 +1133,8 @@ Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Recei
 
 - **Payload** (`buildMessage()`, `server/lib/push.js:33`): `{ to, title, body, data, sound: 'default', channelId: 'default', priority: 'high' }`, dengan batas 4096 byte seperti di dokumentasi Expo.
 - **Pengiriman** (`createExpoPushSender()`, `server/lib/push.js:52`): `POST https://exp.host/--/api/v2/push/send` memakai `fetch` bawaan Node, tanpa paket tambahan. Pesan dikirim maksimal 100 per request. Expo membalas satu **ticket** per pesan.
-- **`deliverPush()`** (`server/app.js:237`) mengirim ke semua HP milik akun penerima, mencatat hasilnya di terminal server (`[push] "Karyamu disukai" → ExponentPushToken[AbCdEf…] · ok`), dan **menghapus token** yang dilaporkan `DeviceNotRegistered` (aplikasi sudah dihapus dari HP). Kalau Expo tidak bisa dihubungi, like atau komentar yang memicunya tetap berhasil; hanya push-nya yang gagal.
-- **Push otomatis**: setiap notifikasi in-app yang dibuat `notify()` juga dikirim sebagai push (`server/app.js:213`, isi dari `pushContentFor()` baris 279–298), begitu juga pesan langsung (baris 882–886):
+- **`deliverPush()`** (`server/core.js:248`) mengirim ke semua HP milik akun penerima, mencatat hasilnya di terminal server (`[push] "Karyamu disukai" → ExponentPushToken[AbCdEf…] · ok`), dan **menghapus token** yang dilaporkan `DeviceNotRegistered` (aplikasi sudah dihapus dari HP). Kalau Expo tidak bisa dihubungi, like atau komentar yang memicunya tetap berhasil; hanya push-nya yang gagal.
+- **Push otomatis**: setiap notifikasi in-app yang dibuat `notify()` juga dikirim sebagai push (`server/core.js:224`, isi dari `pushContentFor()` baris 290–309), begitu juga pesan langsung (baris 903–907):
 
 | Kejadian | Judul · isi | data |
 |---|---|---|
@@ -1132,24 +1143,24 @@ Alur slide: *Backend Server → Push Provider (Expo) → Mobile Device → Recei
 | Pengikut baru | "Pengikut baru · Rina mulai mengikutimu." | `{ screen: 'user', id: <pengikut> }` |
 | Pesan masuk | "Pesan dari Bagas · <isi pesan>" | `{ screen: 'chat', id: <pengirim> }` |
 
-- **Tombol uji** (`push.tsx:127–188`): pilih tujuan (**Notifikasi** / **Daftar Tugas** / **Lokasi Saya**), lalu tekan **Kirim dari server** → `POST /push/test { screen, delay }` (`server/app.js:1035`). Pilihan **10 detik lagi** membuat server langsung menjawab `202` dan mengirim notifikasinya 10 detik kemudian, sehingga ada waktu untuk keluar ke Home atau menutup aplikasi dulu.
+- **Tombol uji** (`push.tsx:127–188`): pilih tujuan (**Notifikasi** / **Daftar Tugas** / **Lokasi Saya**), lalu tekan **Kirim dari server** → `POST /push/test { screen, delay }` (`server/core.js:1209`). Pilihan **10 detik lagi** membuat server langsung menjawab `202` dan mengirim notifikasinya 10 detik kemudian, sehingga ada waktu untuk keluar ke Home atau menutup aplikasi dulu.
 
 | Target slide | Di Creativo | File:baris |
 |---|---|---|
-| Pengiriman notifikasi dari server | `POST /push/test`, `deliverPush()`, push otomatis dari `notify()` | `server/app.js:1035, 237, 213` |
-| Penggunaan push token | `devicesOf(userId).map((d) => buildMessage(d.token, content))` | `server/app.js:242` |
+| Pengiriman notifikasi dari server | `POST /push/test`, `deliverPush()`, push otomatis dari `notify()` | `server/core.js:1209, 248, 224` |
+| Penggunaan push token | `devicesOf(userId).map((d) => buildMessage(d.token, content))` | `server/core.js:253` |
 | Notification title & body | `buildMessage(to, { title, body, data })` | `server/lib/push.js:33` |
-| Penerimaan notifikasi | `addNotificationReceivedListener` + `setNotificationHandler` (banner saat foreground) | `PushProvider.tsx:169`, `notifications.service.ts:35` |
+| Penerimaan notifikasi | `addNotificationReceivedListener` + `setNotificationHandler` (banner saat foreground) | `PushProvider.tsx:171`, `notifications.service.ts:39` |
 | Pengujian pengiriman pesan | tombol **Kirim dari server** + tes `push.test.ts` | `push.tsx:163`, `push.test.ts:173` |
 
 ### Task 03 — Handle Notification Response
 
-Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:117`), sehingga bekerja di halaman mana pun:
+Alur slide: *Notification Received → User Taps → Read Payload → Identify Screen → Navigate to Page*. Semuanya ada di `PushProvider` (dipasang di root, `src/app/_layout.tsx:125`), sehingga bekerja di halaman mana pun:
 
-1. **Notification tap listener**: `addNotificationResponseReceivedListener` (`PushProvider.tsx:176`) untuk notifikasi yang ditekan saat aplikasi terbuka atau di background, dan `getLastNotificationResponse()` (baris 181) untuk notifikasi yang ditekan saat aplikasi **ditutup** (aplikasi dibuka oleh notifikasi itu).
+1. **Notification tap listener**: `addNotificationResponseReceivedListener` (`PushProvider.tsx:178`) untuk notifikasi yang ditekan saat aplikasi terbuka atau di background, dan `getLastNotificationResponse()` (baris 183) untuk notifikasi yang ditekan saat aplikasi **ditutup** (aplikasi dibuka oleh notifikasi itu).
 2. **Membaca data payload**: `toPushData()` (`src/models/push.ts:32`) hanya mengambil `screen`, `id`, dan `type` yang bertipe benar.
 3. **Menentukan tujuan navigasi**: `routeForPush()` (`models/push.ts:49`). Hanya halaman yang dikenal yang boleh dibuka; data yang tidak dikenal atau tidak lengkap diarahkan ke daftar **Notifikasi**, sehingga notifikasi tidak bisa membawa pengguna ke tempat yang tidak semestinya.
-4. **Membuka halaman** (`PushProvider.tsx:194–198`): `router.push(tujuan)`, tetapi baru setelah pengguna login dan navigator siap. Kalau aplikasi dibuka dari keadaan tertutup, halaman tujuan dibuka setelah login otomatis selesai.
+4. **Membuka halaman** (`PushProvider.tsx:196–200`): `router.push(tujuan)`, tetapi baru setelah pengguna login dan navigator siap. Kalau aplikasi dibuka dari keadaan tertutup, halaman tujuan dibuka setelah login otomatis selesai.
 5. **Menangani berdasarkan kondisi** (slide *Notification States*):
 
 | Kondisi | Yang terjadi di Creativo |
@@ -1158,17 +1169,17 @@ Alur slide: *Notification Received → User Taps → Read Payload → Identify S
 | **Background** | Sistem menampilkan notifikasi; ditekan → aplikasi kembali ke depan, tercatat "Ditekan · Background", lalu halaman tujuan terbuka |
 | **Terminated** | Sistem menampilkan notifikasi; ditekan → aplikasi dibuka dari awal, tercatat "Ditekan · Terminated", lalu halaman tujuan terbuka |
 
-Cara membedakan foreground dan background: listener `received` hanya berjalan saat aplikasi terbuka, jadi notifikasi yang ia terima dicatat sebagai "tampil saat terbuka" (`PushProvider.tsx:172`). Kalau yang ditekan adalah notifikasi itu, kondisinya foreground; kalau bukan, notifikasinya datang saat aplikasi di background.
+Cara membedakan foreground dan background: listener `received` hanya berjalan saat aplikasi terbuka, jadi notifikasi yang ia terima dicatat sebagai "tampil saat terbuka" (`PushProvider.tsx:174`). Kalau yang ditekan adalah notifikasi itu, kondisinya foreground; kalau bukan, notifikasinya datang saat aplikasi di background.
 
 Riwayat di bagian **Task 03 · Riwayat notifikasi** (`push.tsx:190–228`) menampilkan setiap notifikasi yang diterima atau ditekan, kondisinya, halaman tujuannya, dan `data` mentahnya.
 
 | Target slide | Di Creativo | File:baris |
 |---|---|---|
-| Notification tap listener | `addNotificationResponseReceivedListener`, `getLastNotificationResponse()` | `PushProvider.tsx:176, 181` |
-| Membaca data payload | `toPushData(request.content.data)` | `PushProvider.tsx:158` |
-| Menentukan tujuan navigasi | `routeForPush(data, LAB_ENABLED)` | `PushProvider.tsx:159`, `models/push.ts:49` |
-| Membuka halaman | `router.push(pendingRoute)` | `PushProvider.tsx:197` |
-| Menangani berdasarkan kondisi | foreground / background / terminated | `PushProvider.tsx:171, 178, 183` |
+| Notification tap listener | `addNotificationResponseReceivedListener`, `getLastNotificationResponse()` | `PushProvider.tsx:178, 183` |
+| Membaca data payload | `toPushData(request.content.data)` | `PushProvider.tsx:159` |
+| Menentukan tujuan navigasi | `routeForPush(data, LAB_ENABLED)` | `PushProvider.tsx:160`, `models/push.ts:49` |
+| Membuka halaman | `router.push(pendingRoute)` | `PushProvider.tsx:199` |
+| Menangani berdasarkan kondisi | foreground / background / terminated | `PushProvider.tsx:173, 180, 185` |
 
 ### Tes (`src/__tests__/push.test.ts`)
 
@@ -1231,7 +1242,7 @@ Tests:       152 passed, 152 total
 | 6 | Pilih **Lokasi Saya** + **10 detik lagi** → **Kirim dari server**, lalu langsung ke layar Home | Notifikasi muncul di layar kunci/Home (**background**) → ditekan → Lokasi Saya terbuka |
 | 7 | Pilih **Notifikasi** + **10 detik lagi** → **Kirim dari server**, lalu tutup Expo Go dari app switcher | Notifikasi tetap datang walaupun aplikasi **ditutup** (terminated) → ditekan → Creativo terbuka langsung ke daftar Notifikasi. Di Expo Go, tampilan "Opening project…" bisa muncul beberapa detik karena Expo Go memuat ulang project dari laptop |
 | 8 | Dari HP/akun lain (`bagas@creativo.id`), sukai atau komentari karya Rina, atau kirim pesan ke Rina | Push otomatis "Karyamu disukai · Bagas menyukai postinganmu." → ditekan → detail karya |
-| 9 | Tunjukkan kode | `getExpoPushTokenAsync` (`notifications.service.ts:103`), `POST /devices` (`server/app.js:998`), `deliverPush` (`server/app.js:237`), listener + `routeForPush` (`PushProvider.tsx:168–190`, `models/push.ts:49`) |
+| 9 | Tunjukkan kode | `getExpoPushTokenAsync` (`notifications.service.ts:110`), `POST /devices` (`server/core.js:1172`), `deliverPush` (`server/core.js:248`), listener + `routeForPush` (`PushProvider.tsx:169–192`, `models/push.ts:49`) |
 
 **Jawaban pertanyaan demo**
 
@@ -1281,15 +1292,15 @@ Profil pengguna hanya ada di **satu tempat**: `AuthProvider` (Context API, `src/
 |---|---|---|
 | **Beranda** | "Halo, Rina" + avatar | `src/app/(tabs)/home.tsx:77, 136` |
 | **Profil** | nama, headline, avatar | `src/app/(tabs)/profile.tsx:59` |
-| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:81–102` |
+| **Pengaturan → Akun** (baru) | kartu akun: avatar, nama, headline, @username | `src/app/settings.tsx:93–114` |
 | **State & Lifecycle** (baru) | sumber state + daftar halaman yang membacanya | `src/app/app-state.tsx:114–148` |
 
 Saat nama diubah di **Edit Profil**, `updateProfile()` mengirim `PATCH /auth/me`, lalu `setLoadedProfile()` (`src/controllers/useAuth.ts:179`) mengganti objek profil di context. Semua komponen yang memakai `useAuthContext()` otomatis render ulang dengan nilai baru, tanpa memuat ulang halaman. Terminal Metro mencetak `[state] Profil diperbarui → "Nana Kartika" (Beranda, Profil, Pengaturan membaca nilai yang sama)`. Beranda hanya menampilkan nama depan ("Halo, Nana"), sedangkan Profil dan Pengaturan menampilkan nama lengkap.
 
 | Syntax di slide | Di Creativo | File:baris |
 |---|---|---|
-| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:111` |
-| Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:55` |
+| Sediakan nilai lewat Provider | `<AuthProvider>` membungkus seluruh aplikasi | `src/app/_layout.tsx:119` |
+| Baca dari komponen yang membutuhkan | `const { profile } = useAuthContext()` | `home.tsx:77`, `settings.tsx:58` |
 | `const [isOpen, setIsOpen] = useState(false)` (local) | state lokal tetap `useState`, misalnya `const [query, setQuery] = useState('')` di Beranda | `home.tsx:75` |
 
 ### Task 02 — Implement Persistence
@@ -1308,7 +1319,7 @@ Halaman **State & Lifecycle** (`app-state.tsx:150–183`) menampilkan waktu hydr
 
 ### Task 03 — Handle App Lifecycle
 
-Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:110`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
+Creativo memakai **satu listener `AppState` untuk seluruh aplikasi**: `AppLifecycleProvider` (`src/controllers/AppLifecycleProvider.tsx`), dipasang di root (`_layout.tsx:112`). Halaman-halaman tidak memasang listener sendiri-sendiri, sehingga tidak ada listener ganda.
 
 1. **Subscribe** (`AppLifecycleProvider.tsx:32`) → `subscribeAppState()` (`src/services/lifecycle.service.ts:15–17`) memanggil `AppState.addEventListener('change', …)`.
 2. **Receive**: status berikutnya diproses `nextLifecycle()` (`src/models/lifecycle.ts:43`). Laporan status yang sama diabaikan; dicatat berapa kali aplikasi kembali ke depan dan berapa lama aplikasi berada di belakang.
@@ -1420,7 +1431,7 @@ Halaman **Performa & Memori** (`src/app/performance.tsx:142–217`) menampilkan 
 |---|---|---|
 | **Frame rate JS** | `requestAnimationFrame` dipanggil sekali per frame selama JS thread bebas. Jumlah frame dalam 1 detik terakhir = FPS (maksimal 60). Kalau JS sibuk, frame terlewat dan angkanya turun | `usePerfMonitor.ts:35–43`, `fpsFromFrames()` di `src/models/performance.ts:24` |
 | **JS heap** | dibaca dari mesin Hermes (`HermesInternal.getInstrumentedStats()`) setiap 1 detik | `src/services/perf.service.ts:42–46` |
-| **Render kartu & daftar feed** | `<Profiler id="PostCard">` dan `<Profiler id="Feed">` melaporkan setiap render beserta durasinya ke `onRender` | `perf.service.ts:20`, `PostCard.tsx:33`, `feed.tsx:160` |
+| **Render kartu & daftar feed** | `<Profiler id="PostCard">` dan `<Profiler id="Feed">` melaporkan setiap render beserta durasinya ke `onRender` | `perf.service.ts:20`, `PostCard.tsx:32`, `feed.tsx:160` |
 | **Timer/listener aktif** | setiap resource yang dipantau dihitung dari dibuat sampai dibersihkan | `createResourceTracker()` di `performance.ts:163` |
 | **CPU dan RAM aplikasi** | tidak bisa dibaca dari JavaScript. Dibaca dari menu developer Expo → **Toggle performance monitor** (RAM, JS heap, FPS UI dan JS), Android Studio Profiler (CPU, memori), atau Xcode Instruments | keterangan di `performance.tsx:213` |
 
@@ -1436,11 +1447,11 @@ Monitor ini juga membersihkan dirinya sendiri: saat halaman ditinggalkan, `cance
 
 | Teknik di slide | Di Creativo | File:baris |
 |---|---|---|
-| `React.memo(Component)` | `export const PostCard = memo(PostCardView, cardPropsEqual)`: kartu hanya render ulang kalau props-nya berubah. `cardPropsEqual()` membandingkan post, author, isOwn, liked, dan callback | `src/views/feed/PostCard.tsx:40`, `performance.ts:125` |
+| `React.memo(Component)` | `export const PostCard = memo(PostCardView, cardPropsEqual)`: kartu hanya render ulang kalau props-nya berubah. `cardPropsEqual()` membandingkan post, author, isOwn, liked, dan callback | `src/views/feed/PostCard.tsx:39`, `performance.ts:125` |
 | `useCallback(fn, deps)` | `onToggleLike`, `onDelete`, `onShareUnavailable`, dan `renderItem` dibuat sekali, jadi setiap kartu menerima fungsi yang sama di setiap render | `src/app/(tabs)/feed.tsx:108–137` |
 | Referensi fungsi stabil | `toggleLike` membaca like terbaru dari `likedRef`, bukan dari dependency, sehingga fungsinya tidak berganti setiap kali ada like | `src/controllers/PostsProvider.tsx:27–30, 112–133` |
 | `useMemo(fn, deps)` | filter tab Untukmu/Diikuti/Bidangku sudah memakai `useMemo` (tidak dihitung ulang kalau datanya sama) | `feed.tsx:61` |
-| Component separation | kartu dipisah menjadi pembungkus pengukur (`PostCardView`) dan isi kartu (`PostCardBody`); tombol aksi dan menu sudah komponen kecil sendiri | `PostCard.tsx:31–45` |
+| Component separation | kartu dipisah menjadi pembungkus pengukur (`PostCardView`) dan isi kartu (`PostCardBody`); tombol aksi dan menu sudah komponen kecil sendiri | `PostCard.tsx:30–44` |
 | Efficient list rendering | FlatList merender 3 kartu dulu (`initialNumToRender`), 3 per batch, dan jendela 7 layar (`windowSize`, bawaan 21), karena satu kartu hampir setinggi layar. `keyExtractor` dipindah keluar komponen | `feed.tsx:163–168, 197` |
 
 Supaya hasilnya bisa **dibandingkan** di HP yang sama, halaman Performa & Memori punya tombol **Sebelum (tanpa memo) / Sesudah (React.memo)** (`performance.tsx:220–246`). Mode *Sebelum* menjalankan lagi versi lama: `PostCardUnoptimized` tanpa memo dengan callback inline (`feed.tsx:141–156`). Mode *Sesudah* adalah versi yang dioptimalkan dan menjadi bawaan aplikasi.
@@ -1489,7 +1500,7 @@ Ketiga baris ini dibuktikan oleh tes di `performance.test.ts:158–175`.
 
 Sudah diterapkan di Creativo, jadi tidak ada perubahan minggu ini:
 
-- **Gambar:** foto memakai `expo-image` (cache disk bawaan) di feed, grid, dan avatar (`ImageCarousel.tsx:64`, `PostGrid.tsx:37`, `Avatar.tsx:36`). Foto upload dikompresi `quality: 0.8` (`upload.tsx:49, 68`).
+- **Gambar:** foto memakai `expo-image` (cache disk bawaan) di feed, grid, dan avatar (`ImageCarousel.tsx:66`, `PostGrid.tsx:37`, `Avatar.tsx:36`). Foto upload dikompresi `quality: 0.8` (`upload.tsx:49, 68`).
 - **Daftar:** feed memakai `FlatList` (hanya kartu di sekitar layar yang dirender), dengan jendela yang diperkecil minggu ini.
 - **Lazy loading:** foto baru dimuat saat kartunya dirender oleh FlatList.
 
@@ -1535,7 +1546,7 @@ Tests:       176 passed, 176 total
 | 4 | Pilih **Sesudah (React.memo)** → **Reset penghitung** → Feed, sukai 3 postingan lain (atau batalkan yang tadi) → kembali → **Simpan SESUDAH** | **Bukti 1 · Rendering**: tabel sebelum → sesudah, render kartu turun menjadi ±3 (1 per like) dan angkanya hijau |
 | 5 | Task 03: **Tanpa cleanup** → tekan **Buka ulang widget** 3 kali → **Tutup widget** | **Bukti 2 · Leak**: angka timer/listener naik dan tetap ada walaupun widget ditutup (kotak merah) |
 | 6 | **Bersihkan sisa** → pilih **Dengan cleanup** → **Buka ulang widget** 3 kali → **Tutup widget** | **Bukti 3 · Cleanup**: selama terbuka hanya 1 timer + 1 listener, setelah ditutup 0 (kotak hijau) |
-| 7 | Tunjukkan kode | `memo(PostCardView, cardPropsEqual)` (`PostCard.tsx:40`), `useCallback` (`feed.tsx:108–137`), cleanup `useEffect` (`LeakDemo.tsx:40–48`), perbaikan Toast (`Toast.tsx:29–33`) |
+| 7 | Tunjukkan kode | `memo(PostCardView, cardPropsEqual)` (`PostCard.tsx:39`), `useCallback` (`feed.tsx:108–137`), cleanup `useEffect` (`LeakDemo.tsx:40–48`), perbaikan Toast (`Toast.tsx:29–33`) |
 | 8 | Terminal Metro | `[perf] Optimasi rendering AKTIF …`, `[perf] Baseline (sebelum): …`, `[perf] Hasil (sesudah): …` |
 
 **Hasil pengukuran di HP** (iPhone 15, Expo Go, 16 Des 2026; 3 like di Feed per ronde, dari halaman Performa & Memori dan Performance monitor Expo):
@@ -1596,9 +1607,9 @@ error handling    security, QA       pasang & uji APK     (build preview)
 | | Development | Preview (uji rilis) | Production |
 |---|---|---|---|
 | Dijalankan dari | Expo Go, `npx expo start` | APK hasil `eas build --profile preview` | AAB hasil `eas build --profile production` (Play Store) |
-| `EXPO_PUBLIC_APP_ENV` | tidak diisi → `development` | `preview` (`eas.json:21–23`) | `production` (`eas.json:31–33`) |
+| `EXPO_PUBLIC_APP_ENV` | tidak diisi → `development` | `preview` (`eas.json:21–23`) | `production` (`eas.json:41–43`) |
 | Debug (`__DEV__`) | aktif | nonaktif | nonaktif |
-| Alamat API | otomatis: laptop yang menjalankan `expo start`, port 4000 | diisi penguji di **Server untuk pengujian** (HTTP boleh) | `EXPO_PUBLIC_API_URL` dari EAS, **wajib HTTPS** |
+| Alamat API (mode server) | otomatis: laptop yang menjalankan `expo start`, port 4000 | diisi penguji di **Server untuk pengujian** (HTTP boleh) | `EXPO_PUBLIC_API_URL` dari EAS, **wajib HTTPS** |
 | Lab Developer | ada | ada | **tidak ada** |
 | HTTP biasa (cleartext) | diizinkan | diizinkan (server lokal) | diblokir |
 
@@ -1622,7 +1633,7 @@ EAS environment variables ── EXPO_PUBLIC_API_URL ┘
 |---|---|---|
 | Safe area (notch, status bar, navigation bar) | `Screen` memberi jarak sesuai `useSafeAreaInsets()`; `CrashScreen` juga | `src/views/ui/Screen.tsx:20`, `src/views/ui/CrashScreen.tsx:17–20` |
 | Layout fleksibel & layar lebar (tablet) | lebar konten dibatasi `CONTENT_MAX_WIDTH` (720) dan ditaruh di tengah; grid karya 2/3/4 kolom mengikuti lebar layar | `Screen.tsx:42`, `src/theme/index.ts:105`, `home.tsx:61–64, 276` |
-| Orientasi | portrait dan landscape diizinkan | `app.json:6` |
+| Orientasi | portrait dan landscape diizinkan | `app.json:7` |
 | UI states | loading, empty, success, error memakai komponen yang sama di semua layar | `useRequest.ts`, `ErrorState.tsx:15–25` |
 
 Catatan jujur untuk QA: `ios.supportsTablet` tidak diaktifkan, jadi di iPad Creativo berjalan dalam mode iPhone. Di tablet Android aplikasi memakai lebar penuh dengan konten maksimal 720 px.
@@ -1633,18 +1644,18 @@ Catatan jujur untuk QA: `ios.supportsTablet` tidak diaktifkan, jadi di iPad Crea
 |---|---|---|---|
 | **Network timeout** | "Koneksi bermasalah. Periksa jaringan lalu coba lagi." | request dibatalkan setelah batas waktu → *Waktu habis* · "Server terlalu lama merespons. Silakan coba lagi." + **Coba Lagi**. Tanpa internet → *Tidak ada koneksi internet* | `http.ts:45, 47`, `ErrorState.tsx:16, 18` |
 | **API failure** | "Layanan sedang bermasalah. Silakan coba kembali." | 5xx → *Terjadi kesalahan pada server* · "Server sedang bermasalah. Silakan coba lagi nanti." + **Coba Lagi** | `http.ts:55`, `ErrorState.tsx:20` |
-| **Invalid response** (baru) | "Data belum dapat ditampilkan. Coba muat ulang." | jawaban 200 yang bukan JSON (misalnya halaman login Wi-Fi) atau JSON yang bentuknya salah → *Data tidak valid* + **Coba Lagi**, bukan crash | `http.ts:166, 179–200`, `ErrorState.tsx:24` |
-| **Unexpected state** (baru) | "Terjadi kendala. Silakan kembali atau coba lagi." | error saat render ditangkap `ErrorBoundary` → layar *Terjadi kendala* + **Coba lagi**, bukan layar kosong atau aplikasi tertutup | `_layout.tsx:102–104`, `CrashScreen.tsx:16–48` |
+| **Invalid response** (baru) | "Data belum dapat ditampilkan. Coba muat ulang." | jawaban 200 yang bukan JSON (misalnya halaman login Wi-Fi) atau JSON yang bentuknya salah → *Data tidak valid* + **Coba Lagi**, bukan crash | `http.ts:174, 187–208`, `ErrorState.tsx:24` |
+| **Unexpected state** (baru) | "Terjadi kendala. Silakan kembali atau coba lagi." | error saat render ditangkap `ErrorBoundary` → layar *Terjadi kendala* + **Coba lagi**, bukan layar kosong atau aplikasi tertutup | `_layout.tsx:104–106`, `CrashScreen.tsx:16–48` |
 
-*Invalid response.* Sebelumnya `fetchPosts()` langsung memakai `data.posts`. Kalau server mengirim `posts` yang bukan daftar, Feed akan crash saat memprosesnya. Sekarang setiap daftar diperiksa dulu dengan `validated(result, arrayAt('posts'))` (`src/services/http.ts:179–192`, `arrayAt` baris 195–200). Kalau bentuknya salah, hasilnya error `invalid_json` dengan pesan "Format data dari server tidak sesuai. Coba muat ulang.", dan Feed menampilkan `ErrorState` (`feed.tsx:174`). Pemeriksaan yang sama dipakai untuk daftar profil (`posts.service.ts:20, 35`). Untuk demo, server punya `GET /demo/invalid` (`server/app.js:1104–1115`), yang mengembalikan halaman HTML atau, dengan `?shape=wrong`, JSON yang `data`-nya bukan daftar. Keduanya bisa dicoba di **Uji Kondisi API** (`src/app/api-lab.tsx:83–84`).
+*Invalid response.* Sebelumnya `fetchPosts()` langsung memakai `data.posts`. Kalau server mengirim `posts` yang bukan daftar, Feed akan crash saat memprosesnya. Sekarang setiap daftar diperiksa dulu dengan `validated(result, arrayAt('posts'))` (`src/services/http.ts:187–200`, `arrayAt` baris 203–208). Kalau bentuknya salah, hasilnya error `invalid_json` dengan pesan "Format data dari server tidak sesuai. Coba muat ulang.", dan Feed menampilkan `ErrorState` (`feed.tsx:174`). Pemeriksaan yang sama dipakai untuk daftar profil (`posts.service.ts:17, 32`). Untuk demo, server punya `GET /demo/invalid` (`server/core.js:1362–1373`), yang mengembalikan halaman HTML atau, dengan `?shape=wrong`, JSON yang `data`-nya bukan daftar. Keduanya bisa dicoba di **Uji Kondisi API** (`src/app/api-lab.tsx:83–84`).
 
-*Unexpected state.* Expo Router membungkus layout root dengan *error boundary* kalau `_layout.tsx` mengekspor `ErrorBoundary` (`_layout.tsx:102–104`). Error saat render di layar mana pun ditangkap di sana dan ditampilkan sebagai `CrashScreen`. Sebelumnya tidak ada *error boundary*: di build rilis, error seperti itu menutup aplikasi. `CrashScreen` sengaja memakai `<Text>` biasa, bukan `AppText`, karena ia berada di luar semua provider, dan provider itulah yang mungkin rusak (`CrashScreen.tsx:1–7`). Detail teknis seperti `TypeError: …` hanya muncul di mode development (`errorDetails()` di `src/models/release.ts:205–209`, dipakai di `CrashScreen.tsx:18, 29–36`). Ini sesuai pesan slide: *tampilkan pesan yang jelas tanpa detail internal sensitif*. Untuk demo, **Kesiapan Rilis → Simulasikan crash** membuat komponen `CrashOnRender` melempar error saat dirender (`src/app/release.tsx:37–40, 140`).
+*Unexpected state.* Expo Router membungkus layout root dengan *error boundary* kalau `_layout.tsx` mengekspor `ErrorBoundary` (`_layout.tsx:104–106`). Error saat render di layar mana pun ditangkap di sana dan ditampilkan sebagai `CrashScreen`. Sebelumnya tidak ada *error boundary*: di build rilis, error seperti itu menutup aplikasi. `CrashScreen` sengaja memakai `<Text>` biasa, bukan `AppText`, karena ia berada di luar semua provider, dan provider itulah yang mungkin rusak (`CrashScreen.tsx:1–7`). Detail teknis seperti `TypeError: …` hanya muncul di mode development (`errorDetails()` di `src/models/release.ts:226–230`, dipakai di `CrashScreen.tsx:18, 29–36`). Ini sesuai pesan slide: *tampilkan pesan yang jelas tanpa detail internal sensitif*. Untuk demo, **Kesiapan Rilis → Simulasikan crash** membuat komponen `CrashOnRender` melempar error saat dirender (`src/app/release.tsx:37–40, 140`).
 
 Alur penanganan error di slide, dipetakan ke Creativo:
 
 | Tahap | Di Creativo | File:baris |
 |---|---|---|
-| 01 Detect | `requestJson()` menangkap timeout, offline, status HTTP, dan JSON rusak; `validated()` memeriksa bentuk data; `ErrorBoundary` menangkap error saat render | `http.ts:114–172, 179`, `_layout.tsx:102` |
+| 01 Detect | `requestJson()` menangkap timeout, offline, status HTTP, dan JSON rusak; `validated()` memeriksa bentuk data; `ErrorBoundary` menangkap error saat render | `http.ts:122–180, 187`, `_layout.tsx:104` |
 | 02 Classify | setiap error diberi `kind` (`timeout`, `offline`, `server`, `invalid_json`, …) | `http.ts:44–59` |
 | 03 Inform user | `ErrorState` memilih ikon dan judul per `kind`; `CrashScreen` menyembunyikan detail di build rilis | `ErrorState.tsx:15–25`, `CrashScreen.tsx:25–36` |
 | 04 Recover | **Coba Lagi** mengulang request (`retry()`); **Coba lagi** di `CrashScreen` merender ulang aplikasi | `useRequest.ts:85`, `CrashScreen.tsx:37–44` |
@@ -1655,38 +1666,38 @@ Alur penanganan error di slide, dipetakan ke Creativo:
 
 | Slide | Di Creativo | File:baris |
 |---|---|---|
-| `APP_ENV = production` | `"env": { "EXPO_PUBLIC_APP_ENV": "production" }` di profil build, lalu dibaca dengan `parseAppEnv()`. Kalau kosong di build rilis, nilainya `production` (pilihan paling ketat) | `eas.json:31–33`, `src/services/config.ts:16`, `release.ts:24–27` |
-| `EXPO_PUBLIC_API_URL = https://api.example.com` | environment variable EAS untuk production (bukan file di repo), dibaca di `config.ts` | `config.ts:19` |
+| `APP_ENV = production` | `"env": { "EXPO_PUBLIC_APP_ENV": "production" }` di profil build, lalu dibaca dengan `parseAppEnv()`. Kalau kosong di build rilis, nilainya `production` (pilihan paling ketat) | `eas.json:41–43`, `src/services/config.ts:18`, `release.ts:25–28` |
+| `EXPO_PUBLIC_API_URL = https://api.example.com` | environment variable EAS untuk production (bukan file di repo), dibaca di `config.ts` | `config.ts:22` |
 | `DEBUG_MODE = false` | `__DEV__`, yang otomatis `false` di build rilis. Log developer dan detail error hanya muncul kalau `__DEV__` | `tokenLog.ts:22, 29`, `CrashScreen.tsx:18` |
-| API base URL production | `resolveApiUrl()`: alamat dari Lab Developer (bukan production) → `EXPO_PUBLIC_API_URL` → laptop developer (hanya development) → **tidak ada** | `release.ts:76–86` |
-| Application configuration | nama, application ID, profil build, dan mode aplikasi | `app.json:3, 11, 15`, `eas.json`, `app.config.ts:40–54` |
+| API base URL production | `resolveApiUrl()`: alamat dari Lab Developer (bukan production) → `EXPO_PUBLIC_API_URL` → **data di dalam aplikasi** (bawaan). Dengan `EXPO_PUBLIC_DATA_MODE=server`: laptop developer (hanya development) → **tidak ada** | `release.ts:93–106` |
+| Application configuration | nama, application ID, profil build, dan mode aplikasi | `app.json:3, 16, 20`, `eas.json`, `app.config.ts:52–70` |
 
-**Bug yang diperbaiki.** Sebelum Week 14, build rilis yang tidak punya `EXPO_PUBLIC_API_URL` memakai `http://localhost:4000`. Di HP, `localhost` adalah HP itu sendiri, jadi semua request gagal dengan "Server tidak dapat dihubungi". Sekarang hanya development yang menebak alamat. Build rilis tanpa alamat langsung menjawab "Alamat server belum diatur untuk build ini." tanpa mengirim request (`src/services/api.ts:54–57`).
+**Bug yang diperbaiki.** Sebelum Week 14, build rilis yang tidak punya `EXPO_PUBLIC_API_URL` memakai `http://localhost:4000`. Di HP, `localhost` adalah HP itu sendiri, jadi semua request gagal dengan "Server tidak dapat dihubungi". Sejak itu hanya development yang menebak alamat. Dalam mode server, build rilis tanpa alamat langsung menjawab "Alamat server belum diatur untuk build ini." tanpa mengirim request (`src/services/api.ts:56–59`).
 
-**Production ditolak sebelum build dimulai.** `app.config.ts` dibaca setiap kali Expo atau EAS menyusun konfigurasi. Untuk profil production, `releaseConfigProblem()` (`app.config.ts:20–25`) memeriksa `EXPO_PUBLIC_API_URL`. Kalau kosong atau bukan `https://`, build berhenti dengan pesan yang menjelaskan cara mengisinya (`app.config.ts:43–45`). File yang sama mengizinkan HTTP biasa (cleartext) hanya di development dan preview, lewat `expo-build-properties` (`app.config.ts:52`). Android 9 ke atas memblokir HTTP biasa di build rilis, jadi tanpa pengaturan ini APK preview tidak bisa memanggil `npm run server` di laptop.
+**Production ditolak sebelum build dimulai.** `app.config.ts` dibaca setiap kali Expo atau EAS menyusun konfigurasi. Untuk profil production, `releaseConfigProblem()` (`app.config.ts:25–31`) memeriksa `EXPO_PUBLIC_API_URL`. Kalau bukan `https://`, atau kosong padahal `EXPO_PUBLIC_DATA_MODE=server`, build berhenti dengan pesan yang menjelaskan cara mengisinya (`app.config.ts:55–57`). File yang sama mengizinkan HTTP biasa (cleartext) hanya di development dan preview, lewat `expo-build-properties` (`app.config.ts:68`). Android 9 ke atas memblokir HTTP biasa di build rilis, jadi tanpa pengaturan ini APK preview tidak bisa memanggil `npm run server` di laptop.
 
-**Server untuk pengujian (build preview).** Alamat laptop berubah setiap ganti Wi-Fi, padahal APK tidak bisa dibangun ulang setiap kali. Karena itu penguji bisa mengisi alamat server di kartu **Server untuk pengujian** (`src/views/lab/TestServerCard.tsx:24–49`). Alamat itu disimpan di AsyncStorage (`storage.ts:40–41`, `config.ts:52–62`). Kartu ini ada di Lab Developer (`lab.tsx:90–95`) dan, khusus build preview, juga di halaman Welcome (`welcome.tsx:76–80`), karena sebelum login Lab Developer belum bisa dibuka. Di production kartunya tidak ditampilkan, dan `setApiUrlOverride()` menolak perubahan (`config.ts:53`).
+**Server untuk pengujian (build preview).** Alamat laptop berubah setiap ganti Wi-Fi, padahal APK tidak bisa dibangun ulang setiap kali. Karena itu penguji bisa mengisi alamat server di kartu **Server untuk pengujian** (`src/views/lab/TestServerCard.tsx:24–49`). Alamat itu disimpan di AsyncStorage (`storage.ts:40–41`, `config.ts:58–68`). Kartu ini ada di Lab Developer (`lab.tsx:90–95`) dan, khusus build preview, juga di halaman Welcome (`welcome.tsx:76–80`), karena sebelum login Lab Developer belum bisa dibuka. Di production kartunya tidak ditampilkan, dan `setApiUrlOverride()` menolak perubahan (`config.ts:59`).
 
 **Lab Developer tidak ada di production.** Halaman demo materi (Week 5–14) bukan fitur untuk pengguna:
 
 | Bagian | Di production | File:baris |
 |---|---|---|
-| Layar `lab` dan semua demo | dikeluarkan dari navigator (`Stack.Protected guard={… && LAB_ENABLED}`) | `_layout.tsx:83–93`, `config.ts:17` |
-| Tombol **Buka Lab Developer** | tidak ditampilkan | `settings.tsx:212–223` |
-| Notifikasi demo yang membuka Lokasi Saya / Notifikasi Push | membuka daftar **Notifikasi** | `models/push.ts:49, 63, 65`, `PushProvider.tsx:159` |
+| Layar `lab` dan semua demo | dikeluarkan dari navigator (`Stack.Protected guard={… && LAB_ENABLED}`) | `_layout.tsx:85–95`, `config.ts:19` |
+| Tombol **Buka Lab Developer** | tidak ditampilkan | `settings.tsx:257–268` |
+| Notifikasi demo yang membuka Lokasi Saya / Notifikasi Push | membuka daftar **Notifikasi** | `models/push.ts:49, 63, 65`, `PushProvider.tsx:160` |
 
 **Security review (slide 06).** Enam poin checklist slide dan buktinya:
 
 | Checklist slide | Di Creativo | Bukti |
 |---|---|---|
-| Tidak ada API secret / private key di source code | `JWT_SECRET` dan hash kata sandi hanya ada di server (`server/app.js:77`). Aplikasi tidak pernah mengimpor `server/`. `.env` tidak di-commit (`.gitignore:46`), dan isinya tidak ikut ke bundle karena kode hanya membaca `EXPO_PUBLIC_APP_ENV` dan `EXPO_PUBLIC_API_URL` | tes `release.test.ts:215–227`; bundle Android production diperiksa: kunci Supabase dari `.env` tidak ada di dalamnya |
-| Debug mode nonaktif di production | `__DEV__` = `false` di build EAS. Lab Developer hilang. `CrashScreen` tanpa detail teknis | pemeriksaan *Debug mode* di Kesiapan Rilis (`release.ts:136–145`) |
-| Permission sesuai kebutuhan fitur | izin Android yang tidak dipakai dihapus dari build (`blockedPermissions()`, `app.config.ts:30–38`); mikrofon sudah dimatikan di `app.json:43` | tabel izin di bawah |
-| Log tidak menampilkan token / data sensitif | semua `console.*` di aplikasi dibatasi `__DEV__`; token selalu disamarkan (`tokenLog.ts:5, 14–17`) | tes `release.test.ts:229–233` |
-| API production memakai HTTPS | build production tanpa `https://` ditolak (`app.config.ts:20–25`); cleartext diblokir (`app.config.ts:52`) | pemeriksaan *Alamat API* di Kesiapan Rilis (`release.ts:185–192`); tes `release.test.ts:165–206` |
+| Tidak ada API secret / private key di source code | `JWT_SECRET` hanya ada di server (`server/app.js:17`). Aplikasi hanya memakai endpoint (`server/core.js`, `server/fetch.js`) dan data demo (`server/seed/`), tidak pernah kode Node.js atau `JWT_SECRET`; mode offline menandatangani token dengan kunci acak milik perangkat itu sendiri (`src/services/local/security.ts`). `.env` tidak di-commit (`.gitignore:46`), dan isinya tidak ikut ke bundle karena kode hanya membaca `EXPO_PUBLIC_APP_ENV`, `EXPO_PUBLIC_API_URL`, dan `EXPO_PUBLIC_DATA_MODE` | tes `release.test.ts:227–253`; bundle Android production diperiksa: kunci Supabase dari `.env` tidak ada di dalamnya |
+| Debug mode nonaktif di production | `__DEV__` = `false` di build EAS. Lab Developer hilang. `CrashScreen` tanpa detail teknis | pemeriksaan *Debug mode* di Kesiapan Rilis (`release.ts:156–165`) |
+| Permission sesuai kebutuhan fitur | izin Android yang tidak dipakai dihapus dari build (`blockedPermissions()`, `app.config.ts:36–44`); mikrofon sudah dimatikan di `app.json:48` | tabel izin di bawah |
+| Log tidak menampilkan token / data sensitif | semua `console.*` di aplikasi dibatasi `__DEV__`; token selalu disamarkan (`tokenLog.ts:5, 14–17`) | tes `release.test.ts:255–259` |
+| API production memakai HTTPS | build production tanpa `https://` ditolak (`app.config.ts:25–31`); cleartext diblokir (`app.config.ts:68`) | pemeriksaan *Alamat API* di Kesiapan Rilis (`release.ts:205–213`); tes `release.test.ts:176–218` |
 | Konfigurasi dan akses diperiksa sebelum build | `npx expo config` per profil, dan halaman Kesiapan Rilis di build yang terpasang | hasil pemeriksaan di bagian Tes |
 
-Izin Android yang **dihapus** dari build (`app.config.ts:30–38`):
+Izin Android yang **dihapus** dari build (`app.config.ts:36–44`):
 
 | Izin | Kenapa ada sebelumnya | Development | Preview | Production |
 |---|---|---|---|---|
@@ -1704,7 +1715,7 @@ Yang tetap ada di production hanya izin untuk fitur Creativo: internet, biometri
 |---|---|---|---|---|
 | `development` | development build (push dari server di Android, Face ID) | APK + dev client | internal | `eas.json:7–14` |
 | `preview` | **release candidate** yang dipasang langsung di HP tim | **APK** | internal (link / QR dari EAS) | `eas.json:15–24` |
-| `production` | rilis ke Google Play | **AAB** (`app-bundle`) | store | `eas.json:25–34` |
+| `production` | rilis ke Google Play | **AAB** (`app-bundle`) | store | `eas.json:35–44` |
 
 ```bash
 npx eas-cli@latest login
@@ -1728,15 +1739,15 @@ Hal yang perlu diketahui tim:
 
 | Komponen | Creativo | File:baris |
 |---|---|---|
-| Application ID / Bundle Identifier | `com.devjamhub.creativo`, sama di Android dan iOS | `app.json:11, 15` |
+| Application ID / Bundle Identifier | `com.devjamhub.creativo`, sama di Android dan iOS | `app.json:16, 20` |
 | App version | `1.0.0` (yang dilihat pengguna) | `app.json:5` |
-| Build number | dikelola EAS (`appVersionSource: "remote"`), naik otomatis setiap build production (`autoIncrement`) | `eas.json:4, 27` |
+| Build number | dikelola EAS (`appVersionSource: "remote"`), naik otomatis setiap build production (`autoIncrement`) | `eas.json:4, 37` |
 | App name | Creativo | `app.json:3` |
-| Icon & splash screen | logo "C" terakota yang sama dengan `src/views/brand/Logo.tsx`: ikon iOS (bundle Icon Composer `assets/creativo.icon`), adaptive icon dan themed icon Android, favicon, dan logo splash di atas `#FAF9F5` | `app.json:7, 12, 16–21, 30–37` |
+| Icon & splash screen | logo "C" terakota yang sama dengan `src/views/brand/Logo.tsx`: ikon iOS (bundle Icon Composer `assets/creativo.icon`), adaptive icon dan themed icon Android, favicon, dan logo splash di atas `#FAF9F5` | `app.json:8, 17, 21–26, 35–42` |
 
-Application ID tidak bisa diganti setelah aplikasi terbit di Play Store, jadi nilainya ditetapkan sekarang. Identitas aplikasi yang sedang berjalan dibaca dari `expo-application` (`src/services/appInfo.ts:22–33`) dan ditampilkan di **Pengaturan → Tentang aplikasi**: *Versi* `1.0.0 (build N)` dan *Environment* (`settings.tsx:230–231`).
+Application ID tidak bisa diganti setelah aplikasi terbit di Play Store, jadi nilainya ditetapkan sekarang. Identitas aplikasi yang sedang berjalan dibaca dari `expo-application` (`src/services/appInfo.ts:22–33`) dan ditampilkan di **Pengaturan → Tentang aplikasi**: *Versi* `1.0.0 (build N)` dan *Environment* (`settings.tsx:275–276`).
 
-**Final validation (slide 09).** Halaman **Kesiapan Rilis** (`src/app/release.tsx`) memeriksa dirinya sendiri dari data aplikasi yang sedang berjalan (`release.tsx:50–62`, aturan di `releaseChecks()`, `release.ts:121–183`):
+**Final validation (slide 09).** Halaman **Kesiapan Rilis** (`src/app/release.tsx`) memeriksa dirinya sendiri dari data aplikasi yang sedang berjalan (`release.tsx:50–62`, aturan di `releaseChecks()`, `release.ts:141–203`):
 
 | Pemeriksaan | Lulus kalau | Gagal kalau |
 |---|---|---|
@@ -1764,8 +1775,8 @@ Di Expo Go, pemeriksaan identitas dan build number hanya berstatus **info**, kar
 
 ### Tes (`src/__tests__/release.test.ts`)
 
-- **Task 01** (baris 45): `/demo/invalid` (HTML) → `invalid_json` dengan status 200; `?shape=wrong` tertangkap oleh `validated()`; data yang benar dan error sebelumnya diteruskan tanpa diubah; Feed menerima `posts` yang bukan daftar → "Format data dari server tidak sesuai"; detail teknis `CrashScreen` hanya di development.
-- **Task 02** (baris 88): environment dari profil build (kosong di build rilis = production); build rilis tidak pernah memakai `localhost`; build preview tanpa alamat langsung memberi error `api_url_missing` tanpa mengirim request, lalu alamat yang diisi di Server untuk pengujian diperiksa dan dipakai; alamat dari Lab Developer berlaku di preview tetapi diabaikan di production; di production `LAB_ENABLED` = false dan alamat tidak bisa diganti; notifikasi demo membuka Notifikasi; `app.config.ts` menolak production tanpa HTTPS, cleartext hanya di luar production, izin yang dihapus per environment. Ditambah **security review** kode `src/` (baris 208): tidak ada secret/private key/token, hanya dua variabel `EXPO_PUBLIC_*` yang dibaca, tidak ada impor dari `server/`, dan setiap file yang mencetak log dibatasi `__DEV__`.
+- **Task 01** (baris 47): `/demo/invalid` (HTML) → `invalid_json` dengan status 200; `?shape=wrong` tertangkap oleh `validated()`; data yang benar dan error sebelumnya diteruskan tanpa diubah; Feed menerima `posts` yang bukan daftar → "Format data dari server tidak sesuai"; detail teknis `CrashScreen` hanya di development.
+- **Task 02** (baris 90): environment dari profil build (kosong di build rilis = production); build rilis tidak pernah memakai `localhost`; build preview tanpa alamat langsung memberi error `api_url_missing` tanpa mengirim request, lalu alamat yang diisi di Server untuk pengujian diperiksa dan dipakai; alamat dari Lab Developer berlaku di preview tetapi diabaikan di production; di production `LAB_ENABLED` = false dan alamat tidak bisa diganti; notifikasi demo membuka Notifikasi; `app.config.ts` menolak production tanpa HTTPS, cleartext hanya di luar production, izin yang dihapus per environment. Ditambah **security review** kode `src/` (baris 208): tidak ada secret/private key/token, hanya dua variabel `EXPO_PUBLIC_*` yang dibaca, tidak ada impor dari `server/`, dan setiap file yang mencetak log dibatasi `__DEV__`.
 - **Task 03** (baris 239): profil `eas.json` (APK internal untuk preview, AAB + `autoIncrement` untuk production, `appVersionSource: remote`, alamat production tidak ada di repo); application ID sama di Android dan iOS; Kesiapan Rilis: build preview yang sehat lulus semua, kondisi yang tidak boleh dirilis bernilai *gagal*, dan di Expo Go identitas hanya *info*.
 - `src/__tests__/lab.test.ts` ikut diperbarui: daftar Lab Developer sekarang berisi Kesiapan Rilis.
 
@@ -1781,7 +1792,7 @@ Tests:       210 passed, 210 total
 | Profil | Hasil |
 |---|---|
 | development / preview | konfigurasi terbaca, cleartext diizinkan |
-| production tanpa `EXPO_PUBLIC_API_URL` | ditolak: "Build production butuh EXPO_PUBLIC_API_URL …" |
+| production dengan `EXPO_PUBLIC_DATA_MODE=server` tanpa `EXPO_PUBLIC_API_URL` | ditolak: "Build production butuh EXPO_PUBLIC_API_URL …" |
 | production dengan `http://…` | ditolak: "Build production wajib memakai HTTPS …" |
 | production dengan `https://…` | lolos, cleartext diblokir, 7 izin di tabel Task 02 dihapus, application ID `com.devjamhub.creativo` |
 | bundle production | alamat HTTPS dan environment `production` tertanam; kunci Supabase dari `.env` tidak ada |
@@ -1855,12 +1866,12 @@ Langkah demo lengkap ada di bagian **Cara mendemokan** / **Demo** setiap week di
 
 **Persiapan sebelum kelas**
 
-1. `git pull`, `npm install`, lalu `npm run server:reset` (data kembali ke 10 akun dummy).
+1. `git pull`, `npm install`, tambahkan `EXPO_PUBLIC_DATA_MODE=server` ke `.env`, lalu `npm run server:reset` (data kembali ke akun demo).
 2. Terminal 1: `npm run server`. Catat alamat Wi-Fi yang tercetak, misalnya `http://192.168.1.5:4000`.
-3. Terminal 2: `npx expo start`, scan QR dengan Expo Go. HP dan laptop harus satu Wi-Fi (atau laptop memakai hotspot HP).
+3. Terminal 2: `npx expo start -c`, scan QR dengan Expo Go. HP dan laptop harus satu Wi-Fi (atau laptop memakai hotspot HP).
 4. Buka `http://IP-laptop:4000` di browser HP: harus muncul JSON "Creativo Mock API".
-5. Daftarkan sidik jari di HP Android. Jalankan `npm test` sekali (210 passed).
-6. Buka di VS Code: `src/app/(tabs)/home.tsx`, `src/app/(auth)/login.tsx`, `src/services/storage.ts`, `server/data/users.json`, `src/services/http.ts`, `src/services/api.ts`, `server/app.js`.
+5. Daftarkan sidik jari di HP Android. Jalankan `npm test` sekali (252 passed).
+6. Buka di VS Code: `src/app/(tabs)/home.tsx`, `src/app/(auth)/login.tsx`, `src/services/storage.ts`, `server/data/users.json`, `src/services/http.ts`, `src/services/api.ts`, `server/core.js`.
 
 **Urutan presentasi (±10 menit)**
 
@@ -1869,8 +1880,8 @@ Langkah demo lengkap ada di bagian **Cara mendemokan** / **Demo** setiap week di
 | 0–1 | Week 1 | Masalah → pengguna → solusi: Creativo |
 | 1–3 | Week 2 | Beranda (header, judul, gambar, tombol, konten), putar ke landscape, Pengaturan → Ukuran teks Besar |
 | 3–5 | Week 3 | Daftar dengan form kosong (validasi) → daftar akun baru → `users.json` (hash) → login salah → login `rinakartika` / `Creativo123` → aktifkan Sidik Jari → Keamanan & Sesi → Keluar → masuk dengan Sidik Jari |
-| 5–6 | Week 4 | Lowongan: loading → data, ganti bidang, tarik untuk muat ulang |
-| 6–8 | Week 5 | Log token di terminal server, Lab Developer → Uji Kondisi API: Dengan token (200) vs Tanpa token (401), `api.ts` baris 62–63, Keluar → token dicabut |
+| 5–6 | Week 4 | Lowongan → tab **Remote global**: loading → data, ganti bidang, tarik untuk muat ulang |
+| 6–8 | Week 5 | Log token di terminal server, Lab Developer → Uji Kondisi API: Dengan token (200) vs Tanpa token (401), `api.ts` baris 64–65, Keluar → token dicabut |
 | 8–10 | Week 6 | Lab Developer → Uji Kondisi API: 404, 500, data kosong, timeout → Coba Lagi; mode pesawat → banner offline → matikan → Coba Lagi |
 | 10+ | Tanya jawab | Jawaban di bagian "Pertanyaan demo" tiap week |
 
@@ -1882,7 +1893,8 @@ Langkah demo lengkap ada di bagian **Cara mendemokan** / **Demo** setiap week di
 | Memakai `--tunnel` / alamat lain | Isi `EXPO_PUBLIC_API_URL=http://IP:4000` di `.env`, lalu `npx expo start -c` |
 | Expo Go: "Project is incompatible with this version of Expo Go" | Proyek memakai Expo SDK 58: update Expo Go dari App Store / Play Store, lalu `npm install` dan `npx expo start -c` |
 | Face ID tidak muncul di iPhone | Batasan Expo Go; demo biometrik di Android atau pakai development build |
-| Data berantakan setelah latihan | `npm run server:reset` |
+| Data berantakan setelah latihan | Mode server: `npm run server:reset`. Mode offline: Pengaturan → **Pulihkan data demo** |
+| Akun baru tidak muncul di `users.json`, atau log token tidak ada di terminal server | Aplikasi sedang memakai mode offline. Tambahkan `EXPO_PUBLIC_DATA_MODE=server` ke `.env`, lalu `npx expo start -c` |
 | Sesi habis (60 menit) | Itu fitur: tunjukkan pesan "Sesi kamu telah berakhir", lalu masuk dengan sidik jari |
 | APK preview: "Alamat server belum diatur untuk build ini" | Build rilis tidak menebak alamat server. Isi **Server untuk pengujian** di halaman Welcome (atau Lab Developer) dengan alamat yang tercetak saat `npm run server` |
 | APK preview: "Server tidak dapat dihubungi" | Pastikan alamatnya lengkap (`http://IP:4000`), server berjalan, dan HP satu Wi-Fi dengan laptop. Alamat berubah setiap ganti Wi-Fi |

@@ -7,6 +7,7 @@
 // turning notifications on asks for the permission and registers this phone on the server.
 // The course's demo screens (API conditions, sensors, location, push test, state, performance) are
 // reached from Lab Developer, so this screen only holds settings for users.
+// Data aplikasi (offline-first): the data lives on this device, and can be put back to the demo content.
 // Week 14: Lab Developer is hidden in a production build, and Tentang aplikasi shows the release identity
 // (version, build number, environment) of the app that is installed.
 
@@ -21,11 +22,13 @@ import { getProfession } from '@/models/profession';
 import { tokenProblemText } from '@/models/push';
 import { appEnvLabels } from '@/models/release';
 import { versionLabel } from '@/services/appInfo';
-import { APP_ENV, LAB_ENABLED } from '@/services/config';
+import { APP_ENV, isLocalData, LAB_ENABLED } from '@/services/config';
+import { resetLocalData } from '@/services/localApi';
 import type { PushPermission } from '@/services/notifications.service';
 import { getSensorPermission, openAppSettings, requestSensorPermission, type SensorPermission } from '@/services/sensor.service';
 import { colors, radius, spacing } from '@/theme';
 import { InfoRow } from '@/views/profile/ProfileTabs';
+import { confirmResetData } from '@/views/settings/confirmResetData';
 import { AppText } from '@/views/ui/AppText';
 import { Avatar } from '@/views/ui/Avatar';
 import { Button } from '@/views/ui/Button';
@@ -52,8 +55,10 @@ function pushLabel(permission: PushPermission | null, registered: boolean): stri
 
 export default function SettingsScreen() {
   const { textSize, setTextSize, motionAccess, setMotionAccess, shakeToDiscover, setShakeToDiscover } = usePreferences();
-  const { profile, user } = useAuthContext();
+  const { profile, user, signOut } = useAuthContext();
   const push = usePush();
+  const localData = isLocalData();
+  const [resetting, setResetting] = useState(false);
   const name = profile?.full_name || user?.email?.split('@')[0] || 'Akun';
 
   // The system's motion permission (iOS asks once; Android always allows motion sensors)
@@ -66,6 +71,13 @@ export default function SettingsScreen() {
   async function allowMotion() {
     setMotionAccess('allowed');
     setMotionSystem(await requestSensorPermission('accelerometer'));
+  }
+
+  /** Back to the demo content, then to the login screen (accounts made on this device are gone too) */
+  async function restoreDemoData() {
+    setResetting(true);
+    await signOut();
+    await resetLocalData();
   }
 
   return (
@@ -182,8 +194,16 @@ export default function SettingsScreen() {
           <AppText variant="caption" color={colors.textMuted}>
             Terima notifikasi saat karyamu disukai atau dikomentari, ada pengikut baru, atau pesan masuk, meskipun Creativo tidak sedang dibuka.
           </AppText>
-          <InfoRow icon="notifications-outline" label="Status" value={pushLabel(push.permission, push.registered)} />
-          {push.permission === 'granted' && push.problem ? (
+          <InfoRow
+            icon="notifications-outline"
+            label="Status"
+            value={localData ? 'Tidak tersedia di versi tanpa server' : pushLabel(push.permission, push.registered)}
+          />
+          {localData ? (
+            <AppText variant="caption" color={colors.textMuted}>
+              {tokenProblemText['local-data']}
+            </AppText>
+          ) : push.permission === 'granted' && push.problem ? (
             <AppText variant="caption" color={colors.textMuted}>
               {tokenProblemText[push.problem]}
             </AppText>
@@ -193,7 +213,7 @@ export default function SettingsScreen() {
               {push.error}
             </AppText>
           ) : null}
-          {push.permission === 'blocked' ? (
+          {localData ? null : push.permission === 'blocked' ? (
             <Button label="Buka Pengaturan HP" icon="settings-outline" variant="secondary" onPress={openAppSettings} />
           ) : (
             !push.registered && (
@@ -208,6 +228,31 @@ export default function SettingsScreen() {
           )}
         </View>
       </View>
+
+      {localData && (
+        <View style={styles.section}>
+          <AppText variant="overline" color={colors.textMuted}>
+            Data aplikasi
+          </AppText>
+          <View style={styles.card}>
+            <InfoRow icon="phone-portrait-outline" label="Disimpan di" value="Perangkat ini (offline-first)" />
+            <AppText variant="caption" color={colors.textMuted}>
+              Akun, karya, komentar, pesan, lowongan, dan tugas tersimpan di perangkat ini, jadi Creativo tetap berjalan tanpa internet.
+              Pulihkan data demo untuk mengembalikan semuanya ke isi awal.
+            </AppText>
+            <View style={styles.buttonRow}>
+              <Button
+                label="Pulihkan data demo"
+                icon="refresh-outline"
+                size="sm"
+                variant="secondary"
+                loading={resetting}
+                onPress={() => confirmResetData(restoreDemoData)}
+              />
+            </View>
+          </View>
+        </View>
+      )}
 
       {LAB_ENABLED && (
         <View style={styles.section}>

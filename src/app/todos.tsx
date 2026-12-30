@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   formError: { borderColor: colors.danger },
   formMessage: { marginTop: spacing.xxs, marginLeft: spacing.md },
-  input: { ...typography.body, flex: 1, color: colors.text, paddingVertical: spacing.sm },
+  input: { ...typography.body, flex: 1, minWidth: 0, color: colors.text, paddingVertical: spacing.sm },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   track: { height: 6, marginTop: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.success },

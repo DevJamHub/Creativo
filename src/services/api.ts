@@ -1,4 +1,5 @@
-// Client for the Creativo API (the mock REST server in server/, started with `npm run server`).
+// Client for the Creativo API: inside the app by default (offline-first, localApi.ts), or the mock REST
+// server in server/ started with `npm run server`. Screens can't tell the difference.
 // Every call goes through api(), which works like the interceptor from Week 5:
 //   1. read the access token from SecureStore
 //   2. add the header "Authorization: Bearer <token>" (protected endpoints)
@@ -6,15 +7,16 @@
 //   4. on 401 (no token, expired, or logged out) tell the app the session is over → back to login
 // Public endpoints (register, login) are called with { auth: false } and carry no token.
 
-import { apiConfigReady, apiUrl } from '@/services/config';
+import { apiConfigReady, apiUrl, isLocalData } from '@/services/config';
 import { apiError, requestJson, type ApiError, type ApiErrorKind, type ApiResult, type RequestJsonOptions } from '@/services/http';
+import { localFetch } from '@/services/localApi';
 import { secureKeys, secureStore } from '@/services/storage';
 import { logApi } from '@/services/tokenLog';
 
 // Where the API runs is decided in services/config.ts (Week 14): EXPO_PUBLIC_API_URL from .env or the
 // EAS build profile, the laptop that serves the app in development, or a test server from Lab Developer.
 
-/** Full URL of a photo: uploads come back as "/uploads/<file>", the demo photos are already web addresses. */
+/** Full URL of an uploaded photo ("/uploads/<file>") on a server. Screens use photoSource() (services/photos.ts). */
 export function assetUrl(path: string): string {
   if (/^[a-z][a-z\d+.-]*:/i.test(path)) return path; // https:, file:, blob:, data:
   return `${apiUrl() ?? ''}${path.startsWith('/') ? '' : '/'}${path}`;
@@ -72,6 +74,8 @@ export async function api<T>(path: string, { method = 'GET', body, auth = true, 
     signal,
     timeoutMs,
     detailedErrors: true,
+    // Offline-first: the same request, answered on the device
+    localFetch: isLocalData() ? localFetch : undefined,
     onStatus: (s) => (status = s),
   });
 

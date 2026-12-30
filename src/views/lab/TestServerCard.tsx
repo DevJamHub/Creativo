@@ -33,7 +33,7 @@ export function TestServerCard({ showCurrent, onChange }: TestServerCardProps) {
 
   async function save() {
     if (!(await setApiUrlOverride(draft))) {
-      setError('Tulis alamat lengkap, misalnya http://192.168.1.5:4000');
+      setError('Tulis alamat lengkap, misalnya http://alamat-laptop:4000');
       return;
     }
     setDraft('');
@@ -59,7 +59,7 @@ export function TestServerCard({ showCurrent, onChange }: TestServerCardProps) {
       <AuthInput
         label="Server untuk pengujian"
         icon="link-outline"
-        placeholder="http://192.168.1.5:4000"
+        placeholder="http://alamat-laptop:4000"
         value={draft}
         onChangeText={(text) => {
           setDraft(text);

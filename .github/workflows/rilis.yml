@@ -1,0 +1,136 @@
+# Membuat app.apk dan web-dist.zip untuk GitKarya, lalu mengunggahnya ke GitHub Releases.
+#
+#   Uji coba   Actions → Rilis (APK + Web) → Run workflow
+#              Hasilnya ada di bagian Artifacts halaman run itu. Belum ada Release yang dibuat.
+#   Rilis      git tag v1.0.0 && git push origin v1.0.0
+#              Release "v1.0.0 - Final Release" dibuat dengan app.apk dan web-dist.zip.
+#
+# Untuk versi berikutnya naikkan "version" di app.json dulu (1.0.1), commit, lalu push tag v1.0.1.
+# Tidak butuh akun Expo, Android Studio, atau secret apa pun.
+
+name: Rilis (APK + Web)
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Versi yang dinilai: Lab Developer disembunyikan, data offline-first di perangkat (src/services/localApi.ts)
+  EXPO_PUBLIC_APP_ENV: production
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  cek:
+    name: Cek versi, tipe, dan tes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Tag harus sama dengan versi di app.json
+        if: github.ref_type == 'tag'
+        run: |
+          versi="v$(node -p "require('./app.json').expo.version")"
+          if [ "$versi" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME tidak sama dengan versi app.json ($versi). Ubah \"version\" di app.json atau pakai tag $versi."
+            exit 1
+          fi
+      - run: npm ci
+      - run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+      - run: npx tsc --noEmit
+      # Tes mengatur environment-nya sendiri
+      - run: env -u EXPO_PUBLIC_APP_ENV npm test
+
+  web:
+    name: web-dist.zip
+    needs: cek
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # npx expo export --platform web, lalu dist/ dikompres dengan index.html di root zip
+      - run: npm run build:web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web-dist.zip
+          if-no-files-found: error
+
+  apk:
+    name: app.apk
+    needs: cek
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      # Folder android/ tidak disimpan di repo; dibuat dari app.json + app.config.ts
+      - name: Buat proyek Android
+        env:
+          CREATIVO_VERSION_CODE: ${{ github.run_number }}
+        run: npx expo prebuild --platform android --no-install
+      - uses: gradle/actions/setup-gradle@v4
+      # Hanya prosesor HP (ARM 32 dan 64 bit), supaya ukuran APK tidak berlipat
+      - name: Build APK rilis
+        working-directory: android
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - name: Beri nama app.apk dan periksa isinya
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk app.apk
+          alat="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$alat/apksigner" verify app.apk
+          "$alat/aapt2" dump badging app.apk | grep -E "^(package|application-label:|sdkVersion|native-code)"
+          ls -lh app.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-apk
+          path: app.apk
+          if-no-files-found: error
+
+  rilis:
+    name: GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [web, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Buat Release dan unggah kedua file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > catatan.md <<EOF
+          **Creativo ${GITHUB_REF_NAME}**
+
+          - \`app.apk\`: pasang langsung di HP Android (izinkan "pasang dari sumber tidak dikenal").
+          - \`web-dist.zip\`: versi web siap tayang, \`index.html\` ada di root zip.
+
+          Akun demo ada di README, atau ketuk **Isi akun demo** di halaman masuk. Aplikasi berjalan tanpa server dan tanpa internet.
+          EOF
+          gh release create "$GITHUB_REF_NAME" app.apk web-dist.zip \
+            --title "$GITHUB_REF_NAME - Final Release" --notes-file catatan.md --latest

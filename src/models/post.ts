@@ -11,7 +11,7 @@ export type PostKind = 'post' | 'karya';
 export interface Post {
   id: string;
   author_id: string;
-  /** Photo addresses: "/uploads/<file>" for uploads, web addresses for the demo posts; the first one is the cover */
+  /** Photo paths: "/uploads/<file>" for uploads, "demo/<file>" for the demo posts (services/photos.ts); the first one is the cover */
   image_paths: string[];
   caption: string;
   kind: PostKind;

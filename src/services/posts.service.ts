@@ -5,11 +5,8 @@
 
 import { MAX_POST_IMAGES, type Comment, type LocalImage, type Post, type PostKind } from '@/models/post';
 import type { PublicProfile } from '@/models/profile';
-import { api, assetUrl, toResult, type Result } from '@/services/api';
+import { api, toResult, type Result } from '@/services/api';
 import { arrayAt, validated } from '@/services/http';
-
-/** Full address of a post photo ("/uploads/…" from the API, or a web address). */
-export const imageUrl = assetUrl;
 
 /* ------------------------------------------------------------------ */
 /*  Reading                                                            */

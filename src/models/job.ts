@@ -28,6 +28,8 @@ export interface JobPage {
   jobs: Job[];
   /** All matches on the server; this page holds at most 20 of them */
   total: number;
+  /** Example openings (src/data/sampleRemoteJobs.ts) instead of live ones: the browser version */
+  sample?: boolean;
 }
 
 export const JOB_SOURCE = { name: 'Himalayas', url: 'https://himalayas.app/jobs' } as const;
@@ -84,7 +86,7 @@ export const formatCount = (n: number): string => String(Math.round(n)).replace(
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
 /** 60000 → "60 rb", 1250000 → "1,3 jt" */
-function compact(n: number): string {
+export function compact(n: number): string {
   if (n >= 1_000_000) return `${oneDecimal(n / 1_000_000)} jt`;
   if (n >= 1_000) return `${oneDecimal(n / 1_000)} rb`;
   return String(Math.round(n));

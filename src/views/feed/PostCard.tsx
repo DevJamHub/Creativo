@@ -15,7 +15,6 @@ import { cardPropsEqual, type CardProps } from '@/models/performance';
 import { isEdited } from '@/models/post';
 import { getProfession } from '@/models/profession';
 import { onRender } from '@/services/perf.service';
-import { imageUrl } from '@/services/posts.service';
 import { colors, radius, spacing } from '@/theme';
 import { timeAgo } from '@/utils/time';
 import { focusRing } from '@/views/auth/focus';
@@ -109,7 +108,7 @@ function PostCardBody({ post, author, isOwn, liked, onToggleLike, onDelete, onSh
       )}
 
       <ImageCarousel
-        uris={post.image_paths.map(imageUrl)}
+        paths={post.image_paths}
         label={`Postingan dari ${name}`}
         // Double tap only likes, never unlikes — same as Instagram
         onDoubleTap={liked ? undefined : like}

@@ -2,12 +2,23 @@
 
 # dependencies
 node_modules/
+vendor/
+.venv/
+__pycache__/
 
 # Expo
 .expo/
+.next/
 dist/
+build/
 web-build/
 expo-env.d.ts
+
+# Binary rilis: diunggah ke GitHub Releases, bukan di-push ke branch
+*.apk
+*.aab
+*.ipa
+web-dist.zip
 
 # Native
 .kotlin/
@@ -22,6 +33,7 @@ expo-env.d.ts
 .metro-health-check*
 
 # debug
+*.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*
@@ -32,6 +44,9 @@ yarn-error.*
 
 # local env files
 .env*.local
+
+# pengaturan Claude Code milik masing-masing anggota
+.claude/settings.local.json
 
 # typescript
 *.tsbuildinfo
@@ -44,6 +59,7 @@ example
 
 # secrets
 .env
+.env.production
 
 # Supabase CLI (local link state)
 supabase/.temp/

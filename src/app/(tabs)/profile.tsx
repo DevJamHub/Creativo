@@ -135,6 +135,25 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
           </Pressable>
 
+          {/* Moderation: only an admin account sees this */}
+          {profile.role === 'admin' && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/admin')}
+              style={(state) => [styles.dashboard, state.pressed && styles.pressed, focusRing(state)]}>
+              <Ionicons name="shield-half-outline" size={20} color={colors.primary} />
+              <View style={styles.flex}>
+                <AppText variant="bodyStrong" color={colors.ink}>
+                  Panel Admin
+                </AppText>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Ringkasan Creativo, daftar pengguna, serta moderasi karya dan lowongan.
+                </AppText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+            </Pressable>
+          )}
+
           {/* Login session (JWT), biometric login, what is stored on the device; log out from there */}
           <Pressable
             accessibilityRole="button"
@@ -152,7 +171,7 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
           </Pressable>
 
-          {/* Remote job openings for this field, fetched live from a public jobs API */}
+          {/* Jobs posted by members (and posting your own), plus remote openings from a public jobs API */}
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/jobs')}
@@ -160,12 +179,12 @@ export default function ProfileScreen() {
             <Ionicons name="briefcase-outline" size={20} color={colors.success} />
             <View style={styles.flex}>
               <AppText variant="bodyStrong" color={colors.ink}>
-                Lowongan remote
+                Lowongan
               </AppText>
               <AppText variant="caption" color={colors.textMuted}>
                 {profile.open_to_work
-                  ? `Kamu terbuka untuk peluang. Lihat lowongan ${profession.label} terbaru.`
-                  : `Lowongan terbaru untuk ${profession.label}, yang bisa dilamar dari Indonesia.`}
+                  ? 'Kamu terbuka untuk peluang. Lihat lowongan dari sesama anggota Creativo dan lowongan remote.'
+                  : 'Pasang lowongan untuk mencari rekan, atau lihat lowongan dari anggota Creativo.'}
               </AppText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />

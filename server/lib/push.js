@@ -40,7 +40,7 @@ function buildMessage(to, { title, body, data = {} }) {
     channelId: 'default', // Android: the notification channel the app created
     priority: 'high',
   };
-  if (Buffer.byteLength(JSON.stringify(message)) > MAX_PAYLOAD_BYTES) throw new Error('Payload notifikasi melebihi 4096 byte.');
+  if (new TextEncoder().encode(JSON.stringify(message)).length > MAX_PAYLOAD_BYTES) throw new Error('Payload notifikasi melebihi 4096 byte.');
   return message;
 }
 

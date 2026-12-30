@@ -21,7 +21,7 @@ import { useShake } from '@/controllers/useShake';
 import { useSocial } from '@/controllers/SocialProvider';
 import type { IconName } from '@/models/icon';
 import { getProfession, professions } from '@/models/profession';
-import { imageUrl } from '@/services/posts.service';
+import { photoSource } from '@/services/photos';
 import { colors, CONTENT_MAX_WIDTH, gradients, radius, SCREEN_PADDING, spacing, TAB_BAR_SPACE } from '@/theme';
 import { focusRing } from '@/views/auth/focus';
 import { PostGrid } from '@/views/feed/PostGrid';
@@ -147,7 +147,7 @@ export default function HomeScreen() {
         {/* Banner: title, main information, image, action */}
         <View style={styles.banner}>
           {cover ? (
-            <Image source={{ uri: imageUrl(cover) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessible={false} />
+            <Image source={photoSource(cover)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessible={false} />
           ) : null}
           {/* Darkens the photo so the white text stays readable (contrast) */}
           <LinearGradient colors={cover ? DIM : gradients.brand} style={StyleSheet.absoluteFill} />

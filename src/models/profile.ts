@@ -1,7 +1,9 @@
 // Profile model: the signed-in user's own account, what they can edit, and other users' public card.
-// Matches what the Creativo API returns (GET /auth/me, GET /profiles) — see server/app.js.
+// Matches what the Creativo API returns (GET /auth/me, GET /profiles) — see server/core.js.
 
 import type { ExperienceLevel } from '@/models/profession';
+
+export type UserRole = 'user' | 'admin';
 
 /** The signed-in user's own profile (only you get it, since it holds the email). */
 export interface Profile {
@@ -20,6 +22,8 @@ export interface Profile {
   /** Set once the user finishes onboarding; null sends them (back) to onboarding */
   onboarded_at: string | null;
   created_at: string;
+  /** 'admin' moderates Creativo (Panel Admin); everyone else is 'user' */
+  role: UserRole;
 }
 
 /** What the user can change on the Edit profil screen */

@@ -12,6 +12,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { useBiometric } from '@/controllers/BiometricProvider';
+import { isLocalData } from '@/services/config';
 import { localKeys, localStore, secureKeys, secureStorageName, secureStore } from '@/services/storage';
 import { colors, radius, spacing } from '@/theme';
 import { decodeJwt, maskToken, secondsLeft } from '@/utils/jwt';
@@ -39,6 +40,9 @@ function useNow(intervalMs: number) {
 function validity(exp: number | undefined, now: number): string {
   if (!exp) return '—';
   const left = secondsLeft({ exp }, now) ?? 0;
+  // A login on a server lasts an hour; in the offline-first mode it lasts a month
+  const days = Math.round(left / 86_400);
+  if (days >= 2) return `${new Date(exp * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} (${days} hari lagi)`;
   const time = new Date(exp * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   return left > 0 ? `${time} (${Math.ceil(left / 60)} menit lagi)` : `${time} (kedaluwarsa)`;
 }
@@ -219,7 +223,9 @@ export default function AccountScreen() {
           {device?.local.map((item) => <StoredRow key={item.key} item={item} />)}
         </View>
         <AppText variant="caption" color={colors.textMuted}>
-          Kata sandi tidak pernah disimpan di perangkat. Di server pun hanya disimpan sebagai hash (scrypt).
+          {isLocalData()
+            ? 'Kata sandi tidak pernah disimpan apa adanya. Yang tersimpan hanya hash-nya (PBKDF2), yang tidak bisa dibaca balik.'
+            : 'Kata sandi tidak pernah disimpan di perangkat. Di server pun hanya disimpan sebagai hash (scrypt).'}
         </AppText>
       </View>
 

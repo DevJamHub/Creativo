@@ -18,6 +18,16 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// Most tests check the app against the server (server/testing.js). The offline-first mode, which is the
+// default outside the tests, has its own file: src/__tests__/offline.test.ts
+process.env.EXPO_PUBLIC_DATA_MODE = 'server';
+process.env.EXPO_PUBLIC_API_URL = 'http://creativo.test:4000';
+
+// Secure random numbers, from Node instead of the phone
+jest.mock('expo-crypto', () => ({
+  getRandomValues: <T extends ArrayBufferView>(array: T): T => require('crypto').webcrypto.getRandomValues(array),
+}));
+
 // Online unless a test says otherwise
 jest.mock('@/services/network', () => ({
   hasConnection: jest.fn(async () => true),

@@ -11,8 +11,10 @@
 import { routeForPush } from '@/models/push';
 import {
   errorDetails,
+  LOCAL_API_URL,
   normalizeApiUrl,
   parseAppEnv,
+  parseDataMode,
   releaseChecks,
   resolveApiUrl,
   summarizeChecks,
@@ -95,13 +97,22 @@ describe('Task 02 · Production configuration & security', () => {
   });
 
   test('API address: a release build never falls back to localhost (the old bug)', () => {
-    expect(resolveApiUrl({ env: 'preview' })).toEqual({ url: null, source: 'missing' });
-    expect(resolveApiUrl({ env: 'production', devHost: '192.168.1.5' })).toEqual({ url: null, source: 'missing' });
-    expect(resolveApiUrl({ env: 'development', devHost: '192.168.1.5' })).toEqual({ url: 'http://192.168.1.5:4000', source: 'dev-host' });
+    const mode = 'server';
+    expect(resolveApiUrl({ env: 'preview', mode })).toEqual({ url: null, source: 'missing' });
+    expect(resolveApiUrl({ env: 'production', mode, devHost: '192.168.1.5' })).toEqual({ url: null, source: 'missing' });
+    expect(resolveApiUrl({ env: 'development', mode })).toEqual({ url: null, source: 'missing' });
+    expect(resolveApiUrl({ env: 'development', mode, devHost: '192.168.1.5' })).toEqual({ url: 'http://192.168.1.5:4000', source: 'dev-host' });
     expect(resolveApiUrl({ env: 'production', configured: 'https://api.creativo.id/' })).toEqual({ url: 'https://api.creativo.id', source: 'env' });
   });
 
-  test('preview build without an address: a clear error and no request, until a test server is typed', async () => {
+  test('without a server asked for, every environment keeps the data on the device (offline-first)', () => {
+    for (const env of ['development', 'preview', 'production'] as const) {
+      expect(resolveApiUrl({ env, devHost: '192.168.1.5' })).toEqual({ url: LOCAL_API_URL, source: 'local' });
+    }
+    expect([parseDataMode(undefined), parseDataMode('local'), parseDataMode('salah'), parseDataMode('server')]).toEqual(['local', 'local', 'local', 'server']);
+  });
+
+  test('preview build that should use a server but has no address: a clear error and no request, until a test server is typed', async () => {
     const saved = { env: process.env.EXPO_PUBLIC_APP_ENV, url: process.env.EXPO_PUBLIC_API_URL, fetch: globalThis.fetch };
     process.env.EXPO_PUBLIC_APP_ENV = 'preview';
     delete process.env.EXPO_PUBLIC_API_URL;
@@ -164,7 +175,8 @@ describe('Task 02 · Production configuration & security', () => {
 
   test('the build refuses production without an HTTPS server, before it starts', () => {
     expect(buildEnv(undefined)).toBe('development');
-    expect(releaseConfigProblem('production', undefined)).toMatch(/butuh EXPO_PUBLIC_API_URL/);
+    expect(releaseConfigProblem('production', undefined, 'server')).toMatch(/butuh EXPO_PUBLIC_API_URL/);
+    expect(releaseConfigProblem('production', undefined)).toBeNull(); // offline-first: no server to reach
     expect(releaseConfigProblem('production', 'http://192.168.1.5:4000')).toMatch(/wajib memakai HTTPS/);
     expect(releaseConfigProblem('production', 'https://api.creativo.id')).toBeNull();
     expect(releaseConfigProblem('preview', 'http://192.168.1.5:4000')).toBeNull();
@@ -217,13 +229,27 @@ describe('Task 02 · Production configuration & security', () => {
       expect(files.filter(({ code }) => secret.test(code)).map(({ file }) => file)).toEqual([]);
     });
 
-    test('only the two public addresses are read from the environment (the Supabase key is never bundled)', () => {
+    test('only the public settings are read from the environment (the Supabase key is never bundled)', () => {
       const used = new Set(files.flatMap(({ code }) => [...code.matchAll(/process\.env\.([A-Z_]+)/g)].map((m) => m[1])));
-      expect([...used].sort()).toEqual(['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_APP_ENV']);
+      expect([...used].sort()).toEqual(['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_APP_ENV', 'EXPO_PUBLIC_DATA_MODE']);
     });
 
-    test('the server (JWT secret, password hashes) is never imported by the app', () => {
-      expect(files.filter(({ code }) => /from ['"](\.\.\/)+server\//.test(code)).map(({ file }) => file)).toEqual([]);
+    test('the app shares only the endpoints and the demo data with the server, never its secret or Node.js code', () => {
+      const imported = files.flatMap(({ file, code }) =>
+        [...code.matchAll(/from ['"](?:\.\.\/)+server\/([^'"]+)['"]/g)].map((m) => `${file} → ${m[1]}`),
+      );
+      expect(imported.sort()).toEqual([
+        'data/seed.ts → seed/db.json',
+        'data/seed.ts → seed/users.json',
+        'services/localApi.ts → core',
+        'services/localApi.ts → fetch',
+      ]);
+      // What those files load themselves: nothing from Node.js, and not the server's JWT secret
+      for (const file of ['server/core.js', 'server/fetch.js', 'server/lib/push.js']) {
+        const code = codeOnly(readFileSync(join(root, file), 'utf8'));
+        expect([...code.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1]).filter((name) => name !== './lib/push')).toEqual([]);
+        expect(code).not.toMatch(/DEV_SECRET|JWT_SECRET|\bprocess\./);
+      }
     });
 
     test('every file that logs is limited to development (__DEV__)', () => {
@@ -244,9 +270,12 @@ describe('Task 03 · Production build & release', () => {
     expect(eas.cli.appVersionSource).toBe('remote');
     expect(eas.build.preview).toMatchObject({ distribution: 'internal', android: { buildType: 'apk' }, env: { EXPO_PUBLIC_APP_ENV: 'preview' } });
     expect(eas.build.production).toMatchObject({ autoIncrement: true, android: { buildType: 'app-bundle' }, env: { EXPO_PUBLIC_APP_ENV: 'production' } });
+    // GitHub Release: the production app as an APK that can be installed directly
+    expect(eas.build['release-apk']).toMatchObject({ distribution: 'internal', android: { buildType: 'apk' } });
     for (const [name, profile] of Object.entries(eas.build)) {
-      expect(profile.env?.EXPO_PUBLIC_APP_ENV).toBe(name);
-      expect(profile.environment).toBe(name);
+      const env = name === 'release-apk' ? 'production' : name;
+      expect(profile.env?.EXPO_PUBLIC_APP_ENV).toBe(env);
+      expect(profile.environment).toBe(env);
     }
     // The production server address is an EAS environment variable, not a file in the repository
     expect(eas.build.production.env?.EXPO_PUBLIC_API_URL).toBeUndefined();

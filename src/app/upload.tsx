@@ -255,5 +255,5 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  captionInput: { ...typography.body, flex: 1, minHeight: 96, color: colors.text, textAlignVertical: 'top', paddingTop: 5 },
+  captionInput: { ...typography.body, flex: 1, minHeight: 96, color: colors.text, textAlignVertical: 'top', paddingTop: 5, outlineWidth: 0 },
 });

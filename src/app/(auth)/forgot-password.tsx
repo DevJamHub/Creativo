@@ -1,6 +1,7 @@
 // Forgot password, in two steps:
 //   1. Email      POST /auth/forgot-password → a 6-digit code is "emailed"
-//                 (the mock API prints it in its terminal, standing in for a real email)
+//                 (no real email in this project: the code is shown here in the offline-first mode,
+//                 and printed in the server's terminal otherwise)
 //   2. New password  code + new password → POST /auth/reset-password → back to Login
 // After a reset every old login token and biometric login stops working.
 
@@ -9,6 +10,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
+import { isLocalData } from '@/services/config';
 import { colors, spacing } from '@/theme';
 import { confirmPasswordError, emailError, MIN_PASSWORD_LENGTH, newPasswordError, resetCodeError } from '@/utils/validation';
 import { AuthInput } from '@/views/auth/AuthInput';
@@ -29,6 +31,7 @@ export default function ForgotPasswordScreen() {
   const [values, setValues] = useState<Record<Field, string>>({ code: '', password: '', confirmPassword: '' });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
   const [error, setError] = useState<string | null>(null);
+  const [demoCode, setDemoCode] = useState<string | null>(null);
 
   function setField(field: Field, text: string) {
     setValues((v) => ({ ...v, [field]: text }));
@@ -42,6 +45,7 @@ export default function ForgotPasswordScreen() {
     if (invalid) return;
     const result = await requestPasswordReset(email.trim().toLowerCase());
     if (!result) return;
+    setDemoCode(result.demoCode ?? null);
     if (result.error) setError(result.error);
     else setStep('code');
   }
@@ -69,7 +73,13 @@ export default function ForgotPasswordScreen() {
         <View style={styles.form}>
           <ErrorBanner
             tone="info"
-            message="Mode demo: belum ada email sungguhan. Kode reset muncul di terminal tempat server Creativo berjalan."
+            message={
+              !isLocalData()
+                ? 'Mode demo: belum ada email sungguhan. Kode reset muncul di terminal tempat server Creativo berjalan.'
+                : demoCode
+                  ? `Mode demo: belum ada email sungguhan. Kode reset kamu: ${demoCode}`
+                  : 'Kalau email ini terdaftar, kode reset akan muncul di sini. Periksa lagi penulisan emailnya.'
+            }
           />
           <AuthInput
             label="Kode Reset"

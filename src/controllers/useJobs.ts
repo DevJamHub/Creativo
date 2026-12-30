@@ -71,5 +71,5 @@ export function useJobs({ keyword, indonesiaOnly }: JobQuery) {
     start('refresh');
   }, [start]);
 
-  return { ...state, jobs: state.data?.jobs ?? [], total: state.data?.total ?? 0, reload };
+  return { ...state, jobs: state.data?.jobs ?? [], total: state.data?.total ?? 0, sample: state.data?.sample ?? false, reload };
 }

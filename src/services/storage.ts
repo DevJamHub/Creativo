@@ -39,6 +39,9 @@ export const localKeys = {
   shakeToDiscover: 'shakeToDiscover',
   /** Week 14: a test server typed in Lab Developer (preview / development builds only) */
   apiUrlOverride: 'apiUrlOverride',
+  /** Offline-first: accounts and content of the API inside the app (services/local/store.ts) */
+  apiUsers: 'local.users',
+  apiDb: 'local.db',
 } as const;
 
 export const localStore = {
@@ -76,11 +79,29 @@ export const secureKeys = {
   accessToken: 'access_token',
   /** Long random token from POST /auth/biometric, traded for an access token after a fingerprint / face scan */
   biometricToken: 'biometric_token',
+  /** Offline-first: the random key this device signs its own access tokens with */
+  localApiKey: 'local_api_key',
 } as const;
 
 const isWeb = Platform.OS === 'web';
-// Static web rendering runs in Node, where there is no localStorage
-const webStorage = () => (typeof window !== 'undefined' ? window.localStorage : null);
+
+/** Used when the browser blocks localStorage (e.g. inside a sandboxed preview frame): lasts until the page closes */
+const memory = new Map<string, string>();
+const memoryStorage = {
+  getItem: (key: string) => memory.get(key) ?? null,
+  setItem: (key: string, value: string) => void memory.set(key, value),
+  removeItem: (key: string) => void memory.delete(key),
+};
+
+function webStorage() {
+  // Static web rendering runs in Node, where there is no localStorage
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage ?? memoryStorage; // merely reading it throws when it is blocked
+  } catch {
+    return memoryStorage;
+  }
+}
 
 /** Where secure data actually lives on this platform, for labels and logs */
 export const secureStorageName = isWeb ? 'localStorage (web)' : 'SecureStore (terenkripsi)';

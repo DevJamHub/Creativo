@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePosts } from '@/controllers/PostsProvider';
 import { useSocial } from '@/controllers/SocialProvider';
 import { describeNotification, notificationIcon, type AppNotification } from '@/models/notification';
-import { imageUrl } from '@/services/posts.service';
+import { photoSource } from '@/services/photos';
 import { colors, CONTENT_MAX_WIDTH, radius, SCREEN_PADDING, spacing } from '@/theme';
 import { timeAgo } from '@/utils/time';
 import { focusRing } from '@/views/auth/focus';
@@ -89,7 +89,7 @@ export default function NotificationsScreen() {
             </AppText>
           </AppText>
           {n.type !== 'follow' && thumb ? (
-            <Image source={{ uri: imageUrl(thumb) }} style={styles.thumb} contentFit="cover" accessibilityLabel="Postingan terkait" />
+            <Image source={photoSource(thumb)} style={styles.thumb} contentFit="cover" accessibilityLabel="Postingan terkait" />
           ) : null}
         </Pressable>
 

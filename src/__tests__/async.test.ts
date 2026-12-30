@@ -57,7 +57,13 @@ describe('01 · Tampilkan data API (GET saat layar dibuka)', () => {
     await loginAs(BAGAS);
     const todos = await fetchTodos();
 
-    expect(todos.map((t) => t.title)).toEqual(['Review pull request tim', 'Tulis dokumentasi REST API', 'Perbaiki bug login biometrik']);
+    expect(todos.map((t) => t.title)).toEqual([
+      'Tambah tes untuk fitur presensi',
+      'Review pull request tim',
+      'Tulis dokumentasi REST API',
+      'Pindahkan proyek ke Expo Router',
+      'Perbaiki bug login biometrik',
+    ]);
     expect(new Set(todos.map((t) => t.user_id)).size).toBe(1);
     const request = server.requests.at(-1)!;
     expect(request).toMatchObject({ method: 'GET', path: '/todos' });
@@ -66,7 +72,7 @@ describe('01 · Tampilkan data API (GET saat layar dibuka)', () => {
 
   it('?_limit membatasi jumlah tugas, seperti contoh JSONPlaceholder di slide', async () => {
     await loginAs(BAGAS);
-    expect(await apiOrThrow<{ todos: Todo[] }>('/todos?_limit=1')).toEqual({ todos: [expect.objectContaining({ title: 'Review pull request tim' })] });
+    expect(await apiOrThrow<{ todos: Todo[] }>('/todos?_limit=1')).toEqual({ todos: [expect.objectContaining({ title: 'Tambah tes untuk fitur presensi' })] });
     expect(TODO_LIMIT).toBe(50);
   });
 
@@ -104,7 +110,7 @@ describe('03 · Menambahkan todo (POST)', () => {
 
     const todos = await fetchTodos();
     expect(todos[0].id).toBe(created.id);
-    expect(todos).toHaveLength(4);
+    expect(todos).toHaveLength(6);
   });
 
   it('judul kosong atau terlalu panjang ditolak, di aplikasi dan di server', async () => {
@@ -154,7 +160,7 @@ describe('04 · Ubah status tugas (PATCH) dan hapus', () => {
     await loginAs(BAGAS);
     const ids = (await fetchTodos()).filter((t) => !t.completed).map((t) => t.id);
     const { saved, failed } = await completeAll([...ids, 'tidak-ada']);
-    expect(saved.map((t) => t.completed)).toEqual([true, true]);
+    expect(saved.map((t) => t.completed)).toEqual([true, true, true]);
     expect(failed).toBe(1);
     expect((await fetchTodos()).every((t) => t.completed)).toBe(true);
   });

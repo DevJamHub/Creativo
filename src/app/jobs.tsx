@@ -8,7 +8,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
@@ -58,7 +58,8 @@ export default function JobsScreen() {
   const own = useAuthContext().profile?.profession;
   const [source, setSource] = useState<Source>(() => (isSource(tab) ? tab : 'creativo'));
   // Remote jobs start on the user's own field; members' jobs are fewer, so they start on every field
-  const [remoteField, setRemoteField] = useState(() => (own && remoteFields.some((p) => p.id === own) ? own : ALL));
+  // (in a browser on every field too: it shows a short list of examples)
+  const [remoteField, setRemoteField] = useState(() => (Platform.OS !== 'web' && own && remoteFields.some((p) => p.id === own) ? own : ALL));
   const [memberField, setMemberField] = useState(ALL);
 
   return (
@@ -184,19 +185,26 @@ function MemberJobs({ mine, field, onField }: { mine: boolean; field: string; on
 function RemoteJobs({ field, onField }: { field: string; onField: (id: string) => void }) {
   const insets = useSafeAreaInsets();
   const [indonesiaOnly, setIndonesiaOnly] = useState(true);
-  const { status, jobs, total, error, refreshing, reload } = useJobs({ keyword: jobKeyword(field), indonesiaOnly });
+  const { status, jobs, total, sample, error, refreshing, reload } = useJobs({ keyword: jobKeyword(field), indonesiaOnly });
 
   const fieldLabel = field === ALL ? 'semua bidang' : getProfession(field).label;
 
   const header = (
     <View style={styles.header}>
       <AppText variant="body" color={colors.textMuted}>
-        Lowongan remote untuk <AppText variant="bodyStrong">{fieldLabel}</AppText>, diambil langsung dari API {JOB_SOURCE.name}.
+        Lowongan remote untuk <AppText variant="bodyStrong">{fieldLabel}</AppText>
+        {sample ? '.' : `, diambil langsung dari API ${JOB_SOURCE.name}.`}
       </AppText>
+      {sample && (
+        <ErrorBanner
+          tone="info"
+          message={`Versi web menampilkan contoh lowongan. Lowongan langsung dari ${JOB_SOURCE.name} ada di aplikasi Android, karena API-nya menolak permintaan dari browser.`}
+        />
+      )}
 
       <FieldChips fields={remoteFields} value={field} onChange={onField} />
 
-      <View style={styles.row}>
+      <View style={[styles.row, sample && styles.hidden]}>
         <Chip
           label="Bisa dari Indonesia"
           icon="location-outline"
@@ -241,8 +249,8 @@ function RemoteJobs({ field, onField }: { field: string; onField: (id: string) =
     jobs.length > 0 ? (
       <Pressable accessibilityRole="link" onPress={openSource} style={(state) => [styles.source, focusRing(state)]}>
         <AppText variant="caption" color={colors.textSubtle} align="center">
-          Data lowongan dari <AppText variant="caption" color={colors.primary}>{JOB_SOURCE.name}</AppText>. Lamar langsung di halaman
-          lowongannya.
+          {sample ? 'Cari lowongan sungguhan di ' : 'Data lowongan dari '}
+          <AppText variant="caption" color={colors.primary}>{JOB_SOURCE.name}</AppText>.{sample ? '' : ' Lamar langsung di halaman lowongannya.'}
         </AppText>
       </Pressable>
     ) : undefined;
@@ -281,6 +289,7 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -SCREEN_PADDING },
   chips: { gap: spacing.xs, paddingHorizontal: SCREEN_PADDING },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  hidden: { display: 'none' },
   count: { flexShrink: 1 },
   source: { paddingVertical: spacing.md },
 });

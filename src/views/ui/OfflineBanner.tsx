@@ -1,5 +1,6 @@
 // A bar across the top while the phone has no connection (Week 6 · offline feedback), so nobody
 // is left wondering why nothing loads. It disappears by itself when the connection is back.
+// Not shown in the offline-first mode: the data is on the device, so everything keeps working.
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
@@ -7,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from './AppText';
 
+import { isLocalData } from '@/services/config';
 import { useNetworkState } from '@/services/network';
 import { colors, spacing } from '@/theme';
 
@@ -14,7 +16,7 @@ export function OfflineBanner() {
   const insets = useSafeAreaInsets();
   const { isConnected } = useNetworkState();
   // undefined while the first check runs: only a clear "no connection" shows the bar
-  if (isConnected !== false) return null;
+  if (isConnected !== false || isLocalData()) return null;
 
   return (
     <View

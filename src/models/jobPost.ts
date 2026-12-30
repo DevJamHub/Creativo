@@ -51,7 +51,7 @@ export type JobPostInput = Pick<
   | 'description'
 >;
 
-/** Same limits as the server (server/app.js, "Jobs") */
+/** Same limits as the server (server/core.js, "Jobs") */
 export const JOB_POST_LIMITS = {
   titleMax: 100,
   companyMax: 80,

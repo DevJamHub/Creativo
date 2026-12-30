@@ -4,14 +4,14 @@
 //   Task 01 Register device   enable(): permission → push token → POST /devices (and again silently after
 //                             every login when the permission was already given)
 //   Task 02 Send push         sendTest(): POST /push/test; the server also pushes likes, comments,
-//                             replies, follows and messages (server/app.js → deliverPush)
+//                             replies, follows and messages (server/core.js → deliverPush)
 //   Task 03 Handle response   received listener (foreground) + response listener (tap) + the last
 //                             response at launch (tap while the app was closed) → read data → open screen
 //
 // The log (newest first) is what the Notifikasi Push screen shows: received / tapped, in which state.
 
 import { router, useRootNavigationState, type Href } from 'expo-router';
-import * as Notifications from 'expo-notifications';
+import * as Notifications from '@/services/expoNotifications';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
@@ -23,6 +23,7 @@ import {
   getPushPermission,
   getPushToken,
   logPush,
+  notificationsSupported,
   registerDevice,
   requestPushPermission,
   sendTestPush,
@@ -97,7 +98,7 @@ function usePushStore() {
   }, []);
 
   // After login (or app start while logged in) with the permission already given: register silently.
-  // After logout the server forgets this phone (server/app.js → /auth/logout), so it starts over.
+  // After logout the server forgets this phone (server/core.js → /auth/logout), so it starts over.
   useEffect(() => {
     if (!appReady || !sessionKey || permission !== 'granted' || registeredFor === sessionKey) return;
     let cancelled = false;
@@ -166,6 +167,7 @@ function usePushStore() {
 
   // Listeners: a notification arriving while the app is open, and a tap on any notification
   useEffect(() => {
+    if (!notificationsSupported) return; // the web version: no notifications to listen for
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const { title, body, data } = notification.request.content;
       const state: AppLifecycle = AppState.currentState === 'active' ? 'foreground' : 'background';

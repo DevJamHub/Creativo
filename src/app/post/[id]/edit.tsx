@@ -7,7 +7,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { usePost, usePosts } from '@/controllers/PostsProvider';
 import { CAPTION_MAX } from '@/models/post';
-import { imageUrl } from '@/services/posts.service';
+import { photoSource } from '@/services/photos';
 import { colors, radius, spacing, typography } from '@/theme';
 import { ErrorBanner } from '@/views/auth/ErrorBanner';
 import { AppText } from '@/views/ui/AppText';
@@ -57,7 +57,7 @@ export default function EditCaptionScreen() {
       {post ? (
         <>
           <View style={styles.row}>
-            <Image source={{ uri: imageUrl(post.image_paths[0]) }} style={styles.thumb} contentFit="cover" />
+            <Image source={photoSource(post.image_paths[0])} style={styles.thumb} contentFit="cover" />
             <TextInput
               value={caption}
               onChangeText={setCaption}
@@ -96,5 +96,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   thumb: { width: 64, height: 64, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt },
-  input: { ...typography.body, flex: 1, minHeight: 140, color: colors.text, textAlignVertical: 'top', paddingTop: 0 },
+  input: { ...typography.body, flex: 1, minHeight: 140, color: colors.text, textAlignVertical: 'top', paddingTop: 0, outlineWidth: 0 },
 });

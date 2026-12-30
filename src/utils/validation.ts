@@ -1,6 +1,6 @@
 // Form validation shared by the auth screens (Week 3 · validation before authentication).
 // Input is checked in the app first, so an empty or malformed form never reaches the server and the
-// user gets a clear message right away. The server checks the same rules again (server/app.js).
+// user gets a clear message right away. The server checks the same rules again (server/core.js).
 
 export const MIN_PASSWORD_LENGTH = 8;
 

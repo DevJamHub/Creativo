@@ -96,6 +96,12 @@ export function buildUrl(base: string, params: Record<string, string | number | 
   return query ? `${base}?${query}` : base;
 }
 
+/** The part of fetch() that requestJson() uses */
+export type FetchLike = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body?: string; signal: AbortSignal },
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
 export interface RequestJsonOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   headers?: Record<string, string>;
@@ -106,6 +112,8 @@ export interface RequestJsonOptions {
   signal?: AbortSignal;
   /** Read `{ message, code }` from error responses and tell 400/401/403/409/413 apart (our own API) */
   detailedErrors?: boolean;
+  /** Answers on the device itself instead of over the network (offline-first), so no connection is needed */
+  localFetch?: FetchLike;
   /** Called with the HTTP status as soon as a response arrives (used for logging) */
   onStatus?: (status: number) => void;
 }
@@ -113,7 +121,7 @@ export interface RequestJsonOptions {
 /** Sends a request and resolves with the parsed JSON body, or with an ApiError describing what went wrong. */
 export async function requestJson<T = unknown>(
   url: string,
-  { method = 'GET', headers = {}, body, timeoutMs = DEFAULT_TIMEOUT_MS, signal, detailedErrors = false, onStatus }: RequestJsonOptions = {},
+  { method = 'GET', headers = {}, body, timeoutMs = DEFAULT_TIMEOUT_MS, signal, detailedErrors = false, localFetch, onStatus }: RequestJsonOptions = {},
 ): Promise<ApiResult<T>> {
   const controller = new AbortController();
   let timedOut = false;
@@ -128,7 +136,7 @@ export async function requestJson<T = unknown>(
   // An abort makes fetch() or json() reject; say why instead of blaming the network or the data
   const abortKind = (): ApiErrorKind | null => (signal?.aborted ? 'aborted' : timedOut ? 'timeout' : null);
 
-  const init: RequestInit = { method, headers, signal: controller.signal };
+  const init: Parameters<FetchLike>[1] = { method, headers, signal: controller.signal };
   if (body !== undefined) {
     init.headers = { ...headers, 'Content-Type': 'application/json' };
     init.body = JSON.stringify(body);
@@ -136,13 +144,13 @@ export async function requestJson<T = unknown>(
 
   try {
     // No connection at all: say so right away instead of waiting for the request to fail
-    if (!(await hasConnection())) return failure(apiError('offline'), `${method} ${url}`);
+    if (!localFetch && !(await hasConnection())) return failure(apiError('offline'), `${method} ${url}`);
     // Timed out or cancelled while the connection was being checked
     if (controller.signal.aborted) return failure(apiError(abortKind() ?? 'aborted'), `${method} ${url}`);
 
-    let response: Response;
+    let response: Awaited<ReturnType<FetchLike>>;
     try {
-      response = await fetch(url, init);
+      response = await (localFetch ?? fetch)(url, init);
     } catch (err) {
       // Network error: was it the phone's connection, or the server?
       return failure(apiError(abortKind() ?? ((await hasInternet()) ? 'network' : 'offline')), err);

@@ -112,10 +112,13 @@ export const testTargets: Record<TestTarget, { label: string; title: string; bod
  * Why there is no push token. Expo Go on Android can't receive pushes from a server since SDK 53
  * (a development build can); a simulator has no push service; and the token needs the app's EAS
  * project id (app.json → extra.eas.projectId, written by `npx eas-cli@latest init`).
+ * In the offline-first mode there is no server that could send a push.
  */
-export type TokenProblem = 'expo-go-android' | 'simulator' | 'no-project-id' | 'web' | 'failed';
+export type TokenProblem = 'local-data' | 'expo-go-android' | 'simulator' | 'no-project-id' | 'web' | 'failed';
 
 export const tokenProblemText: Record<TokenProblem, string> = {
+  'local-data':
+    'Versi ini menyimpan data di perangkat dan berjalan tanpa server, jadi tidak ada push dari luar. Notifikasi di dalam aplikasi tetap ada di menu lonceng.',
   'expo-go-android':
     'Expo Go di Android tidak bisa menerima push dari server sejak Expo SDK 53. Pakai iPhone (Expo Go) atau development build. Notifikasi uji lokal di bawah tetap bisa dicoba.',
   simulator: 'Push notification butuh HP sungguhan; emulator/simulator tidak punya layanan push.',

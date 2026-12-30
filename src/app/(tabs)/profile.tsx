@@ -135,6 +135,25 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
           </Pressable>
 
+          {/* Moderation: only an admin account sees this */}
+          {profile.role === 'admin' && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/admin')}
+              style={(state) => [styles.dashboard, state.pressed && styles.pressed, focusRing(state)]}>
+              <Ionicons name="shield-half-outline" size={20} color={colors.primary} />
+              <View style={styles.flex}>
+                <AppText variant="bodyStrong" color={colors.ink}>
+                  Panel Admin
+                </AppText>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Ringkasan Creativo, daftar pengguna, serta moderasi karya dan lowongan.
+                </AppText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+            </Pressable>
+          )}
+
           {/* Login session (JWT), biometric login, what is stored on the device; log out from there */}
           <Pressable
             accessibilityRole="button"

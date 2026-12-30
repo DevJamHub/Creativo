@@ -14,11 +14,13 @@ import {
 } from 'react-native';
 import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 
+import { photoSource } from '@/services/photos';
 import { colors, radius, spacing } from '@/theme';
 import { AppText } from '@/views/ui/AppText';
 
 interface ImageCarouselProps {
-  uris: string[];
+  /** Photo paths as the API gives them (services/photos.ts finds each one) */
+  paths: string[];
   /** Accessible description, e.g. "Postingan dari Sigit" */
   label: string;
   /** Called on a double tap, e.g. to like the post */
@@ -27,12 +29,12 @@ interface ImageCarouselProps {
 
 const DOUBLE_TAP_MS = 280;
 
-export function ImageCarousel({ uris, label, onDoubleTap }: ImageCarouselProps) {
+export function ImageCarousel({ paths, label, onDoubleTap }: ImageCarouselProps) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const [burst, setBurst] = useState(0); // bumps on each double tap to replay the heart
   const lastTap = useRef(0);
-  const many = uris.length > 1;
+  const many = paths.length > 1;
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -59,14 +61,14 @@ export function ImageCarousel({ uris, label, onDoubleTap }: ImageCarouselProps) 
           onScroll={onScroll}
           scrollEventThrottle={32}
           scrollEnabled={many}>
-          {uris.map((uri, i) => (
-            <Pressable key={uri} onPress={onTap} accessibilityHint={onDoubleTap ? 'Ketuk dua kali untuk menyukai' : undefined}>
+          {paths.map((path, i) => (
+            <Pressable key={path} onPress={onTap} accessibilityHint={onDoubleTap ? 'Ketuk dua kali untuk menyukai' : undefined}>
               <Image
-                source={{ uri }}
+                source={photoSource(path)}
                 style={{ width, height: width }}
                 contentFit="cover"
                 transition={200}
-                accessibilityLabel={many ? `${label}, foto ${i + 1} dari ${uris.length}` : label}
+                accessibilityLabel={many ? `${label}, foto ${i + 1} dari ${paths.length}` : label}
               />
             </Pressable>
           ))}
@@ -79,12 +81,12 @@ export function ImageCarousel({ uris, label, onDoubleTap }: ImageCarouselProps) 
         <>
           <View style={styles.counter}>
             <AppText variant="small" color={colors.white}>
-              {page + 1}/{uris.length}
+              {page + 1}/{paths.length}
             </AppText>
           </View>
           <View style={styles.dots} pointerEvents="none">
-            {uris.map((uri, i) => (
-              <View key={uri} style={[styles.dot, i === page && styles.dotActive]} />
+            {paths.map((path, i) => (
+              <View key={path} style={[styles.dot, i === page && styles.dotActive]} />
             ))}
           </View>
         </>

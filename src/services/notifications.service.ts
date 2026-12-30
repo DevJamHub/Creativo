@@ -1,5 +1,5 @@
 // Week 11 · Push Notification: everything Creativo asks of expo-notifications and of the server.
-// This is the only file that imports expo-notifications; the screens use the PushProvider controller.
+// Only this file and PushProvider use expo-notifications (through expoNotifications.ts); the screens use the PushProvider controller.
 //
 //   1. setupNotifications()      how a notification is shown while the app is open + Android channel
 //   2. requestPushPermission()   Notification Permission (runtime): Izinkan / Jangan izinkan
@@ -10,15 +10,19 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { isRunningInExpoGo } from 'expo';
-import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
+import * as Notifications from '@/services/expoNotifications';
+import { AndroidImportance } from '@/services/expoNotifications';
 import { Platform } from 'react-native';
 
 import { isExpoPushToken, testTargets, type TestTarget, type TokenProblem } from '@/models/push';
 import { apiOrThrow } from '@/services/api';
+import { isLocalData } from '@/services/config';
 
 /** Android groups notifications into channels; the server sends to this one (channelId: 'default') */
 export const ANDROID_CHANNEL_ID = 'default';
+
+/** Notifications exist on phones only: in a browser expo-notifications throws, so nothing here calls it there */
+export const notificationsSupported = Platform.OS !== 'web';
 
 let configured = false;
 
@@ -30,7 +34,7 @@ let configured = false;
  *    after one exists, so it is created before anything else.
  */
 export async function setupNotifications(): Promise<void> {
-  if (configured) return;
+  if (configured || !notificationsSupported) return;
   configured = true;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -62,6 +66,7 @@ export function toPushPermission({ status, granted, canAskAgain }: { status: str
 
 /** The notification permission as it is now, without asking */
 export async function getPushPermission(): Promise<PushPermission> {
+  if (!notificationsSupported) return 'denied';
   try {
     return toPushPermission(await Notifications.getPermissionsAsync());
   } catch {
@@ -71,6 +76,7 @@ export async function getPushPermission(): Promise<PushPermission> {
 
 /** 2. The system dialog "Creativo ingin mengirimi Anda notifikasi" (iOS: alert, badge, sound) */
 export async function requestPushPermission(): Promise<PushPermission> {
+  if (!notificationsSupported) return 'denied';
   try {
     const permission = toPushPermission(await Notifications.requestPermissionsAsync());
     logPush(`Izin notifikasi → ${permission}`);
@@ -88,6 +94,7 @@ export function easProjectId(): string | null {
 
 /** Why this phone can't get a push token, checked before asking Expo (null = it can) */
 export function pushTokenBlocker(): TokenProblem | null {
+  if (isLocalData()) return 'local-data';
   if (Platform.OS === 'web') return 'web';
   if (Platform.OS === 'android' && isRunningInExpoGo()) return 'expo-go-android';
   if (!Device.isDevice) return 'simulator';
@@ -131,6 +138,7 @@ export async function sendTestPush(screen: TestTarget, delay = 0): Promise<{ mes
  * itself. Same title, body and data as the server's test, so tapping it works the same way.
  */
 export async function showLocalTestNotification(screen: TestTarget, delay = 0): Promise<void> {
+  if (!notificationsSupported) throw new Error('Notifikasi hanya ada di aplikasi Android/iOS.');
   const target = testTargets[screen];
   await Notifications.scheduleNotificationAsync({
     content: { title: target.title, body: target.body, data: { type: 'test', screen, id: null }, sound: 'default' },

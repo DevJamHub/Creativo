@@ -3,10 +3,15 @@
     "name": "Creativo",
     "slug": "CREATIVO",
     "version": "1.0.0",
+    "description": "Etalase karya dan jejaring profesional: tunjukkan karyamu, temukan rekan, dan lamar lowongan lewat karya nyata.",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "creativo",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "backgroundColor": "#FAF9F5"
+    },
     "ios": {
       "bundleIdentifier": "com.devjamhub.creativo",
       "icon": "./assets/creativo.icon"

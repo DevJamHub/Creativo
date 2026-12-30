@@ -28,6 +28,8 @@ export interface JobPage {
   jobs: Job[];
   /** All matches on the server; this page holds at most 20 of them */
   total: number;
+  /** Example openings (src/data/sampleRemoteJobs.ts) instead of live ones: the browser version */
+  sample?: boolean;
 }
 
 export const JOB_SOURCE = { name: 'Himalayas', url: 'https://himalayas.app/jobs' } as const;

@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Post } from '@/models/post';
-import { imageUrl } from '@/services/posts.service';
+import { photoSource } from '@/services/photos';
 import { colors, radius, spacing } from '@/theme';
 import { focusRing } from '@/views/auth/focus';
 import { AppText } from '@/views/ui/AppText';
@@ -39,7 +39,7 @@ export function PostList({ posts }: { posts: Post[] }) {
               </AppText>
             </View>
           </View>
-          <Image source={{ uri: imageUrl(post.image_paths[0]) }} style={styles.thumb} contentFit="cover" />
+          <Image source={photoSource(post.image_paths[0])} style={styles.thumb} contentFit="cover" />
         </Pressable>
       ))}
     </View>

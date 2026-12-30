@@ -4,6 +4,7 @@
 //   3. Login       POST /auth/login → the server checks the credential and returns a JWT access token
 //   4. Token       saved in SecureStore → isAuthenticated → the router opens Beranda
 // Or log in with a fingerprint / Face ID once biometric login is turned on.
+// "Isi akun demo" fills in one of the demo accounts from README.md, for examiners and visitors.
 
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -11,11 +12,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuthContext } from '@/controllers/AuthProvider';
 import { useBiometric } from '@/controllers/BiometricProvider';
+import { DEMO_PASSWORD } from '@/data/seed';
 import { colors, spacing } from '@/theme';
 import { identifierError, passwordError } from '@/utils/validation';
 import { AuthInput } from '@/views/auth/AuthInput';
 import { AuthScreen } from '@/views/auth/AuthScreen';
 import { BiometricButtons } from '@/views/auth/BiometricButtons';
+import { DemoAccounts } from '@/views/auth/DemoAccounts';
 import { ErrorBanner } from '@/views/auth/ErrorBanner';
 import { OrDivider } from '@/views/auth/OrDivider';
 import { SubmitButton } from '@/views/auth/SubmitButton';
@@ -75,6 +78,17 @@ export default function LoginScreen() {
     <AuthScreen title="Masuk ke Akun" subtitle="Masuk untuk melanjutkan ke Creativo.">
       <View style={styles.form}>
         {notice && <ErrorBanner tone={notice.tone} message={notice.message} />}
+
+        <DemoAccounts
+          selected={identifier}
+          disabled={pending !== null}
+          onPick={(account) => {
+            setIdentifier(account.email);
+            setPassword(DEMO_PASSWORD);
+            setFieldErrors({});
+            setError(null);
+          }}
+        />
 
         <AuthInput
           label="Email atau Username"

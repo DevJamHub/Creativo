@@ -1,6 +1,7 @@
 // Authentication service: every call to the Creativo API's /auth endpoints, and the token on the device.
 //
-//   Register  POST /auth/register   { full_name, email, password }   → account saved in server/data/users.json
+//   Register  POST /auth/register   { full_name, email, password }   → account saved (on this device, or
+//                                                                      in server/data/users.json)
 //   Login     POST /auth/login      { identifier, password }         → { access_token (JWT), user }
 //             the token is saved with SecureStore.setItemAsync('access_token', token)
 //   Profile   GET  /auth/me         protected: "Authorization: Bearer <token>"
@@ -93,10 +94,13 @@ export async function logout(): Promise<void> {
 /*  Forgot password                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Asks for a 6-digit reset code. The mock API prints it in its terminal instead of emailing it. */
-export async function requestPasswordReset(email: string): Promise<AuthResult> {
-  const result = await api('/auth/forgot-password', { method: 'POST', auth: false, body: { email } });
-  return { error: result.error?.message ?? null };
+/**
+ * Asks for a 6-digit reset code. There is no email in this project: the server prints the code in its
+ * terminal, and the offline-first mode (which has no terminal) hands it back as `demoCode`.
+ */
+export async function requestPasswordReset(email: string): Promise<AuthResult & { demoCode?: string }> {
+  const result = await api<{ demo_code?: string }>('/auth/forgot-password', { method: 'POST', auth: false, body: { email } });
+  return { error: result.error?.message ?? null, demoCode: result.data?.demo_code };
 }
 
 export async function resetPassword(email: string, code: string, password: string): Promise<AuthResult> {

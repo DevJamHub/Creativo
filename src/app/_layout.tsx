@@ -1,6 +1,7 @@
 // Root navigator. Which screens exist depends on the authentication state:
 // logged out → welcome / login / sign up · logged in but not introduced yet → onboarding · otherwise → the app.
 // A protected screen can't be opened without a login: Stack.Protected removes it from the navigator.
+// The admin panel needs the role 'admin' as well (the API checks it again on every request).
 // Week 14: Lab Developer (the course's demo screens) exists only outside production builds, and a screen
 // that crashes while rendering shows CrashScreen (ErrorBoundary below) instead of a blank screen.
 
@@ -39,7 +40,7 @@ const navTheme = {
 };
 
 function RootStack() {
-  const { isAuthenticated, initializing, profileState, needsOnboarding } = useAuthContext();
+  const { isAuthenticated, initializing, profile, profileState, needsOnboarding } = useAuthContext();
   const profileReady = isAuthenticated && profileState === 'ready';
 
   useEffect(() => {
@@ -80,6 +81,11 @@ function RootStack() {
         <Stack.Screen name="account" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="todos" />
+      </Stack.Protected>
+
+      {/* Moderation, for admin accounts only */}
+      <Stack.Protected guard={profileReady && !needsOnboarding && profile?.role === 'admin'}>
+        <Stack.Screen name="admin" />
       </Stack.Protected>
 
       {/* Week 14: Lab Developer and its demo screens (Week 5–14), not part of a production build */}

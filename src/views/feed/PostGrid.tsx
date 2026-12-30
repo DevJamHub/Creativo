@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Post } from '@/models/post';
 import type { PublicProfile } from '@/models/profile';
-import { imageUrl } from '@/services/posts.service';
+import { photoSource } from '@/services/photos';
 import { colors, radius, spacing } from '@/theme';
 import { focusRing } from '@/views/auth/focus';
 import { openProfile } from '@/views/profile/openProfile';
@@ -34,7 +34,7 @@ export function PostGrid({ posts, columns = 3, gap = 6, rounded = true, authors 
             accessibilityLabel={post.caption ? `Buka postingan: ${post.caption.slice(0, 60)}` : 'Buka postingan'}
             onPress={() => router.push({ pathname: '/post/[id]', params: { id: post.id } })}
             style={(state) => [styles.tile, rounded && styles.rounded, state.pressed && styles.pressed, focusRing(state)]}>
-            <Image source={{ uri: imageUrl(post.image_paths[0]) }} style={styles.image} contentFit="cover" transition={150} />
+            <Image source={photoSource(post.image_paths[0])} style={styles.image} contentFit="cover" transition={150} />
             {post.image_paths.length > 1 && (
               <Ionicons name="copy" size={14} color={colors.white} style={styles.multi} />
             )}

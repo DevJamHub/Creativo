@@ -2,7 +2,8 @@
 // Native so the tests can check them without a phone:
 //   environment     development (Expo Go / dev client) · preview (release build for testing, APK)
 //                   · production (store build, AAB), from EXPO_PUBLIC_APP_ENV in the EAS build profile
-//   API address     per environment; a release build never guesses it, and production must use HTTPS
+//   API address     offline-first by default (the API runs inside the app, no server needed); with a server,
+//                   a release build never guesses its address, and production must use HTTPS
 //   release checks  what Kesiapan Rilis shows (pass / warn / fail), from the app that is running
 //   error details   the crash screen shows the technical message in development only
 
@@ -32,13 +33,26 @@ export function parseAppEnv(value: string | undefined, isDev: boolean): AppEnv {
 
 export const DEFAULT_API_PORT = 4000;
 
-/** Where the address came from: typed in Lab Developer, EXPO_PUBLIC_API_URL, or the dev laptop */
-export type ApiUrlSource = 'override' | 'env' | 'dev-host' | 'missing';
+/** Stands in for a server address in the offline-first mode: requests are answered on the device itself */
+export const LOCAL_API_URL = 'creativo://perangkat';
+
+/**
+ * Where the data lives, from EXPO_PUBLIC_DATA_MODE:
+ *   local    offline-first (default): the API and its demo data are inside the app (services/localApi.ts)
+ *   server   a Creativo server: `npm run server` on the laptop, or EXPO_PUBLIC_API_URL
+ */
+export type DataMode = 'local' | 'server';
+
+export const parseDataMode = (value: string | undefined): DataMode => (value === 'server' ? 'server' : 'local');
+
+/** Where the address came from: typed in Lab Developer, EXPO_PUBLIC_API_URL, the dev laptop, or this device */
+export type ApiUrlSource = 'override' | 'env' | 'dev-host' | 'local' | 'missing';
 
 export const apiUrlSourceLabels: Record<ApiUrlSource, string> = {
   override: 'diisi di Lab Developer',
   env: 'EXPO_PUBLIC_API_URL',
   'dev-host': 'laptop yang menjalankan expo start',
+  local: 'mode offline-first (tanpa server)',
   missing: 'belum diatur',
 };
 
@@ -53,6 +67,8 @@ export const isHttps = (url: string | null): boolean => url !== null && /^https:
 
 export interface ApiUrlInput {
   env: AppEnv;
+  /** Without an address: 'local' keeps the data on the device (default), 'server' looks for a server */
+  mode?: DataMode;
   /** EXPO_PUBLIC_API_URL, from .env (development) or the EAS build profile (release builds) */
   configured?: string | null;
   /** An address a tester typed in Lab Developer; ignored in production */
@@ -69,19 +85,23 @@ export interface ResolvedApiUrl {
 }
 
 /**
- * Which server the app talks to. Before Week 14 a release build fell back to http://localhost:4000,
- * which on a phone is the phone itself, so every request failed with "server tidak dapat dihubungi".
- * Now only development guesses; a release build without an address says so.
+ * Which server the app talks to. Before Week 14 a release build fell back to the phone's own address,
+ * so every request failed with "server tidak dapat dihubungi".
+ * Then only development guessed, and a release build without an address said so. Now a build without an
+ * address is complete by itself: it keeps the data on the device (offline-first).
  */
-export function resolveApiUrl({ env, configured, override, devHost, webHost }: ApiUrlInput): ResolvedApiUrl {
+export function resolveApiUrl({ env, mode = 'local', configured, override, devHost, webHost }: ApiUrlInput): ResolvedApiUrl {
   // 1. A tester's server, typed in Lab Developer (preview / development only)
   const typed = env === 'production' ? null : normalizeApiUrl(override);
   if (typed) return { url: typed, source: 'override' };
   // 2. EXPO_PUBLIC_API_URL
   const fromEnv = normalizeApiUrl(configured);
   if (fromEnv) return { url: fromEnv, source: 'env' };
-  // 3. Development: `npm run server` runs on the laptop that serves the app
-  if (env === 'development') return { url: `http://${devHost || webHost || 'localhost'}:${DEFAULT_API_PORT}`, source: 'dev-host' };
+  // 3. No server asked for: the API inside the app answers
+  if (mode === 'local') return { url: LOCAL_API_URL, source: 'local' };
+  // 4. Development: `npm run server` runs on the laptop that serves the app
+  const host = devHost || webHost;
+  if (env === 'development' && host) return { url: `http://${host}:${DEFAULT_API_PORT}`, source: 'dev-host' };
   return { url: null, source: 'missing' };
 }
 
@@ -184,6 +204,7 @@ export function releaseChecks(f: ReleaseFacts): ReleaseCheck[] {
 
 function apiCheck(f: ReleaseFacts): Pick<ReleaseCheck, 'status' | 'detail'> {
   if (!f.apiUrl) return { status: 'fail', detail: 'Belum diatur. Isi EXPO_PUBLIC_API_URL di profil build (eas.json / EAS environment variables).' };
+  if (f.apiSource === 'local') return { status: 'pass', detail: 'Offline-first: data tersimpan di perangkat ini, tidak butuh server atau internet.' };
   const from = apiUrlSourceLabels[f.apiSource];
   if (isHttps(f.apiUrl)) return { status: 'pass', detail: `${f.apiUrl} (HTTPS, ${from}).` };
   if (f.env === 'production') return { status: 'fail', detail: `${f.apiUrl} memakai HTTP. Production wajib HTTPS.` };
